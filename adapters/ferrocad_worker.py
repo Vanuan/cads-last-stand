@@ -1,0 +1,619 @@
+"""Build one recipe inside FerroCAD and write down what happened.
+
+Started by adapters/ferrocad.py with two environment variables: OC_BUILD, a JSON file that
+holds only the item's id and build recipe, and OC_OUT, where the observation goes. This
+file sees no expected value. It uses FerroCAD's FreeCAD-compatible Python surface (the
+Part module and the PartDesign draft types) the way a user of the Part workbench would.
+
+Differences from adapters/freecad_worker.py, and why:
+  draft            FerroCAD's PartDesign::Draft hinges on a PartDesign::Plane and a
+                   Body's BaseFeature rather than on upstream's face tuples, so the neutral
+                   plane is placed as a plane and the feature is asked twice (Reversed) for
+                   the inward-leaning result. Its straight-prism class refuses a body with a
+                   hole; that refusal is reported in the program's own words.
+  roundtrip        Part.read is BREP-only here; the STEP file is read back through a
+                   Part::ImportStep document object and its Shape.
+  the rest         the same commands and compositions as the FreeCAD adapter, and the same
+                   row-by-row notes:
+  pattern_linear, pattern_circular   the feature's own boolean is repeated with moved
+                                     copies of its tool
+  split                              the body is intersected with each half-space
+  shell with no face removed         the body less its inward offset
+  hole                               cuts with a cylinder, and a cone or a wider cylinder
+  sweep of a tube                    the outer sweep less the inner one
+  scale by unequal factors           transformGeometry, which rewrites every surface
+  delete_face                        the kernel's defeaturing
+  measure                            MatrixOfInertia of the solid; the volume of common() of the two
+                                     solids; distToShape between them
+  offset_face, vertex_chamfer, move_face   unsupported
+"""
+import json
+import math
+import os
+import time
+import traceback
+
+import FreeCAD as App
+import Part
+
+V = App.Vector
+AXES = {"+x": V(1, 0, 0), "+y": V(0, 1, 0), "+z": V(0, 0, 1)}
+
+
+class Unsupported(Exception):
+    pass
+
+
+class Refused(Exception):
+    pass
+
+
+def F(x):
+    return float(x)
+
+
+def P(p):
+    return V(*[float(c) for c in p])
+
+
+def dist(shape, pt):
+    return shape.distToShape(Part.Vertex(pt))[0]
+
+
+def tol_of(pick):
+    return max(1e-9, float(pick["margin"]) / 4)
+
+
+def edges_at(shape, pick):
+    pt, tol = P(pick["point"]), tol_of(pick)
+    found = [e for e in shape.Edges if dist(e, pt) < tol]
+    if not found:
+        raise Refused("no edge at the picked point")
+    return found
+
+
+def face_at(shape, pick):
+    pt = P(pick["point"])
+    best = min(shape.Faces, key=lambda f: dist(f, pt))
+    if dist(best, pt) > tol_of(pick):
+        raise Refused("no face at the picked point")
+    return best
+
+
+def plane_face(shape, plane):
+    """The flat face that lies in the given plane."""
+    pt, n = P(plane["point"]), P(plane["normal"])
+    n.normalize()
+    size = max(shape.BoundBox.DiagonalLength, 1e-9)
+    for f in shape.Faces:
+        if f.Surface.TypeId != "Part::GeomPlane":
+            continue
+        fn = f.normalAt(0, 0)
+        if abs(abs(fn.dot(n)) - 1) < 1e-9 and abs((f.CenterOfMass - pt).dot(n)) < 1e-9 * size:
+            return f
+    raise Refused("no face in the neutral plane")
+
+
+def checked(shape, what):
+    if shape is None or shape.isNull():
+        raise Refused("%s returned no shape" % what)
+    return shape
+
+
+def tool_of(st):
+    op = st["op"]
+    if op == "box":
+        s = [F(x) for x in st["size"]]
+        return Part.makeBox(s[0], s[1], s[2], P(st["min"]))
+    if op == "cylinder":
+        return Part.makeCylinder(F(st["r"]), F(st["h"]), P(st["base"]),
+                                 AXES[st["axis"]] if isinstance(st["axis"], str) else P(st["axis"]))
+    if op == "cone":
+        return Part.makeCone(F(st["r0"]), F(st["r1"]), F(st["h"]), P(st["base"]), AXES[st["axis"]])
+    if op == "sphere":
+        return Part.makeSphere(F(st["r"]), P(st["center"]))
+    if op == "torus":
+        return Part.makeTorus(F(st["R"]), F(st["r"]), P(st["center"]), AXES[st["axis"]])
+    return None
+
+
+def combine(bodies, mode, target, tool):
+    if mode == "join":
+        bodies[target] = checked(bodies[target].fuse(tool), "the union")
+    elif mode == "cut":
+        bodies[target] = checked(bodies[target].cut(tool), "the cut")
+    elif mode == "intersect":
+        bodies[target] = checked(bodies[target].common(tool), "the intersection")
+    else:
+        raise Unsupported("mode %r" % mode)
+
+
+def chamfer(shape, st):
+    edges = [e for pk in st["edges"] for e in edges_at(shape, pk)]
+    d1, d2 = F(st["d1"]), F(st["d2"])
+    if d1 == d2 or "d1_face" not in st:
+        return checked(shape.makeChamfer(d1, edges), "the chamfer")
+    # Part's chamfer takes two distances and no face. Build it both ways and keep the one
+    # whose new edge on the d1 face is d1 from the picked edge.
+    pe, pf = P(st["edges"][0]["point"]), P(st["d1_face"]["point"])
+    # the tangent at the picked point: on a curved edge it is not the tangent at the edge's start
+    try:
+        t = edges[0].tangentAt(edges[0].Curve.parameter(pe))
+    except Exception:
+        t = edges[0].tangentAt(edges[0].FirstParameter)
+    u = pf - pe
+    u = u - t * u.dot(t)
+    u.normalize()
+    want = pe + u * d1
+    last = None
+    for a, b in ((d1, d2), (d2, d1)):
+        try:
+            s = checked(shape.makeChamfer(a, b, edges), "the chamfer")
+        except Exception as e:  # noqa: PERF203
+            last = e
+            continue
+        if any(dist(e, want) < max(1e-9, d1 * 1e-6) for e in s.Edges):
+            return s
+    raise Refused("the chamfer did not put d1 on the picked face: %s" % last)
+
+
+def shell(shape, st):
+    t = F(st["t"])
+    if t <= 0:
+        raise Refused("a wall thickness of %r" % t)
+    if st["open"]:
+        return checked(shape.makeThickness([face_at(shape, pk) for pk in st["open"]], -t, 1e-6), "the shell")
+    last = None
+    for join in (0, 2):
+        try:
+            inner = shape.makeOffsetShape(-t, 1e-6, join=join)
+            if inner.isNull() or not inner.Solids:
+                raise Refused("the inward offset is empty")
+            return checked(shape.cut(inner), "the shell")
+        except Exception as e:  # noqa: PERF203
+            last = e
+    raise Refused(str(last))
+
+
+def draft(shape, st):
+    def index(f):
+        return next(i for i, g in enumerate(shape.Faces) if g.isSame(f)) + 1
+
+    sides = ["Face%d" % index(face_at(shape, pk)) for pk in st["faces"]]
+    neutral = st["neutral"]
+    point, normal = P(neutral["point"]), P(neutral["normal"])
+    normal.normalize()
+    angle = math.degrees(math.atan(F(st["slope"])))
+    v0 = shape.Volume
+    doc = App.newDocument("draft")
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = shape
+        body = doc.addObject("PartDesign::Body", "Body")
+        body.BaseFeature = base
+        # FerroCAD's draft hinges on a PartDesign::Plane, not on an upstream face tuple:
+        # the plane's local Z is the pull direction, so align it with the neutral normal.
+        hinge = doc.addObject("PartDesign::Plane", "Hinge")
+        body.addObject(hinge)
+        hinge.MapMode = "Deactivated"
+        hinge.Placement = App.Placement(point, App.Rotation(V(0, 0, 1), normal))
+        feature = doc.addObject("PartDesign::Draft", "Draft")
+        body.addObject(feature)
+        feature.Base = (base, sides)
+        feature.NeutralPlane = (hinge, ("",))
+        feature.Angle = angle
+        status = ""
+        for rev in (False, True):
+            feature.Reversed = rev
+            doc.recompute()
+            status = feature.getStatusString()
+            if not feature.isValid() or feature.Shape.isNull():
+                continue
+            s = feature.Shape.copy()
+            if s.Volume < v0:           # the recipe leans the faces inward
+                return s
+        raise Refused("the draft did not build leaning inward: %s" % status)
+    finally:
+        App.closeDocument(doc.Name)
+def split(shape, plane):
+    n = P(plane["normal"])
+    n.normalize()
+    bb = shape.BoundBox
+    size = 4 * bb.DiagonalLength + 1
+    half = Part.makeBox(2 * size, 2 * size, size, V(-size, -size, 0))
+    sols = []
+    for sign in (1, -1):
+        h = half.copy()
+        h.Placement = App.Placement(P(plane["point"]), App.Rotation(V(0, 0, 1), n * sign))
+        sols += shape.common(h).Solids
+    if len(sols) < 2:
+        raise Refused("the plane does not split the body")
+    return Part.makeCompound(sols)
+
+
+def frame(pl):
+    """A sketch plane's origin, x, y and normal: y is normal x x."""
+    o, x, n = P(pl["point"]), P(pl["x"]), P(pl["normal"])
+    return o, x, n.cross(x), n
+
+
+def on(fr, uv):
+    return fr[0] + fr[1] * F(uv[0]) + fr[2] * F(uv[1])
+
+
+def profile(pl, prof):
+    """The closed wire of a sketched profile."""
+    fr = frame(pl)
+    kind = prof["kind"]
+    if kind == "polygon":
+        pts = [on(fr, p) for p in prof["points"]]
+        return Part.makePolygon(pts + [pts[0]])
+    c, r = on(fr, prof["center"]), F(prof["r"])
+    if kind == "circle":
+        return Part.Wire([Part.Circle(c, fr[3], r).toShape()])
+    if kind == "halfdisc":       # the half on the +x side of its diameter
+        a, m, b = c - fr[2] * r, c + fr[1] * r, c + fr[2] * r
+        return Part.Wire([Part.Arc(a, m, b).toShape(), Part.makeLine(b, a)])
+    raise Unsupported("a %s profile" % kind)
+
+
+def solid_of(shape, what):
+    """The solid a sketched feature made. Which way round the sketch's face is turned is
+    this file's choice, not the recipe's: a solid that comes out inside out is turned."""
+    checked(shape, what)
+    if len(shape.Solids) != 1:
+        raise Refused("%s made %d solids" % (what, len(shape.Solids)))
+    s = shape.Solids[0]
+    if s.Volume < 0:
+        s = s.reversed()
+    if not s.isValid() or s.Volume <= 0:
+        raise Refused("%s is not a solid" % what)
+    return s
+
+
+def extrude(st):
+    fr = frame(st["plane"])
+    d1, d2 = F(st["d1"]), F(st["d2"])
+    face = Part.Face(profile(st["plane"], st["profile"]))
+    if "taper" not in st:
+        face.translate(fr[3] * -d2)
+        return solid_of(face.extrude(fr[3] * (d1 + d2)), "the extrusion")
+    doc = App.newDocument("extrude")
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = face
+        e = doc.addObject("Part::Extrusion", "Extrude")
+        e.Base, e.DirMode, e.Dir, e.Solid = base, "Custom", fr[3], True
+        e.LengthFwd, e.LengthRev = d1, d2
+        e.TaperAngle = e.TaperAngleRev = math.degrees(math.atan(F(st["taper"])))   # outward is positive
+        doc.recompute()
+        if not e.isValid() or e.Shape.isNull():
+            raise Refused("the tapered extrusion did not build: %s" % e.getStatusString())
+        return solid_of(e.Shape.copy(), "the tapered extrusion")
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def revolve(st):
+    face = Part.Face(profile(st["plane"], st["profile"]))
+    ax = st["axis"]
+    return solid_of(face.revolve(P(ax["point"]), P(ax["dir"]), F(st["angle"])), "the revolve")
+
+
+def sweep(st):
+    path, sec = st["path"], st["section"]
+    fr = frame(path["plane"])
+    at = [F(c) for c in path["start"]]
+    edges, first = [], None
+    for seg in path["segments"]:
+        to = [F(c) for c in seg["to"]]
+        if seg["kind"] == "line":
+            edges.append(Part.makeLine(on(fr, at), on(fr, to)))
+            tangent = [to[0] - at[0], to[1] - at[1]]
+        else:
+            c = [F(x) for x in seg["center"]]
+            right = seg["turn"] == "right"
+            r = math.hypot(at[0] - c[0], at[1] - c[1])
+            a0 = math.atan2(at[1] - c[1], at[0] - c[0])
+            a1 = math.atan2(to[1] - c[1], to[0] - c[0])
+            if right and a1 >= a0:
+                a1 -= 2 * math.pi
+            if not right and a1 <= a0:
+                a1 += 2 * math.pi
+            if abs(to[0] - at[0]) + abs(to[1] - at[1]) < 1e-12 * max(r, 1e-300):      # a whole circle
+                edges.append(Part.Circle(on(fr, c), fr[3] * (-1 if right else 1), r).toShape())
+            else:
+                am = (a0 + a1) / 2
+                mid = [c[0] + r * math.cos(am), c[1] + r * math.sin(am)]
+                edges.append(Part.Arc(on(fr, at), on(fr, mid), on(fr, to)).toShape())
+            tangent = [at[1] - c[1], c[0] - at[0]] if right else [c[1] - at[1], at[0] - c[0]]
+        first = first or tangent
+        at = to
+    wire = Part.Wire(edges)
+    ln = math.hypot(*first)
+    t = fr[1] * (first[0] / ln) + fr[2] * (first[1] / ln)
+    across = fr[3].cross(t)                      # in the path's plane, left of the path
+    start = on(fr, path["start"])
+
+    def swept(w):
+        return solid_of(wire.makePipeShell([w], True, True), "the sweep")
+
+    if sec["kind"] == "disc":
+        return swept(Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()]))
+    if sec["kind"] == "ring":                    # Part sweeps one wire: the tube is the outer sweep less the inner
+        outer = swept(Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()]))
+        inner = swept(Part.Wire([Part.Circle(start, t, F(sec["r"]) - F(sec["t"])).toShape()]))
+        return solid_of(outer.cut(inner), "the tube")
+    if sec["kind"] == "rect":
+        w, h = F(sec["w"]) / 2, F(sec["h"]) / 2
+        pts = [start + across * a + fr[3] * b for a, b in ((-w, -h), (w, -h), (w, h), (-w, h))]
+        return swept(Part.makePolygon(pts + [pts[0]]))
+    raise Unsupported("a %s section" % sec["kind"])
+
+
+def loft(st):
+    secs = [Part.Vertex(P(s["apex"]["point"])) if "apex" in s else profile(s["plane"], s["profile"])
+            for s in st["sections"]]
+    return solid_of(Part.makeLoft(secs, True, True), "the loft")
+
+
+def hole(shape, st):
+    """Part has no hole command: the hole is cut with a cylinder, and a cone or a wider
+    cylinder where the recipe asks for a point, a countersink or a counterbore."""
+    p, d = P(st["at"]["point"]), P(st["dir"])
+    d.normalize()
+    r = F(st["d"]) / 2
+    if r <= 0:
+        raise Refused("a hole of diameter %r" % (2 * r))
+    tools = []
+    if st["depth"] is None:
+        tools.append(Part.makeCylinder(r, 2 * shape.BoundBox.DiagonalLength + 1, p, d))
+    else:
+        depth = F(st["depth"])
+        if depth <= 0:
+            raise Refused("a hole of depth %r" % depth)
+        tools.append(Part.makeCylinder(r, depth, p, d))
+        if st["tip"] == "cone":                  # a 90 degree point below the shoulder
+            tools.append(Part.makeCone(r, 0, r, p + d * depth, d))
+    if st["kind"] == "counterbore" and F(st["cb_depth"]) > 0:
+        tools.append(Part.makeCylinder(F(st["cb_d"]) / 2, F(st["cb_depth"]), p, d))
+    if st["kind"] == "countersink" and F(st["cs_d"]) / 2 > r:      # 90 degrees: as deep as it is wider
+        R = F(st["cs_d"]) / 2
+        tools.append(Part.makeCone(R, r, R - r, p, d))
+    for t in tools:
+        shape = checked(shape.cut(t), "the hole")
+    return shape
+
+
+def scale(shape, st):
+    f = [F(x) for x in st["factors"]]
+    c = P(st["about"]["point"])
+    m = App.Matrix(f[0], 0, 0, c.x * (1 - f[0]), 0, f[1], 0, c.y * (1 - f[1]), 0, 0, f[2], c.z * (1 - f[2]), 0, 0, 0, 1)
+    if f[0] == f[1] == f[2]:
+        s = shape.copy()
+        s.transformShape(m)
+        return s
+    return checked(shape.transformGeometry(m), "the scale")
+
+
+def delete_faces(shape, st):
+    faces = [face_at(shape, pk) for pk in st["faces"]]
+    out = checked(shape.defeaturing(faces), "the face removal")
+    if len(out.Faces) == len(shape.Faces) and abs(out.Volume - shape.Volume) <= 1e-12 * abs(shape.Volume):
+        raise Refused("the faces were not removed")       # the kernel hands back the body unchanged
+    return out
+
+
+def read_step(path):
+    """The shape a STEP file holds.
+
+    FerroCAD's `Part.read` is BREP-only, so its STEP reader is the `Part::ImportStep`
+    document object: the file becomes a feature whose `Shape` is the read body.
+    """
+    doc = App.newDocument("__read_step__")
+    try:
+        obj = doc.addObject("Part::ImportStep", "Back")
+        obj.FileName = path
+        doc.recompute()
+        if obj.Shape.isNull():
+            raise Refused("the STEP file read back holds no shape")
+        return obj.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+SKETCHED = {"extrude": extrude, "revolve": revolve, "sweep": sweep, "loft": loft}
+
+
+def measure(bodies, st):
+    """The measures a closing step asks for, from the Part module's own properties."""
+    sols = [s for b in bodies.values() for s in b.Solids]
+    got = {}
+    for what in st["what"]:
+        if what == "inertia":
+            if len(sols) != 1:
+                raise Refused("the inertia of %d solids" % len(sols))
+            m = sols[0].MatrixOfInertia          # about the centre of mass, along the world axes, density 1
+            got.update(ixx=m.A11, iyy=m.A22, izz=m.A33, pxy=-m.A12, pyz=-m.A23, pzx=-m.A31)
+        elif what in ("interference", "clearance"):
+            if len(sols) != 2:
+                raise Refused("%s between %d solids" % (what, len(sols)))
+            if what == "interference":
+                got[what] = sum(s.Volume for s in sols[0].common(sols[1]).Solids)
+            else:
+                got[what] = sols[0].distToShape(sols[1])[0]
+        else:
+            raise Unsupported("no measure of %r" % what)
+    return got
+
+
+def run(build):
+    bodies, feats, stages, asked = {}, {}, [], {}
+
+    def total():
+        return sum(s.Volume for b in bodies.values() for s in b.Solids)
+
+    for st in build:
+        op = st["op"]
+        tool = SKETCHED[op](st) if op in SKETCHED else tool_of(st)
+        if tool is not None:
+            if not tool.isValid() or tool.Volume <= 0:
+                raise Refused("the %s is not a solid" % op)
+            feats[st["name"]] = (st.get("mode"), st.get("target"), tool)
+            if st["mode"] == "new":
+                bodies[st["name"]] = tool
+            else:
+                combine(bodies, st["mode"], st["target"], tool)
+        elif op == "fillet":
+            r = F(st["r"])
+            if r <= 0:
+                raise Refused("a round of radius %r" % r)
+            b = bodies[st["body"]]
+            bodies[st["body"]] = checked(b.makeFillet(r, [e for pk in st["edges"] for e in edges_at(b, pk)]), "the round")
+        elif op == "chamfer":
+            if F(st["d1"]) <= 0 or F(st["d2"]) <= 0:
+                raise Refused("a chamfer of size 0")
+            bodies[st["body"]] = chamfer(bodies[st["body"]], st)
+        elif op == "shell":
+            bodies[st["body"]] = shell(bodies[st["body"]], st)
+        elif op == "draft":
+            bodies[st["body"]] = draft(bodies[st["body"]], st)
+        elif op in ("pattern_linear", "pattern_circular"):
+            mode, target, tool = feats[st["feature"]]
+            for k in range(1, int(st["count"])):
+                t = tool.copy()
+                if op == "pattern_linear":
+                    d = P(st["dir"])
+                    d.normalize()
+                    t.translate(d * (F(st["pitch"]) * k))
+                else:
+                    t.rotate(P(st["axis"]["point"]), P(st["axis"]["dir"]), 360.0 * k / int(st["count"]))
+                combine(bodies, mode, target, t)
+        elif op == "mirror":
+            b = bodies[st["body"]]
+            m = b.mirror(P(st["plane"]["point"]), P(st["plane"]["normal"]))
+            if st["join"]:
+                # A body joined to its image has every face that crosses the plane in two
+                # halves. Refine it, as the Mirrored feature does by default, so that a later
+                # pick of such a face names the whole face.
+                joined = checked(b.fuse(m), "the union")
+                try:
+                    refined = joined.removeSplitter()
+                    if not refined.isNull() and refined.isValid():
+                        joined = refined
+                except Exception:
+                    pass
+                bodies[st["body"]] = joined
+            else:
+                bodies[st["body"] + "_mirror"] = m
+        elif op == "split":
+            bodies[st["body"]] = split(bodies[st["body"]], st["plane"])
+        elif op == "hole":
+            bodies[st["body"]] = hole(bodies[st["body"]], st)
+        elif op == "scale":
+            for k in st["bodies"]:
+                bodies[k] = scale(bodies[k], st)
+        elif op == "delete_face":
+            bodies[st["body"]] = delete_faces(bodies[st["body"]], st)
+        elif op == "measure":
+            asked.update(measure(bodies, st))
+        elif op == "roundtrip":
+            if st["format"] != "step":
+                raise Unsupported("a %s file" % st["format"])
+            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed.step")
+            Part.makeCompound(list(bodies.values())).exportStep(path)
+            back = read_step(path)
+            if back.isNull() or not back.Solids:
+                raise Refused("the STEP file read back holds no solid")
+            bodies.clear()
+            bodies["filed"] = back
+        elif op == "move":
+            r, t = st["rotation"], [F(x) for x in st["translation"]]
+            m = App.Matrix(F(r[0][0]), F(r[0][1]), F(r[0][2]), t[0],
+                           F(r[1][0]), F(r[1][1]), F(r[1][2]), t[1],
+                           F(r[2][0]), F(r[2][1]), F(r[2][2]), t[2], 0, 0, 0, 1)
+            for k in list(bodies):
+                s = bodies[k].copy()
+                s.transformShape(m)
+                bodies[k] = s
+        else:
+            raise Unsupported("no Part command for %r" % op)
+        stages.append(total())
+    return bodies, stages, asked
+
+
+def observe(build):
+    bodies, stages, asked = run(build)
+    sols = [s for b in bodies.values() for s in b.Solids]
+    obs = {"status": "built", "bodies": len(sols), "stage_volumes": stages}
+    if asked:
+        obs["measures"] = asked
+    if not sols:
+        obs.update(volume=0.0, valid=True)
+        return obs
+    # Each of these is an adaptive integration in FerroCAD, and a re-run of it is
+    # expensive on BSpline-heavy bodies, so measure each solid once and reuse the
+    # numbers. `sols` usually holds one solid, but a compound may hold more.
+    volumes = [s.Volume for s in sols]
+    vol = sum(volumes)
+    obs["volume"] = vol
+    obs["area"] = sum(s.Area for s in sols)
+    if vol > 0:
+        centres = [s.CenterOfMass for s in sols]
+        obs["centroid"] = [sum(v * c[i] for v, c in zip(volumes, centres)) / vol
+                           for i in range(3)]
+    bbs = [s.BoundBox for s in sols]
+    obs["bbox"] = {"min": [min(b.XMin for b in bbs), min(b.YMin for b in bbs), min(b.ZMin for b in bbs)],
+                   "max": [max(b.XMax for b in bbs), max(b.YMax for b in bbs), max(b.ZMax for b in bbs)]}
+    obs["valid"] = bool(all(b.isValid() for b in bodies.values())
+                        and all(s.isValid() and all(sh.isClosed() for sh in s.Shells) for s in sols))
+    if os.environ.get("OC_MESH"):
+        # the body's own numbers are written first: a mesh that never finishes must not
+        # cost the observation
+        with open(os.environ["OC_OUT"], "w", encoding="utf-8") as f:
+            json.dump(obs, f)
+        write_mesh(sols, obs, os.environ["OC_MESH"])
+    return obs
+
+
+def write_mesh(sols, obs, path):
+    """The program's own triangulation of every body, as an OBJ file for the adapter to
+    measure. The chord is 1e-5 of the body's size: fine enough to tell a wrong body from
+    a wrong volume report."""
+    size = max(obs["bbox"]["max"][i] - obs["bbox"]["min"][i] for i in range(3))
+    chord = max(size * 1e-5, 1e-9)
+    try:
+        lines, base = [], 1
+        for s in sols:
+            pts, tris = s.tessellate(chord)
+            lines.extend("v %r %r %r" % (p.x, p.y, p.z) for p in pts)
+            lines.extend("f %d %d %d" % (a + base, b + base, c + base) for a, b, c in tris)
+            base += len(pts)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        obs["mesh_chord"] = chord
+    except Exception as e:  # no mesh is an observation too
+        obs["mesh_error"] = ("%s: %s" % (type(e).__name__, e))[:200]
+
+
+def main():
+    with open(os.environ["OC_BUILD"], encoding="utf-8") as f:
+        job = json.load(f)
+    t0 = time.perf_counter()
+    try:
+        obs = observe(job["build"])
+    except Unsupported as e:
+        obs = {"status": "unsupported", "message": str(e)}
+    except Refused as e:
+        obs = {"status": "refused", "message": str(e)}
+    except Exception as e:  # an error FreeCAD or its kernel raised: a refusal in its own words
+        obs = {"status": "refused", "message": ("%s: %s" % (type(e).__name__, e))[:400]}
+        if isinstance(e, (KeyError, AttributeError, TypeError, NameError, IndexError)):
+            obs = {"status": "crash", "message": traceback.format_exc()[-400:]}
+    obs["id"] = job["id"]
+    obs["seconds"] = round(time.perf_counter() - t0, 3)
+    with open(os.environ["OC_OUT"], "w", encoding="utf-8") as f:
+        json.dump(obs, f)
+
+
+main()

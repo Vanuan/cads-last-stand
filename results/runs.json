@@ -7,6 +7,13 @@
       "26.3": {"released": "2026-12-03"}
     }
   },
+  "ferrocad": {
+    "name": "FerroCAD",
+    "url": "https://github.com/ferrocad/ferrocad",
+    "versions": {
+      "0.1.7": {"released": "2026-12-12"}
+    }
+  },
   "fusion": {
     "name": "Fusion",
     "url": "https://www.autodesk.com/products/fusion-360",
