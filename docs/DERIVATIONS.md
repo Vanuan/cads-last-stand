@@ -934,6 +934,214 @@ the L. An inward offset of 12 is past the inradius: every side's offset passes b
 the incentre and no point is 12 inside all three sides, so no reading gives a profile:
 invalid.
 
+## Assembly by mates
+
+asm.mate: the parts never join, so the volume is the sum of the parts' volumes, and the
+mates are judged by the measures of two named parts. A mate fixes a placement; the
+measures are then those of two primitives in known places.
+- pin_tight: block 60 x 40 x 25 less a hole of radius 5 (60000 − 625π) and a pin of
+  radius 6 and length 25 (900π), concentric and flush at the bottom: the pin fills the
+  hole and a sleeve of radii 5 to 6, which both share: π (36 − 25) 25 = 275π; clearance 0.
+  Volume 60000 + 275π.
+- pin_loose: the pin of radius 4 (400π) leaves a gap of 1 all round the hole: shared 0,
+  clearance 5 − 4 = 1. Volume 60000 − 225π.
+- corner: the three flush rules put the cube's top at z = 25, its +X face at 65 and its +Y
+  face at 48, so it spans [45, 65] x [28, 48] x [5, 25]; it shares [45, 60] x [28, 40] x
+  [5, 25] with the block: 15 · 12 · 20 = 3600. Volume 60000 + 8000.
+- fourbar, fourbar_step: ground pins O2 = (0, 0), O4 = (150, 0); crank 50 at the angle
+  with cosine 3/5 puts its pin at A = (30, 40). B = (150, 90) closes the loop: |B − A| =
+  |(120, 50)| = 130 and |B − O4| = 90. The other closure is the reflection of B in the
+  line A O4, (96, −72); the rocker starts with its pin at (96, 72), 57 from B and 144 from
+  the other. The links' directions are (3, 4)/5, (12, 5)/13 and (0, 1). The coupler is a
+  bar 13 wide reaching 13 past each hole, so its corners are A − 13 u ± 6.5 n and
+  B + 13 u ± 6.5 n with u = (12, 5)/13, n = (−5, 12)/13: (15.5, 41), (20.5, 29),
+  (159.5, 101), (164.5, 89). Its highest point is (159.5, 101); the stop block's lowest
+  face is y = 110 for 140 ≤ x ≤ 170, and the coupler's height range [5, 10] is inside the
+  block's [0, 15], so the clearance is 110 − 101 = 9 and nothing is shared. Volumes: ground
+  54000 + 90π, stop 9000, crank 3000 (its pin fills what its hole takes), coupler 10140 −
+  90π, rocker 5000: 81140 in all. The centre of mass is the sum of each piece's volume
+  times its centre (bars at their middles, pins and holes on their axes), turned with
+  each link: (7152600, 2024100, −106450) / 81140.
+The interference band is that of two bodies (§ Two bodies) and the clearance band 2τ plus
+1e-9 of the pair's size.
+
+## Projection
+
+sketch.project: the split does not change the body (volume 60000 for the block; half a
+cylinder of radius 20 and height 60, 12000π, for the others); the pieces' areas are the
+test.
+- box_circle: projected square onto the top face, the circle is itself: 100π inside it,
+  2400 − 100π outside.
+- cyl_square, cyl_offset: the body is the half y ≥ 0 of the cylinder, so each line along
+  −Y meets the round face once. The line at x meets it at the angle φ = asin(x/20) from
+  +Y, and the face's area element is 20 dφ dz. A rectangle from x0 to x1 and z0 to z1
+  gives 20 (asin(x1/20) − asin(x0/20)) (z1 − z0): x from −10 to 10 and z from 20 to 40,
+  20 · (π/3) · 20 = 400π/3; x from 0 to 12 and z from 10 to 50, 20 · asin(3/5) · 40 =
+  800 asin(3/5) = 800 (π/2 − atan(4/3)). The rest of the round face (1200π in all) is
+  1200π less these. The points picked lie on the circle x² + y² = 400: (0, 20), (5.6,
+  19.2), (16, 12), (−12, 16).
+The band on a piece's area is τ times its boundary's length (the dividing curve moved by
+τ) and 1e-5.
+
+## Mesh to solid
+
+mesh.solid: the solid of a closed mesh is the polyhedron its triangles bound; its volume
+is the sum over the triangles (a, b, c) of the tetrahedra on the origin, det(a, b, c)/6,
+exact in the vertices (`fam_mesh.mesh_volume`), and cadexact.verify checks it against the
+reference solid.
+- box: 60 x 40 x 25 (60000) less a hole of radius 5 through it (625π).
+- prism: the triangle (0, 0), (40, 0), (0, 30) times 50: 600 · 50 = 30000; a cylinder of
+  radius 5 on (10, 8) is inside the triangle (its centre is 10, 8 and 58/5 from the three
+  sides), so joining it adds only its part above z = 50: 25π · 10 = 250π. Area: the prism's
+  2 · 600 + 120 · 50 = 7200, and the cylinder's wall above the prism, 100π.
+- tetrahedron: the corner tetrahedron of edge 60 holds 60³/6 = 36000; the cube [0, 10]³ is
+  inside it (10 + 10 + 10 ≤ 60), so cutting it leaves 35000. The area (5400 + 1800√3, the
+  cube's cut leaving it unchanged) is bounded by 8520 for the band.
+
+## Mold tools
+
+mold.split: the part is the rectangle 40 x 30 extruded 20 with every wall moving in by
+z/10, so its section at height z is (40 − z/5)(30 − z/5). A solid whose section area is a
+quadratic in z has the prismatoid volume h (A0 + A1 + 4 Am)/6: from 0 to 20, 20 (1200 +
+936 + 4 · 1064)/6 = 63920/3; from 0 to 10, 10 (1200 + 1064 + 4 · 1131)/6 = 33940/3; from
+10 to 20, 29980/3. The stock 60 x 50 x 60 holds 180000, and part, core and cavity fill it.
+- bottom (parting plane z = 0): core, the slab below, 60 · 50 · 20 = 60000; cavity
+  60 · 50 · 40 − 63920/3 = 296080/3.
+- middle (z = 10): core 60 · 50 · 30 − 33940/3 = 236060/3; cavity 90000 − 29980/3 =
+  240020/3.
+- angle: a drafted side's normal is (−1, 0, 1/10)/|·|, so the face makes the angle
+  atan(1/10) with the pull +Z. Its band: the face's two ends moved by τ turn it by at most
+  2τ over its height of 20.
+The band on a piece's volume is τ times the stock's area and the part's (bounded by 4790)
+and 1e-9 of the volume. cadexact.verify checks core, cavity and part on their own.
+
+## Analysis readouts
+
+query.analysis:
+- thickness_shell: the block 60 x 40 x 25 hollowed to 2 with its top open (60000 −
+  56 · 36 · 23 = 13632): from any point of a wall's face the inward normal crosses the
+  wall in 2, and from the floor's or the rim's faces in 2 or more (the rim's in 25), so
+  the least thickness is 2.
+- thickness_tube: radii 20 and 17: from the outer face inward and from the inner face
+  outward the material is 3 thick, from an end face 50: 3. Volume 111π · 50.
+- curvature_cylinder, curvature_sphere: the principal curvatures of a cylinder of radius
+  15 are 1/15 and 0, of a sphere of radius 12 both 1/12. Band: the radius moved by τ
+  moves 1/R by τ/R².
+- undercut_groove: the groove from (55, 0, 10) to (60, 40, 20). From a point of the
+  groove's top face (z = 20) the line along +Z runs into the block above it and the line
+  along −Z crosses the groove and runs into the block below it at z = 10; the groove's
+  floor (z = 10) likewise; from a point of its back face (x = 55) both lines run into the
+  block. Every other face has, at each point, a line along +Z or −Z that never enters the
+  inside: the top and bottom faces outward, the four sides along their own planes (the
+  +X faces above and below the groove too: at x = 60 the groove is open). Three faces.
+  Area 11100, volume 70000.
+
+## Weldments
+
+frame.members: a prism whose section is symmetric about its axis, cut at each end by a
+plane through the axis point there, holds the section's area times the distance between
+those points: the wedge the plane takes off one side of the axis is the wedge it adds on
+the other. A mitre is such a plane (it bisects the corner and passes through the corner
+of the centre lines), so every mitred member holds A L and a mitred frame A times the
+perimeter.
+- rect_mitre: A = 40 · 30 = 1200, perimeter 1400: 1680000. Its union is the 440 x 340
+  ring of the rectangle less the 360 x 260 one, 30 high (the reference solid).
+- rect_butt: the members along y = 0 and y = 300 run 400 + 40 = 440, the others stop at
+  their inside, 300 − 40 = 260: 1200 (2 · 440 + 2 · 260) = 1680000, the same union. Cut
+  lengths 440, 440, 260, 260.
+- ring_mitre: A = π (20² − 16²) = 144π: 201600π.
+- triangle_mitre: (0, 0), (400, 0), (0, 300), perimeter 1200: 1440000. (The mitred
+  members' outer edges, not asked, are L + 20 (cot(a/2) + cot(b/2)): with half angles of
+  tangent 1, 1/2 and 1/3 at the corners, 480, 360 and 600.)
+The reference solids are the members themselves (each its section swept past both ends,
+turned onto its line and cut by the two mitre half-spaces), so cadexact.verify checks the
+A L argument.
+
+## Pipes
+
+pipe.route: a bend of centre-line radius R tangent to two runs that turn by φ meets each
+run R tan(φ/2) from the corner, so the centre line is Σ L − Σ 2R tan(φ/2) + Σ R φ. The
+ring (outer radius 10, wall 2: area 36π) has its centre on the centre line, so each bend
+(a sector of a ring torus) holds 36π R φ by Pappus and the pipe 36π times the centre
+line. The walls: 2π (10 + 8) times the centre line, and two end rings.
+- L: (0, 0), (200, 0), (200, 150), R = 40, one bend of 90°: 350 − 80 + 20π; volume
+  9720π + 720π².
+- U: (0, 0), (200, 0), (200, 120), (0, 120), R = 30, two of 90°: 520 − 120 + 30π;
+  volume 14400π + 1080π².
+- angle: (0, 0), (200, 0), (320, 160), R = 40: the second run's direction is (3, 4)/5, the
+  turn atan(4/3) with tan(φ/2) = 1/2: 400 − 40 + 40 atan(4/3); volume 36π (360 + 40
+  atan(4/3)).
+The reference solids are the runs as straight tubes and the bends as ring tori cut by the
+two half-planes through their centres.
+
+## Standard holes
+
+feature.std_hole: the diameters are table values, not derived.
+- ISO 273 (Fasteners: clearance holes for bolts and screws), series fine, medium and
+  coarse: M6 6.4, 6.6, 7; M8 8.4, 9, 10; M10 10.5, 11, 12. The items use M6 fine (6.4), M8
+  medium (9) and M10 coarse (12).
+- ISO 2306 (Drills for use prior to tapping screw threads): M8 x 1.25, 6.8. The tapped hole
+  is the drill's cylinder; the thread is not modelled.
+Only these sizes are asked: they are the ones stated here with confidence. Each hole runs
+through the 60 x 40 x 25 block on its axis (30, 20): 60000 − 25π d²/4, area 9800 −
+πd²/2 + 25πd.
+
+## Linked geometry
+
+link.follow: A is a 60 x 40 x 10 plate (24000) with a boss of radius r and height h on
+it; B is the block from z = 10 to 30 (48000) less a linked copy of A, so less the boss.
+Together they fill the 60 x 40 x 30 box (72000) whatever the boss. After the edit: the
+radius 7 (h = 15), A 24000 + 735π and B 48000 − 735π; the height 20 (r = 5), A 24000 +
+500π and B 48000 − 500π. The trap: B keeping the hole of the boss before the edit (375π).
+cadexact.verify checks A and B on their own.
+
+## Lattices
+
+lattice.cubic: the bars along X are the points with y in a strut's band and z in a strut's
+band; those along Y have x and z in bands; so any two families meet exactly where all
+three coordinates are in bands, the node cubes, and so do all three. Inclusion and
+exclusion: |X ∪ Y ∪ Z| = |X| + |Y| + |Z| − 3 N + N.
+- cube_2: cell 20, strut 4, side 44: each family 9 bars of 16 · 44, 6336; 27 nodes of 64:
+  3 · 6336 − 2 · 1728 = 15552.
+- block_3x2x1: cell 10, strut 2, sides 32, 22, 12: |X| = 3 · 2 · 4 · 32 = 768, |Y| =
+  4 · 2 · 4 · 22 = 704, |Z| = 4 · 3 · 4 · 12 = 576; 24 nodes of 8: 2048 − 384 = 1664.
+The reference solid is the union of the bars.
+
+## Subdivision forms
+
+subdiv.creased: with every edge infinitely sharp, the subdivision rules for a sharp edge
+use only its two ends, and a vertex with three or more sharp edges is a corner and stays
+where it is; so each edge stays the segment between its corners, and a face, refined by
+affine combinations of its own planar points, stays in its plane and inside its edges.
+The limit surface is the cage, and the solid is the cage's polyhedron: its volume is the
+sum over the triangles (each quad cut in two) of det(a, b, c)/6. Cube of side 30: 27000;
+the L of area 400 + 200 = 600 times 20: 12000, area 2 · 600 + 140 · 20.
+
+## Geometry compare
+
+compare.feature: A is the 60 x 40 x 25 block and B the block with one feature, so one of
+A − B and B − A is the feature and the other is empty.
+- hole: A − B is the hole's cylinder, 625π; B − A nothing.
+- boss: B − A is the boss, π 25 · 10 = 250π; A − B nothing.
+- round: A − B is what the round takes off the edge, the square of side 5 less a quarter
+  disc, times 60: (25 − 25π/4) 60 = 1500 − 375π; B − A nothing. B's area: 9800 less the
+  two strips of 5 x 60 and the two corners (25 − 25π/4 each), plus the quarter cylinder,
+  150π.
+The bodies overlap, so the volume is the two bodies' sum and the band on each difference
+is that of a shared volume (τ times both bodies' area, and 1e-9 of the value); the
+feature is checked on its own by cadexact.verify.
+
+## Model checking
+
+check.short_edges: only planar faces and straight edges, so the count does not depend on
+how a program splits a round face.
+- notch: the box from (59.5, 0, 24.5) to (60, 40, 25) taken off the block's top edge at
+  x = 60. The faces y = 0 and y = 40 each gain a notch outline with two edges 0.5 long;
+  every other edge is 0.5 from nothing shorter than 39.5: 4 edges under 1. Volume 60000 −
+  10, area 9800 − 0.5.
+- chamfer: the vertical edge at (60, 40) chamfered 0.5 by 0.5: the chamfer face's top
+  and bottom edges are 0.5 √2 long, its sides 25: 2 edges under 1. Volume 60000 − 25/8.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

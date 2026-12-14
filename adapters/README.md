@@ -71,7 +71,18 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
 | `roundtrip` | `format` (`step` or `iges`), `unit` (`mm`, the default, or `inch`) | write every body to one file in that format, its lengths in that unit, discard the model, read the file back; every later step and measure acts on what came back. The bodies keep the names they had before it: a program that renames them on import maps each recipe name to the body read back (where one body went in and one came back, that one) |
 | `resize_hole` | `body`, `face` (a pick), `r` | give the picked cylindrical face (a hole's wall) the radius `r` about the same axis, the faces at its ends following. The program's own hole edit counts; so does its face offset of the wall by the old radius less `r`, the old radius read with the program's own measure of the face (SolidCraft `solid.offset_face`, MitCad `offset_face`, Fusion Offset Faces) |
-| `measure` | `what`, `body` | report the numbers named in `what` (below) |
+| `measure` | `what`, `body`; `bodies` [a, b] | report the numbers named in `what` (below) |
+| `mesh_solid` | `name`, `mode`, `vertices` [[x,y,z]...], `triangles` [[i,j,k]...] | a solid from a closed triangle mesh: the program's own mesh import and its own conversion of a mesh to a solid (an adapter may write the triangles to a mesh file, such as STL, to import: a change of format only). Each triangle is counter-clockwise seen from outside; the solid is the polyhedron they bound |
+| `subdiv` | `name`, `mode`, `vertices`, `faces` (quads, counter-clockwise from outside), `crease` (`all`) | a subdivision (T-spline, SubD) body from the control cage given, every edge fully creased, converted to a solid with the program's own conversion |
+| `lattice` | `body`, `kind` (`cubic`), `cell`, `strut` | the program's own lattice command: the block becomes square struts `strut` wide along every line of a cubic grid of pitch `cell` from its least corner (the bars along X fill y in [y0 + j cell, y0 + j cell + strut] and z likewise, the block's whole length; the same along Y and Z); each side of the block is a whole number of cells plus `strut` |
+| `link` | `name`, `source` | a body that is a linked copy of the body `source` (a derived part, or a body linked in from the source's own document): where the source is, and following every later change to it |
+| `combine` | `target`, `tool`, `mode` | `cut` (or `join`, `intersect`) the body `tool` from the body `target`, with the program's own boolean between bodies; the tool is consumed |
+| `std_hole` | `body`, `at` {`point`}, `dir`, `depth`, `standard`, `size`, `fit` | a hole named by a standard and a size, its diameter from the program's own table: `ISO 273` clearance holes (`fit` `fine`, `medium` or `coarse`), `ISO 2306` tap drills for ISO metric coarse threads (the hole is the drill's; the thread is not modelled). Otherwise as `hole` |
+| `pipe` | `name`, `mode`, `plane`, `points`, `bend_radius`, `section` | the program's own pipe or route command: a tube of `section` (`{"kind": "ring", "r", "t"}`) along the open polyline through `points` (sketch coordinates), each corner bent round a centre line of radius `bend_radius` tangent to both runs |
+| `frame` | `name`, `plane`, `points`, `closed`, `section`, `corner`, `through` | the program's own frame or weldment command: one member along each side of the polygon (sketch coordinates, closed back to the first point), the section centred on the line (`{"kind": "rect", "w", "h"}`, `w` in the plane and `h` along its normal, or `{"kind": "ring", "r", "t"}`), each member a body; the corners `mitre` (cut by the plane bisecting the corner) or `butt` (the sides listed in `through`, by index, run to the outside of the members they meet, which stop at their inside) |
+| `mold_split` | `part`, `stock` {`min`, `size`}, `pull`, `parting` {`point`, `normal`} | the program's own core and cavity command: the stock block less the part, split by the parting plane (square to the pull) into a cavity on the pull's side and a core on the other; the part stays as a body of its own |
+| `split_face` | `body`, `face` (a pick), `plane`, `profile`, `dir` | project the closed profile, drawn in the plane, along `dir` onto the picked face (where each projecting line first meets it; every item's face is met once) and split the face along the projected curve, with the program's own projection or split-line command |
+| `mate` | `fixed` [names], `rules` [{`type`, `a` {`body`, `face`}, `b` {`body`, `face`}, ...}] | place the parts by rules between their faces with the program's own assembly mates or joints. Each body is one part, built where the recipe puts it (its start place); the parts in `fixed` stay, every other moves rigidly until each rule holds. The faces are picked where the parts start. `coincident`: two planar faces in one plane, facing each other; `flush`: two planar faces facing the same way, b's plane `offset` from a's along a's outward normal; `concentric`: two round faces on one axis; `angle`: b's outward normal is a's turned about `axis` by the angle with cosine `cos` and sine `sin`. Where the rules leave more than one placement (a linkage that closes two ways) the answer is the one next to the start places, and every item's start lies next to it |
 | `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
 | `sheet_revolve` | `name`, `plane`, `curve`, `axis` {`point`, `dir`}, `angle` | a sheet: the curve turned about the axis, as `revolve` turns a profile |
 | `sheet_loft` | `name`, `sections` | a sheet: each section's curve joined to the next by straight lines, as `loft`; a section is {`plane`, `curve`} or {`apex`: {`point`}} |
@@ -125,7 +136,7 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
   give it for a density other than 1: the adapter converts, and says how in its notes.
 - `interference`: the volume the two bodies share (0 when they do not overlap).
 - `clearance`: the shortest distance between the two bodies (0 when they touch or
-  overlap).
+  overlap). With more than two bodies, `bodies` names the two.
 - `contains`, with `points`: where each point is, as the program classifies it:
   `"inside"`, `"on"` (on the boundary, at the program's own tolerance) or `"outside"`,
   reported as `contains.0`, `contains.1`, ... in the order of the points.
@@ -139,6 +150,28 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
   own export; the adapter measures the file with `cadexact.mesh` and reports
   `mesh_volume` and `watertight` (1 when every edge is shared by exactly two triangles,
   else 0).
+- `face_area`, with `faces` (picks): the area of each picked face, reported as
+  `face_area.0`, `face_area.1`, ... A face a program keeps in several pieces (split at a
+  seam) is the whole piece the pick lies in.
+- `volume_at`, with `points`: the volume of the body that holds each point, reported as
+  `volume_at.0`, `volume_at.1`, ... (from the program's own mass properties of that body).
+- `draft_angle`, with `face` (a pick) and `pull`: the angle between the face and the pull
+  direction, in radians, from the program's own draft analysis.
+- `min_thickness`: the least thickness of material behind any point of the body's faces,
+  measured along the face's inward normal to the face across, from the program's own
+  thickness analysis.
+- `curvature`, with `face` (a pick): the larger principal curvature of the face (in
+  magnitude, 1 over the least radius of curvature), from the program's own curvature
+  analysis.
+- `undercut`, with `pull`: how many faces have a point from which the line along +pull and
+  the line along −pull both pass through the body's inside, from the program's own draft
+  or undercut analysis.
+- `cut_length`: each member's cut length, its longest extent along its line, longest
+  first, as `cut_length.0`, `cut_length.1`, ... from the program's own cut list.
+- `compare`, with `bodies` [a, b]: from the program's own comparison of two bodies, the
+  volume only a has (`only_a`, a less b) and only b has (`only_b`); 0 where there is none.
+- `short_edges`, with `length`: how many of the body's edges are shorter than `length`,
+  from the program's own model check.
 - `flat_area`: the area of the body's flat pattern (every bend developed at the rule's
   K-factor), from the program's own flat pattern command.
 

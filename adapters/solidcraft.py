@@ -406,6 +406,46 @@ def sheet_commands(st, k, signs):
     return None
 
 
+def probe_mates(cli, tmp, steps, timeout):
+    """The mate rules' picks are points on the parts where they were built. A rule moves its
+    second part at once, so a later rule's pick on a part an earlier rule moved is mapped
+    by that part's placement as the program reports it (occurrence.properties, world
+    matrix; every part is built in a component placed at the identity). Returns
+    ({"mate": [(a point, b point), ...]}, "") or (None, the program's message)."""
+    k = next(i for i, st in enumerate(steps) if st["op"] == "mate")
+    rules = steps[k]["rules"]
+    cmds = script(steps[:k] + [dict(steps[k], rules=[])])["commands"]
+    fixed, moved, at = set(steps[k]["fixed"]), set(), []
+    for n, r in enumerate(rules):
+        ask = [x for x in (r["a"]["body"], r["b"]["body"]) if x in moved and x not in fixed]
+        where = {}
+        if ask:
+            path = os.path.join(tmp, "mate%d.json" % n)
+            out = os.path.join(tmp, "mate%d.out.json" % n)
+            q = [{"command": "occurrence.properties", "params": {"occurrence": x, "descendants": False}} for x in ask]
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"commands": cmds + q}, f)
+            p = subprocess.run([cli, "run", path, "--results", "--json-out", out, "--quiet"], capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            try:
+                with open(out, encoding="utf-8") as f:
+                    replies = json.load(f)
+                replies = replies.get("results", replies) if isinstance(replies, dict) else replies
+                for x, rep in zip(ask, replies[-len(ask):]):
+                    where[x] = rep["placement"]["world"]["matrix"]
+            except (OSError, ValueError, KeyError, TypeError):
+                return None, first_error(p.stderr + p.stdout) or "no placement reported for %s" % ask
+        pts = []
+        for side in ("a", "b"):
+            v = V(r[side]["face"]["point"])
+            m = where.get(r[side]["body"])
+            pts.append([sum(m[i][j] * v[j] for j in range(3)) + m[i][3] for i in range(3)] if m else v)
+        at.append(tuple(pts))
+        cmds.append({"command": _mate(r, tuple(pts))[0], "params": _mate(r, tuple(pts))[1]})
+        moved.update(x for x in (r["a"]["body"], r["b"]["body"]))
+    return {"mate": at}, ""
+
+
 def probe_sides(cli, tmp, steps, timeout):
     """{step index: +1 or -1}: which way each thicken or offset goes along the sheet's own
     normal, asked of the program at the step's point (inspect.classify_points) with the
@@ -461,6 +501,62 @@ def commands(st, bodies, k, signs=None):
         return [("edit." + op, {})] * int(st["count"])
     if op == "save_reopen":
         raise Unsupported("a save and reopen before the last step")
+    if op == "mesh_solid":
+        # the recipe's triangles in an STL file named after the body (written by the adapter:
+        # a change of format only), read with file.insert_mesh and made a solid with mesh.convert
+        return [("file.insert_mesh", {"path": st["_path"], "name": st["name"] + "_mesh"}),
+                ("mesh.convert", {"body": st["name"], "name": st["name"]})]
+    if op == "pipe":
+        # the runs as sketch lines l0, l1, ..., each corner rounded by sketch.fillet at the bend
+        # radius (the arcs it makes are a1, a2, ... in turn), then solid.pipe along the chain
+        sec = st["section"]
+        if sec["kind"] != "ring":
+            raise Unsupported("a pipe of a %s section" % sec["kind"])
+        sk = "sk%d" % k
+        n = len(st["points"]) - 1
+        ids = ["l%d" % i for i in range(n)]
+        cmds = [_sketch(sk, st["plane"]),
+                ("sketch.line", {"points": [[F(u), F(v)] for u, v in st["points"]], "ids": ids})]
+        path = [ids[0]]
+        for i in range(1, n):
+            cmds.append(("sketch.fillet", {"point": "%s.end" % ids[i - 1], "radius": "%r mm" % F(st["bend_radius"])}))
+            path += ["a%d" % i, ids[i]]
+        cmds.append(("sketch.finish", {}))
+        cmds.append(("solid.pipe", _combine(st, {"path_sketch": sk, "path": path, "diameter": 2 * F(sec["r"]),
+                                                 "wall": F(sec["t"])})))
+        return cmds
+    if op == "frame":
+        # the polygon in a sketch, then frame.member on its lines: the section centred on each
+        # line (anchor center), the corners cut as the recipe asks
+        sec = st["section"]
+        if sec["kind"] == "rect":
+            prof = {"kind": "bar", "width": F(sec["w"]), "height": F(sec["h"])}
+        elif sec["kind"] == "ring":
+            prof = {"kind": "round_tube", "diameter": 2 * F(sec["r"]), "wall": F(sec["t"])}
+        else:
+            raise Unsupported("a frame member of a %s section" % sec["kind"])
+        if not st.get("closed", True):
+            raise Unsupported("an open frame")
+        sk = "sk%d" % k
+        params = {"sketch": sk, "profile": prof, "anchor": "center", "corner": st["corner"]}
+        if st["corner"] == "butt":
+            # frame.member runs the members along the first and third lines through by
+            # default (checked on a rectangle); flip runs the others through
+            if sorted(st.get("through") or []) != [0, 2] or len(st["points"]) != 4:
+                raise Unsupported("butted members other than a rectangle's first and third sides running through")
+        return [_sketch(sk, st["plane"]),
+                ("sketch.line", {"points": [[F(u), F(v)] for u, v in st["points"]], "closed": True}),
+                ("sketch.finish", {}), ("frame.member", params)]
+    if op == "split_face":
+        # the profile sketched in its plane, then solid.split_face with that sketch swept
+        # along the recipe's direction onto the picked face
+        sk = "sk%d" % k
+        return _sketched(sk, st["plane"], st["profile"]) + [
+            ("solid.split_face", {"faces": [V(st["face"]["point"])], "body": st["body"], "sketch": sk,
+                                  "loops": True, "direction": V(st["dir"])})]
+    if op == "mate":
+        at = (signs or {}).get("mate") or [None] * len(st["rules"])
+        return [("component.activate.parent", {})] + [_mate(r, p) for r, p in zip(st["rules"], at)]
     if op == "sheet_base":
         # the sheet's rule (thickness, K-factor, inner bend radius), then a base flange of the profile
         rule = "corpus_%s" % st["name"]
@@ -477,6 +573,20 @@ def command(st, bodies):
     op = st["op"]
     if op == "hole":
         return _hole(st)
+    if op == "std_hole":
+        # solid.hole's own tables: clearance (ISO 273, its fits close, normal, loose for the
+        # standard's fine, medium, coarse) and thread (a tapped hole drilled at the ISO 2306
+        # table drill for ISO metric)
+        p = {"position": V(st["at"]["point"]), "direction": V(st["dir"]), "targets": [st["body"]], "type": "simple"}
+        if st["depth"] is not None:
+            p["depth"] = F(st["depth"])
+        if st["standard"] == "ISO 273":
+            p.update(clearance=st["size"], fit={"fine": "close", "medium": "normal", "coarse": "loose"}[st["fit"]])
+        elif st["standard"] == "ISO 2306":
+            p["thread"] = st["size"]
+        else:
+            raise Unsupported("a hole of the standard %s" % st["standard"])
+        return "solid.hole", p
     if op == "scale":
         return "solid.scale", {"bodies": list(st["bodies"]), "factors": V(st["factors"]), "origin": V(st["about"]["point"])}
     if op == "vertex_chamfer":
@@ -568,6 +678,16 @@ def command(st, bodies):
     if op == "move":
         r, t = st["rotation"], V(st["translation"])
         return "solid.move", {"bodies": list(bodies), "matrix": [V(r[i]) + [t[i]] for i in range(3)]}
+    if op in ("link", "combine"):
+        raise Unsupported("a linked copy of a body (SolidCraft links whole designs, component.insert_design and "
+                          "component.update_links, across documents; this adapter does not drive them)")
+    if op == "subdiv":
+        raise Unsupported("a subdivision cage given by its vertices (form.prototype builds a cage from its own "
+                          "primitives; this adapter does not drive it)")
+    if op == "lattice":
+        raise Unsupported("no strut lattice command (solid.cell_grid cuts a 2D grid of cells through a face)")
+    if op == "mold_split":
+        raise Unsupported("no core and cavity command (the plastic.* features shape a part, they make no mold)")
     raise Unsupported("no command for %r" % op)
 
 
@@ -617,11 +737,50 @@ def _config_commands(st, configured):
     return cmds
 
 
+# a mate rule as assembly.constraint.create's rule; each body of an assembled recipe is the one
+# body of a component of its own name (the occurrence the rules name)
+MATES = {"coincident": "mate", "flush": "flush", "concentric": "concentric", "angle": "angle"}
+
+
+def _mate(r, at=None):
+    """`at`: the picks' points where the parts are now (probe_mates), else as built."""
+    pa, pb = at or (V(r["a"]["face"]["point"]), V(r["b"]["face"]["point"]))
+    params = {"type": MATES[r["type"]], "a": {"occurrence": r["a"]["body"], "face": pa},
+              "b": {"occurrence": r["b"]["body"], "face": pb}}
+    if r["type"] == "flush":
+        params["offset"] = F(r["offset"])
+    if r["type"] == "angle":
+        # the turn of b's normal from a's; assembly.constraint.create's angle is the tilt from
+        # mated (the normals opposed), so it is 180 degrees less that turn. Which way it turns
+        # is the solver's, from where the part starts
+        params["angle"] = 180 - math.degrees(math.atan2(F(r["sin"]), F(r["cos"])))
+    return ("assembly.constraint.create", params)
+
+
+def _components(build):
+    """Before each new body of a recipe with a mate step: a component of the body's name
+    (the fixed ones grounded), active while the steps on that body run."""
+    mate = next((st for st in build if st["op"] == "mate"), None)
+    if mate is None:
+        return {}
+    out, first = {}, True
+    for k, st in enumerate(build):
+        if st.get("mode") == "new" and st["op"] not in ("mate",):
+            pre = [] if first else [{"command": "component.activate.parent", "params": {}}]
+            pre.append({"command": "component.create", "params": {"name": st["name"],
+                                                                   "grounded": st["name"] in mate["fixed"]}})
+            out[k] = pre
+            first = False
+    return out
+
+
 def script(build, bodies=(), signs=None):
     configured = _configured(build)
+    comps = _components(build)
     cmds = [{"command": "parameters.add", "params": {"name": p, "expression": "%r mm" % v}}
             for fields in configured.values() for p, v in fields.values()]
     for k, st in enumerate(build):
+        cmds += comps.get(k, [])
         if st["op"] == "configurations":
             cmds += [{"command": n, "params": p} for n, p in _config_commands(st, configured)]
             continue
@@ -810,7 +969,10 @@ ASKS = {"inertia": ("assembly.mass_properties", {}), "interference": ("inspect.i
 # questions asked of a finished body that this tool has no command for
 NO_COMMAND = {"distance": "no command measures from a point in space to a body (inspect.measure takes "
                           "selections of the model only)",
-              "section": "no command gives the area of a plane section (inspect.section only shows one)"}
+              "section": "no command gives the area of a plane section (inspect.section only shows one)",
+              "draft_angle": "no command reads a face's draft angle (inspect.draft only colours the faces)",
+              "undercut": "no command counts undercut faces (inspect.draft only colours the faces)",
+              "cut_length": "no command gives a frame's cut list (assembly.bom lists components, not members)"}
 
 
 def mesh_measure(cli, tmp, scr, step, timeout):
@@ -845,7 +1007,11 @@ def _ask_commands(step, names=None):
     for w in step["what"]:
         if w in NO_COMMAND:
             raise Unsupported(NO_COMMAND[w])
-        if w in ASKS:
+        if w in ASKS and step.get("bodies") and w in ("interference", "clearance"):
+            a, b = step["bodies"]
+            pair = {"bodies": [a], "against": [b]} if w == "interference" else {"pairs": [[a, b]]}
+            cmds.append({"command": ASKS[w][0], "params": dict(ASKS[w][1], **pair)})
+        elif w in ASKS:
             cmds.append({"command": ASKS[w][0], "params": ASKS[w][1]})
         elif w == "contains":
             cmds.append({"command": "inspect.classify_points", "params": {"body": step["body"],
@@ -853,6 +1019,17 @@ def _ask_commands(step, names=None):
         elif w == "edge_length":
             cmds.append({"command": "inspect.measure", "params": {"items": [
                 {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "compare":
+            a, b = step["bodies"]
+            cmds.append({"command": "inspect.compare", "params": {"a": a, "b": b}})
+        elif w == "min_thickness":
+            cmds.append({"command": "inspect.thickness", "params": {"min": "1 mm"}})
+        elif w == "curvature":
+            cmds.append({"command": "inspect.minimum_radius", "params": {"faces": [V(step["face"]["point"])]}})
+        elif w == "face_area":
+            for f in step["faces"]:
+                cmds.append({"command": "inspect.measure", "params": {"items": [
+                    {"type": "face", "body": step["body"], "point": V(f["point"])}]}})
         elif w == "flat_area":
             cmds.append({"command": "sheet.flat_pattern", "params": {"body": step["body"]}})
         elif w == "topology":
@@ -944,6 +1121,36 @@ def measures(cli, tmp, scr, step, timeout):
         if a is None:
             return {}, "the flat pattern's outline is not one loop", secs
         return {"flat_area": a}, "", secs
+    if "compare" in what:
+        # the regions inspect.compare finds, each measured by an exact cut (measured_by
+        # "boolean"): their volumes summed by side; no region on a side is nothing there
+        r = replies[-1]
+        got = {"only_a": 0.0, "only_b": 0.0}
+        for reg in r.get("regions") or []:
+            if reg.get("measured_by") != "boolean" or reg.get("volume_mm3") is None:
+                return {}, "a region not measured exactly (%s)" % reg.get("measured_by"), secs
+            got["only_a" if reg.get("side") == "only_in_a" else "only_b"] += reg["volume_mm3"]
+        return got, "", secs
+    if "min_thickness" in what:
+        r = replies[-1]
+        rows = [b for b in r.get("bodies") or [] if b.get("body") == step["body"]]
+        if len(rows) != 1 or rows[0].get("unmeasured") or not (rows[0].get("thinnest") or {}).get("thickness"):
+            return {}, "no thinnest wall reported for %s" % step["body"], secs
+        return {"min_thickness": rows[0]["thinnest"]["thickness"]}, "", secs
+    if "curvature" in what:
+        r = replies[-1]
+        items = r.get("items") or []
+        if len(items) != 1 or not items[0].get("min_radius"):
+            return {}, "no radius of curvature reported for the picked face", secs
+        return {"curvature": 1.0 / items[0]["min_radius"]}, "", secs
+    if "face_area" in what:
+        got = {}
+        for k, r in enumerate(replies[-len(cmds):]):
+            items = r.get("items") or []
+            if len(items) != 1 or items[0].get("area_mm2") is None:
+                return {}, "no area for the face picked at %s" % step["faces"][k]["point"], secs
+            got["face_area.%d" % k] = items[0]["area_mm2"]
+        return got, "", secs
     if "edge_length" in what:
         items = replies[-1].get("items") or []
         if len(items) != 1 or items[0].get("length_mm") is None:
@@ -1005,11 +1212,37 @@ def observe(cli, version, item, opts, workdir):
     return obs
 
 
+def write_stl(path, st):
+    """The recipe's mesh as an ASCII STL file (each triangle as given, counter-clockwise
+    seen from outside)."""
+    v = [V(p) for p in st["vertices"]]
+    with open(path, "w", encoding="ascii") as f:
+        f.write("solid %s\n" % st["name"])
+        for tri in st["triangles"]:
+            f.write(" facet normal 0 0 0\n  outer loop\n")
+            for i in tri:
+                f.write("   vertex %r %r %r\n" % tuple(v[int(i)]))
+            f.write("  endloop\n endfacet\n")
+        f.write("endsolid %s\n" % st["name"])
+
+
+def _meshes(build, tmp):
+    """The recipe with each mesh_solid step's triangles written to a file in tmp."""
+    out = []
+    for st in build:
+        if st["op"] == "mesh_solid":
+            path = os.path.join(tmp, st["name"] + ".stl")
+            write_stl(path, st)
+            st = dict(st, _path=path.replace(chr(92), "/"))
+        out.append(st)
+    return out
+
+
 def _observe(cli, version, item, opts, workdir):
     tmp = tempfile.mkdtemp(prefix="item-", dir=workdir)
     obs = {"id": item["id"], "adapter": "solidcraft", "version": version}
     try:
-        build = item["build"]
+        build = _meshes(item["build"], tmp)
         asked = build[-1] if build and build[-1]["op"] == "measure" else None
         steps = build[:-1] if asked else build
         # a save in the native format and a reopen, as the last step: run --save, then eval the file
@@ -1040,9 +1273,15 @@ def _observe(cli, version, item, opts, workdir):
         sheets = any(st["op"] in SHEET_OPS for st in steps)
         signs = {}
         try:
+            head = script(steps[:-1] if moved else steps)
             if asked:
                 _ask_commands(asked, {})            # a question this tool cannot ask: unsupported
-            head = script(steps[:-1] if moved else steps)
+            if any(st["op"] == "mate" for st in steps):
+                signs, why = probe_mates(cli, tmp, steps, opts.timeout)
+                if signs is None:
+                    obs.update(status="refused", message=why)
+                    return obs
+                head = script(steps[:-1] if moved else steps, (), signs)
             if any(st["op"] in SIDED for st in steps):
                 signs, why = probe_sides(cli, tmp, steps, opts.timeout)
                 if signs is None:

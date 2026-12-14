@@ -179,12 +179,14 @@ kernels break.
   is also spent where a repeat asks something new: a feature applied to faces an earlier
   feature made, rather than one more placement of a boolean between two primitives.
   Three fifths of the corpus is in families at depth 2 or 3. Depth never changes an
-  expected value or a class. Corpus 0.6.0 has 10,372 items: the surface families
+  expected value or a class. Corpus 0.6.0 has 10,413 items: the surface families
   and then the queries, topology counts, helices, round variants and history edits
   came on top of the budget, at depth 0 and in one pose and scale each (85 items), and
   the application areas after them (direct edits after import, configurations,
   constrained and offset sketches, sheet metal, exchange formats, undo and save, many
-  features: 37 items).
+  features: 37 items; then mates, projection, mesh to solid, mold tools, analysis
+  readouts, weldments, pipes, standard holes, linked geometry, lattices, subdivision,
+  compare and model checking: 41 items).
   The budget is now treated as the limit for depth, not for breadth: depth (more poses,
   scales and ladder steps of a family already in) is spent only within 10,000, and a
   new kind of question is added at depth 0 with as few items as it needs, even past it.
@@ -284,6 +286,19 @@ is shown to be wrong, never to match a program.
 | state | state.undo | a block, a hole and a round, then one step undone, two undone and one redone, or the model saved in the native format and reopened: exactly the part the steps in force build |
 | many | many.features | 1,000 holes cut one step at a time, a 50 x 50 pattern of holes, 200 edges rounded in one step: elementary answers, the count is the test; a timeout reads as a hang |
 | sketch | sketch.offset | a triangle and an L-shape offset outward and inward with sharp corners and extruded; an inward offset past the inradius (invalid) |
+| assembly | asm.mate | parts placed by mates (`mate`) between named faces instead of coordinates: a pin made concentric and flush with a hole (an interference fit and a clearance fit), a cube moved by three flush rules onto a block's corner, and a four-bar linkage closed at a crank angle with rational coordinates, also written to STEP and read back: the volume two parts share and the distance between them |
+| sketch | sketch.project | a closed curve projected onto a face and splitting it (`split_face`): a circle on a block's top face, a rectangle on a half cylinder's round face across the middle and off to one side: the pieces' areas (`face_area`) |
+| exchange | mesh.solid | a closed triangle mesh carried in the recipe (`mesh_solid`: a block, a triangular prism, a corner tetrahedron) made a solid by the program's own conversion, then one boolean with a primitive: the polyhedron's volume, rational in the vertices |
+| mold | mold.split | a drafted block in a stock block split into core and cavity (`mold_split`) by a parting plane at its bottom and at mid-height: each piece's volume (`volume_at`) and the three together; the draft angle of a side against the pull (`draft_angle`, atan(1/10)) |
+| query | query.analysis | readouts of a finished body: the thinnest wall of a hollowed block and of a tube (`min_thickness`), the curvature of a cylinder's and a sphere's face (`curvature`, 1/R), the faces of a side groove that neither mold half can be drawn off (`undercut`, 3) |
+| frame | frame.members | weldment members along the sides of a rectangle and of a 3-4-5 triangle (`frame`): a bar and a tube, mitred and butted; volume A × perimeter; the butted members' cut lengths (`cut_length`) |
+| pipe | pipe.route | a ring tube along runs given by points with a bend radius (`pipe`): an L and a U of 90° bends and a bend of the 3-4-5 angle; the centre line's length and Pappus |
+| feature | feature.std_hole | holes named by standard and size (`std_hole`): ISO 273 clearance holes in three fits and an ISO 2306 tap drill, only sizes stated with confidence |
+| link | link.follow | a block cut by a linked copy of a plate with a boss (`link`, `combine`); the boss's radius or height edited: the block's hole follows |
+| lattice | lattice.cubic | a block filled with a cubic lattice of square struts (`lattice`): inclusion and exclusion of axis-aligned bars |
+| subdivision | subdiv.creased | fully creased subdivision cages (`subdiv`: a cube, an L-shaped prism of quads) converted to solids: the cage's own polyhedron |
+| compare | compare.feature | a block compared with itself with a hole, a boss or a round (`compare`): the volume only one has, the feature's |
+| check | check.short_edges | a model check's count of edges shorter than a length (`short_edges`) on a notched block (4) and a block with a small chamfer (2) |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
@@ -315,25 +330,17 @@ by Green's theorem: rational for Bézier curves); a helix with a profile out of 
 plane through the axis (a thread cut square to the helix, not Pappus); spline-radius
 blends (no closed form in general: orbit and symmetry relations only); file formats other
 than STEP (the same items, another format); a history edit and back again (change a
-value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
+value and return: an orbit; history.edit covers one edit forward); degrees of freedom left in an assembly (integers, by counting: asm.mate fixes every part).
 
-Application areas not yet asked, with the answer each would use and what keeps it out.
-An assembly by mates (a four-bar linkage at a given crank angle: its coupler's place is a
-closed form in atan and sqrt; then the interference or clearance of two links): needs a
-neutral mate step that names faces on two bodies; not written yet. Mesh to solid: the
-solid of a closed mesh is the mesh's own polyhedron (volume rational in the vertices):
-a recipe step would carry the mesh. Mold tools (a core and cavity split of a box: the box
-less the part; shrink scaling: the part scaled by 1 + s, volume (1 + s)³ V; a draft angle
-read from a face: its atan), analysis readouts (minimum thickness of a slab with a hole:
-the smallest wall; the curvature of a sphere: 1/r; an undercut: a face whose normal
-points against the pull), weldments and pipes (a frame of members cut to length: prisms;
-a pipe along a bent path: Pappus), standard holes and threads (only sizes stated with
-confidence), linked geometry (a body copied from another document and changed there:
-the changed body), lattices of struts (union of prisms, rational), fully creased
-subdivision (the cage itself), deform (definitions differ between programs: a note),
-geometry compare (the symmetric difference of two bodies), tolerance stack-up, model
-checking, drawings and nesting (the measures are readouts the judge cannot score without
-a stated interface). Each waits on a neutral recipe step and a local program to run it.
+Application areas left as design notes, and why. Deform (bend, twist, taper of a body):
+the programs' definitions differ (what stays fixed, how a section maps), so there is no
+one answer to state. Tolerance stack-up: the result is a statistical or worst-case
+figure that depends on the method a program chooses, not a property of a body. Drawings
+(views, dimensions) and nesting (parts laid on a sheet): their outputs are documents and
+layouts, which the judge cannot score without an interface for them stated in the
+recipe. In model checking, faces "narrower than a width" have no single definition of a
+face's width; short edges are asked. Shrink scaling for a mold ((1 + s)³ V) is the
+scale step already in the corpus.
 
 Sheets are covered only where they end in a solid: a sheet has no volume, so every
 surface item thickens, stitches or closes what it makes, and the volume of that solid is

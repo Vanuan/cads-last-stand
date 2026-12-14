@@ -1165,6 +1165,10 @@ def _point_measure(doc, body, p):
         doc.cmd({"cmd": "undo"})
 
 
+# the questions query_body asks of one body
+BODY_QUERIES = ("contains", "distance", "section", "edge_length")
+
+
 def query_body(doc, body, st, what):
     """A question asked of the finished body: where points are (the `measure` query's
     `inside`, and a distance under MitCad's touching distance, 1e-6 mm, for a point on the
@@ -1360,6 +1364,8 @@ def _observe(cli, version, item, opts, workdir):
                     got.update(inertia(doc, names[asked["body"]]))
                 elif w in ("interference", "clearance") and "interference" not in got:
                     got.update(two_bodies(doc))
+                elif "body" not in asked or w not in BODY_QUERIES:
+                    raise Unsupported("MitCad has no query for %r" % w)
                 else:
                     got.update(query_body(doc, names[asked["body"]], asked, w))
             obs["measures"] = got
