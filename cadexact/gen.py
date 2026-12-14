@@ -208,6 +208,9 @@ def _closing(build):
     if st["op"] == "roundtrip" and (st.get("format", "step"), st.get("unit", "mm")) != ("step", "mm"):
         return (" Last, write every body to one %s file%s, discard the model and read the file back."
                 % (st["format"].upper(), " in inches" if st.get("unit", "mm") == "inch" else ""))
+    if st["op"] == "measure" and st.get("bodies") and st["what"][0] == "interference":
+        return (" Last, report the volume %s and %s share (interference) and the shortest distance between them "
+                "(clearance: 0 when they touch or overlap)." % tuple(st["bodies"]))
     return ASK["roundtrip" if st["op"] == "roundtrip" else st["what"][0]]
 
 

@@ -934,6 +934,37 @@ the L. An inward offset of 12 is past the inradius: every side's offset passes b
 the incentre and no point is 12 inside all three sides, so no reading gives a profile:
 invalid.
 
+## Assembly by mates
+
+asm.mate: the parts never join, so the volume is the sum of the parts' volumes, and the
+mates are judged by the measures of two named parts. A mate fixes a placement; the
+measures are then those of two primitives in known places.
+- pin_tight: block 60 x 40 x 25 less a hole of radius 5 (60000 − 625π) and a pin of
+  radius 6 and length 25 (900π), concentric and flush at the bottom: the pin fills the
+  hole and a sleeve of radii 5 to 6, which both share: π (36 − 25) 25 = 275π; clearance 0.
+  Volume 60000 + 275π.
+- pin_loose: the pin of radius 4 (400π) leaves a gap of 1 all round the hole: shared 0,
+  clearance 5 − 4 = 1. Volume 60000 − 225π.
+- corner: the three flush rules put the cube's top at z = 25, its +X face at 65 and its +Y
+  face at 48, so it spans [45, 65] x [28, 48] x [5, 25]; it shares [45, 60] x [28, 40] x
+  [5, 25] with the block: 15 · 12 · 20 = 3600. Volume 60000 + 8000.
+- fourbar, fourbar_step: ground pins O2 = (0, 0), O4 = (150, 0); crank 50 at the angle
+  with cosine 3/5 puts its pin at A = (30, 40). B = (150, 90) closes the loop: |B − A| =
+  |(120, 50)| = 130 and |B − O4| = 90. The other closure is the reflection of B in the
+  line A O4, (96, −72); the rocker starts with its pin at (96, 72), 57 from B and 144 from
+  the other. The links' directions are (3, 4)/5, (12, 5)/13 and (0, 1). The coupler is a
+  bar 13 wide reaching 13 past each hole, so its corners are A − 13 u ± 6.5 n and
+  B + 13 u ± 6.5 n with u = (12, 5)/13, n = (−5, 12)/13: (15.5, 41), (20.5, 29),
+  (159.5, 101), (164.5, 89). Its highest point is (159.5, 101); the stop block's lowest
+  face is y = 110 for 140 ≤ x ≤ 170, and the coupler's height range [5, 10] is inside the
+  block's [0, 15], so the clearance is 110 − 101 = 9 and nothing is shared. Volumes: ground
+  54000 + 90π, stop 9000, crank 3000 (its pin fills what its hole takes), coupler 10140 −
+  90π, rocker 5000: 81140 in all. The centre of mass is the sum of each piece's volume
+  times its centre (bars at their middles, pins and holes on their axes), turned with
+  each link: (7152600, 2024100, −106450) / 81140.
+The interference band is that of two bodies (§ Two bodies) and the clearance band 2τ plus
+1e-9 of the pair's size.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

@@ -284,6 +284,7 @@ is shown to be wrong, never to match a program.
 | state | state.undo | a block, a hole and a round, then one step undone, two undone and one redone, or the model saved in the native format and reopened: exactly the part the steps in force build |
 | many | many.features | 1,000 holes cut one step at a time, a 50 x 50 pattern of holes, 200 edges rounded in one step: elementary answers, the count is the test; a timeout reads as a hang |
 | sketch | sketch.offset | a triangle and an L-shape offset outward and inward with sharp corners and extruded; an inward offset past the inradius (invalid) |
+| assembly | asm.mate | parts placed by mates (`mate`) between named faces instead of coordinates: a pin made concentric and flush with a hole (an interference fit and a clearance fit), a cube moved by three flush rules onto a block's corner, and a four-bar linkage closed at a crank angle with rational coordinates, also written to STEP and read back: the volume two parts share and the distance between them |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
@@ -318,9 +319,7 @@ than STEP (the same items, another format); a history edit and back again (chang
 value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
 
 Application areas not yet asked, with the answer each would use and what keeps it out.
-An assembly by mates (a four-bar linkage at a given crank angle: its coupler's place is a
-closed form in atan and sqrt; then the interference or clearance of two links): needs a
-neutral mate step that names faces on two bodies; not written yet. Mesh to solid: the
+Mesh to solid: the
 solid of a closed mesh is the mesh's own polyhedron (volume rational in the vertices):
 a recipe step would carry the mesh. Mold tools (a core and cavity split of a box: the box
 less the part; shrink scaling: the part scaled by 1 + s, volume (1 + s)³ V; a draft angle

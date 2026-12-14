@@ -71,7 +71,8 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
 | `roundtrip` | `format` (`step` or `iges`), `unit` (`mm`, the default, or `inch`) | write every body to one file in that format, its lengths in that unit, discard the model, read the file back; every later step and measure acts on what came back. The bodies keep the names they had before it: a program that renames them on import maps each recipe name to the body read back (where one body went in and one came back, that one) |
 | `resize_hole` | `body`, `face` (a pick), `r` | give the picked cylindrical face (a hole's wall) the radius `r` about the same axis, the faces at its ends following. The program's own hole edit counts; so does its face offset of the wall by the old radius less `r`, the old radius read with the program's own measure of the face (SolidCraft `solid.offset_face`, MitCad `offset_face`, Fusion Offset Faces) |
-| `measure` | `what`, `body` | report the numbers named in `what` (below) |
+| `measure` | `what`, `body`; `bodies` [a, b] | report the numbers named in `what` (below) |
+| `mate` | `fixed` [names], `rules` [{`type`, `a` {`body`, `face`}, `b` {`body`, `face`}, ...}] | place the parts by rules between their faces with the program's own assembly mates or joints. Each body is one part, built where the recipe puts it (its start place); the parts in `fixed` stay, every other moves rigidly until each rule holds. The faces are picked where the parts start. `coincident`: two planar faces in one plane, facing each other; `flush`: two planar faces facing the same way, b's plane `offset` from a's along a's outward normal; `concentric`: two round faces on one axis; `angle`: b's outward normal is a's turned about `axis` by the angle with cosine `cos` and sine `sin`. Where the rules leave more than one placement (a linkage that closes two ways) the answer is the one next to the start places, and every item's start lies next to it |
 | `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
 | `sheet_revolve` | `name`, `plane`, `curve`, `axis` {`point`, `dir`}, `angle` | a sheet: the curve turned about the axis, as `revolve` turns a profile |
 | `sheet_loft` | `name`, `sections` | a sheet: each section's curve joined to the next by straight lines, as `loft`; a section is {`plane`, `curve`} or {`apex`: {`point`}} |
@@ -125,7 +126,7 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
   give it for a density other than 1: the adapter converts, and says how in its notes.
 - `interference`: the volume the two bodies share (0 when they do not overlap).
 - `clearance`: the shortest distance between the two bodies (0 when they touch or
-  overlap).
+  overlap). With more than two bodies, `bodies` names the two.
 - `contains`, with `points`: where each point is, as the program classifies it:
   `"inside"`, `"on"` (on the boundary, at the program's own tolerance) or `"outside"`,
   reported as `contains.0`, `contains.1`, ... in the order of the points.

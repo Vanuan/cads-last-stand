@@ -406,6 +406,46 @@ def sheet_commands(st, k, signs):
     return None
 
 
+def probe_mates(cli, tmp, steps, timeout):
+    """The mate rules' picks are points on the parts where they were built. A rule moves its
+    second part at once, so a later rule's pick on a part an earlier rule moved is mapped
+    by that part's placement as the program reports it (occurrence.properties, world
+    matrix; every part is built in a component placed at the identity). Returns
+    ({"mate": [(a point, b point), ...]}, "") or (None, the program's message)."""
+    k = next(i for i, st in enumerate(steps) if st["op"] == "mate")
+    rules = steps[k]["rules"]
+    cmds = script(steps[:k] + [dict(steps[k], rules=[])])["commands"]
+    fixed, moved, at = set(steps[k]["fixed"]), set(), []
+    for n, r in enumerate(rules):
+        ask = [x for x in (r["a"]["body"], r["b"]["body"]) if x in moved and x not in fixed]
+        where = {}
+        if ask:
+            path = os.path.join(tmp, "mate%d.json" % n)
+            out = os.path.join(tmp, "mate%d.out.json" % n)
+            q = [{"command": "occurrence.properties", "params": {"occurrence": x, "descendants": False}} for x in ask]
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"commands": cmds + q}, f)
+            p = subprocess.run([cli, "run", path, "--results", "--json-out", out, "--quiet"], capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            try:
+                with open(out, encoding="utf-8") as f:
+                    replies = json.load(f)
+                replies = replies.get("results", replies) if isinstance(replies, dict) else replies
+                for x, rep in zip(ask, replies[-len(ask):]):
+                    where[x] = rep["placement"]["world"]["matrix"]
+            except (OSError, ValueError, KeyError, TypeError):
+                return None, first_error(p.stderr + p.stdout) or "no placement reported for %s" % ask
+        pts = []
+        for side in ("a", "b"):
+            v = V(r[side]["face"]["point"])
+            m = where.get(r[side]["body"])
+            pts.append([sum(m[i][j] * v[j] for j in range(3)) + m[i][3] for i in range(3)] if m else v)
+        at.append(tuple(pts))
+        cmds.append({"command": _mate(r, tuple(pts))[0], "params": _mate(r, tuple(pts))[1]})
+        moved.update(x for x in (r["a"]["body"], r["b"]["body"]))
+    return {"mate": at}, ""
+
+
 def probe_sides(cli, tmp, steps, timeout):
     """{step index: +1 or -1}: which way each thicken or offset goes along the sheet's own
     normal, asked of the program at the step's point (inspect.classify_points) with the
@@ -461,6 +501,9 @@ def commands(st, bodies, k, signs=None):
         return [("edit." + op, {})] * int(st["count"])
     if op == "save_reopen":
         raise Unsupported("a save and reopen before the last step")
+    if op == "mate":
+        at = (signs or {}).get("mate") or [None] * len(st["rules"])
+        return [("component.activate.parent", {})] + [_mate(r, p) for r, p in zip(st["rules"], at)]
     if op == "sheet_base":
         # the sheet's rule (thickness, K-factor, inner bend radius), then a base flange of the profile
         rule = "corpus_%s" % st["name"]
@@ -617,11 +660,50 @@ def _config_commands(st, configured):
     return cmds
 
 
+# a mate rule as assembly.constraint.create's rule; each body of an assembled recipe is the one
+# body of a component of its own name (the occurrence the rules name)
+MATES = {"coincident": "mate", "flush": "flush", "concentric": "concentric", "angle": "angle"}
+
+
+def _mate(r, at=None):
+    """`at`: the picks' points where the parts are now (probe_mates), else as built."""
+    pa, pb = at or (V(r["a"]["face"]["point"]), V(r["b"]["face"]["point"]))
+    params = {"type": MATES[r["type"]], "a": {"occurrence": r["a"]["body"], "face": pa},
+              "b": {"occurrence": r["b"]["body"], "face": pb}}
+    if r["type"] == "flush":
+        params["offset"] = F(r["offset"])
+    if r["type"] == "angle":
+        # the turn of b's normal from a's; assembly.constraint.create's angle is the tilt from
+        # mated (the normals opposed), so it is 180 degrees less that turn. Which way it turns
+        # is the solver's, from where the part starts
+        params["angle"] = 180 - math.degrees(math.atan2(F(r["sin"]), F(r["cos"])))
+    return ("assembly.constraint.create", params)
+
+
+def _components(build):
+    """Before each new body of a recipe with a mate step: a component of the body's name
+    (the fixed ones grounded), active while the steps on that body run."""
+    mate = next((st for st in build if st["op"] == "mate"), None)
+    if mate is None:
+        return {}
+    out, first = {}, True
+    for k, st in enumerate(build):
+        if st.get("mode") == "new" and st["op"] not in ("mate",):
+            pre = [] if first else [{"command": "component.activate.parent", "params": {}}]
+            pre.append({"command": "component.create", "params": {"name": st["name"],
+                                                                   "grounded": st["name"] in mate["fixed"]}})
+            out[k] = pre
+            first = False
+    return out
+
+
 def script(build, bodies=(), signs=None):
     configured = _configured(build)
+    comps = _components(build)
     cmds = [{"command": "parameters.add", "params": {"name": p, "expression": "%r mm" % v}}
             for fields in configured.values() for p, v in fields.values()]
     for k, st in enumerate(build):
+        cmds += comps.get(k, [])
         if st["op"] == "configurations":
             cmds += [{"command": n, "params": p} for n, p in _config_commands(st, configured)]
             continue
@@ -845,7 +927,11 @@ def _ask_commands(step, names=None):
     for w in step["what"]:
         if w in NO_COMMAND:
             raise Unsupported(NO_COMMAND[w])
-        if w in ASKS:
+        if w in ASKS and step.get("bodies") and w in ("interference", "clearance"):
+            a, b = step["bodies"]
+            pair = {"bodies": [a], "against": [b]} if w == "interference" else {"pairs": [[a, b]]}
+            cmds.append({"command": ASKS[w][0], "params": dict(ASKS[w][1], **pair)})
+        elif w in ASKS:
             cmds.append({"command": ASKS[w][0], "params": ASKS[w][1]})
         elif w == "contains":
             cmds.append({"command": "inspect.classify_points", "params": {"body": step["body"],
@@ -1043,6 +1129,12 @@ def _observe(cli, version, item, opts, workdir):
             if asked:
                 _ask_commands(asked, {})            # a question this tool cannot ask: unsupported
             head = script(steps[:-1] if moved else steps)
+            if any(st["op"] == "mate" for st in steps):
+                signs, why = probe_mates(cli, tmp, steps, opts.timeout)
+                if signs is None:
+                    obs.update(status="refused", message=why)
+                    return obs
+                head = script(steps[:-1] if moved else steps, (), signs)
             if any(st["op"] in SIDED for st in steps):
                 signs, why = probe_sides(cli, tmp, steps, opts.timeout)
                 if signs is None:

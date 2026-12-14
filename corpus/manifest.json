@@ -6,13 +6,14 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6810,
+      "regular": 6815,
       "subtol": 2422
     },
     "family": {
       "asm.ball_plate": 25,
       "asm.balls": 26,
       "asm.links": 52,
+      "asm.mate": 5,
       "asm.pin": 26,
       "asm.plates": 25,
       "asm.rod_plate": 25,
@@ -149,12 +150,12 @@
       "topo.void": 2
     },
     "label": {
-      "application": 399,
+      "application": 404,
       "kernel": 9537,
       "modeler": 436
     },
     "subsystem": {
-      "assembly": 296,
+      "assembly": 301,
       "blend": 416,
       "boolean": 33,
       "chain": 2868,
@@ -183,12 +184,12 @@
       "validation": 14
     }
   },
-  "items": 10372,
+  "items": 10377,
   "relative_allowance": "0.000000001",
-  "scored": 10211,
-  "sha256": "fe74e66939c44c777a3268ccb0a7a0815c2235ee0ef31b91749902f61b6cb0a3",
+  "scored": 10216,
+  "sha256": "0d62c134c28be7e8f0c4dd1274e1b8f21131c6ea062496c0a820dd23253414b3",
   "size_box_mm": "500000",
-  "tier_A": 7782,
+  "tier_A": 7787,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
