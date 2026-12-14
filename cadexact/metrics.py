@@ -18,6 +18,20 @@ group, and the defect rate is over every scored item the program was asked.
 
 `exact_by_family` is the must-build exact rate with every family weighing the same, so
 the figure does not follow how many variants the corpus happens to hold of each family.
+
+`designs` scores a design rather than an item. A design is a family and one parameter
+set (the item field `design`), across the poses and scales the corpus asks it in: the
+same part, moved and scaled. A program gets a design right only when every item of it
+it was asked is right: every must-build item exact, every must-refuse item refused, and
+no defect among its latitude items. Designs whose asked items are all latitude items are
+left out (nothing in them has to be built). The coarser key, the family, would merge
+different parts (a hole of another size is another design); the finer one, `orbit`,
+keeps the scales apart and so never asks whether a part survives being scaled.
+
+`skipped_by_label` splits the items a program could not attempt (it has no command, or
+the adapter none) by the item's label: `kernel` (geometry any modeler's kernel does),
+`modeler` (features and history a modeling program offers on top) and `application`
+(assemblies, files).
 """
 
 FAILS = ("wrong", "mismeasured", "invalid-body", "crash", "hang")
@@ -26,6 +40,7 @@ MUST_BUILD = ("regular", "degenerate")
 MUST_REFUSE = ("invalid",)
 LATITUDE = ("subtol", "nonmanifold", "empty")
 CHOICES = ("exact", "snapped", "split", "empty", "refused")
+LABELS = ("kernel", "modeler", "application")
 
 
 def group(item):
@@ -72,10 +87,17 @@ def tally(rows, only=None):
     lat = {c: dict({"n": 0, "defects": 0, "unaccepted": 0}, **{k: 0 for k in CHOICES}) for c in LATITUDE}
     kinds = {k: 0 for k in KINDS}
     fam, sub = {}, {}
+    designs = {}                        # design -> [all right so far, has a scored item]
     defects = 0
     for it, j in a.values():
         o = outcome(it, j)
         g = group(it)
+        d = designs.setdefault(it.get("design") or it["id"], [True, False])
+        if g in ("build", "refuse"):
+            d[1] = True
+            d[0] = d[0] and o in ("exact", "refused")
+        elif o == "defect":
+            d[0] = False
         if j["verdict"] in FAILS:
             kinds[j["verdict"]] += 1
             defects += 1
@@ -99,10 +121,17 @@ def tally(rows, only=None):
             t["n"] += 1
             t["defects" if o == "defect" else o] += 1
     by_family = sum(float(e) / n for e, n in fam.values()) / len(fam) if fam else 0.0
+    scored = [ok for ok, has in designs.values() if has]
+    skipped = [it for i, (it, j) in rows.items()
+               if j["verdict"] == "skipped" and it.get("scored") and (only is None or i in only)]
+    by_label = {k: 0 for k in LABELS}
+    for it in skipped:
+        by_label[it.get("label", "kernel")] += 1
     return {
         "asked": len(a),
-        "skipped": sum(1 for i, (it, j) in rows.items()
-                       if j["verdict"] == "skipped" and it.get("scored") and (only is None or i in only)),
+        "skipped": len(skipped),
+        "skipped_by_label": by_label,
+        "designs": {"n": len(scored), "exact": sum(scored)},
         "build": build,
         "exact_by_family": round(100.0 * by_family, 2),
         "refuse": refuse,

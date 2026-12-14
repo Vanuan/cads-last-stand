@@ -266,7 +266,11 @@ def summary_lines(t):
                          "not an accepted answer %d, defects %d" % (
                              c, x["n"], x["exact"], x["snapped"], x["split"], x["empty"], x["refused"],
                              x["unaccepted"], x["defects"]))
-    lines.append("skipped (the adapter has no command for the item): %d" % t["skipped"])
+    dz = t["designs"]
+    lines.append("designs right in every pose and scale asked: %d of %d (%.1f%%)" % (
+        dz["exact"], dz["n"], pct(dz["exact"], dz["n"])))
+    lines.append("skipped (the adapter has no command for the item): %d (%s)" % (
+        t["skipped"], ", ".join("%s %d" % kv for kv in t["skipped_by_label"].items())))
     return lines
 
 

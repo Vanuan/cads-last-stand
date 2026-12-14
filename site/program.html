@@ -119,7 +119,7 @@ const f1 = x => x.toFixed(1) + "%";
 const f2 = x => x.toFixed(2) + "%";
 const num = n => n.toLocaleString("en-US");
 const COLOR = { exact: "var(--exact)", gap: "var(--gap)", gaps: "var(--gap)", refused: "var(--gap)", defect: "var(--defect)", defects: "var(--defect)",
-  snapped: "var(--snapped)", split: "var(--split)", empty: "var(--none)", unaccepted: "var(--defect)" };
+  notall: "var(--none)", snapped: "var(--snapped)", split: "var(--split)", empty: "var(--none)", unaccepted: "var(--defect)" };
 const CLASS_NAME = { subtol: "Thinner than the tolerance", nonmanifold: "Contact along a line or at a point", empty: "The result is nothing" };
 const CHOICE_NAME = { exact: "built exactly", snapped: "sliver merged away", split: "split into bodies", empty: "returned nothing", refused: "refused", unaccepted: "not an accepted answer", defects: "defect" };
 
@@ -269,6 +269,11 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
   const c1 = el("div", { class: "card" });
   c1.append(el("h3", {}, "Must-build items: how each one ended"));
   const g1 = el("div", { class: "bars" }); stacked(g1, "Must build", "regular and degenerate", buildParts(b), b.n, "items"); c1.append(g1); rep.append(c1);
+  if (last.designs) {
+    const cD = el("div", { class: "card" }), dz = last.designs, sk = last.skipped_by_label || {};
+    cD.append(el("h3", {}, "Designs right in every pose and scale"), el("p", { class: "sub" }, "A design is one family and one parameter set, the same part moved and scaled; it is right only when every item of it asked is right. Not attempted (no command): " + ["kernel", "modeler", "application"].map(k => num(sk[k] || 0) + " " + k).join(", ") + "."));
+    const gD = el("div", { class: "bars" }); stacked(gD, "Designs", "", [["exact", "right in every pose and scale", dz.exact], ["notall", "wrong somewhere", dz.n - dz.exact]], dz.n, "designs"); cD.append(gD); rep.append(cD);
+  }
   const c2 = el("div", { class: "card" });
   c2.append(el("h3", {}, "Where more than one answer is right: what it chose"), el("p", { class: "sub" }, "Shown, not scored. Every colour except red is an accepted answer, so a long amber bar here is a choice, not a failure."));
   const g2 = el("div", { class: "bars" });

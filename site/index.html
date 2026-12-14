@@ -142,7 +142,7 @@ const f1 = x => x.toFixed(1) + "%";
 const f2 = x => x.toFixed(2) + "%";
 const num = n => n.toLocaleString("en-US");
 const COLOR = { exact: "var(--exact)", gap: "var(--gap)", gaps: "var(--gap)", refused: "var(--gap)", defect: "var(--defect)", defects: "var(--defect)",
-  snapped: "var(--snapped)", split: "var(--split)", empty: "var(--none)", unaccepted: "var(--defect)" };
+  snapped: "var(--snapped)", split: "var(--split)", empty: "var(--none)", unaccepted: "var(--defect)", notall: "var(--none)" };
 
 function tile(parent, k, v, n, color) {
   const t = el("div", { class: "tile" });
@@ -282,6 +282,15 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
     const grid = el("div", { class: "bars" });
     rows.forEach(r => stacked(grid, r.name, r.version, buildParts(r.build), r.build.n, "items"));
     card.append(grid); cmpBody.append(card);
+    const cardD = el("div", { class: "card" });
+    cardD.append(el("h3", {}, "Designs right in every pose and scale"), el("p", { class: "sub" }, "A design is one family and one parameter set: the same part, moved and scaled. It counts as right only when every item of it the program was asked is right (built exactly, or refused where nothing can be built, and no defect). Grey: wrong in at least one pose or scale. Under each bar, how many items the program could not attempt, by label."));
+    const gridD = el("div", { class: "bars" });
+    rows.forEach(r => {
+      const dz = r.designs, sk = r.skipped_by_label || {};
+      stacked(gridD, r.name, r.version, [["exact", "right in every pose and scale", dz.exact], ["notall", "wrong somewhere", dz.n - dz.exact]], dz.n, "designs");
+      gridD.append(el("div"), el("small", {}, "not attempted: " + ["kernel", "modeler", "application"].map(k => num(sk[k] || 0) + " " + k).join(", ")), el("div"));
+    });
+    cardD.append(gridD); cmpBody.append(cardD);
     const tc = el("details", { class: "card" }); tc.append(el("summary", {}, "All the side-by-side numbers"), numbersTable(rows.map(r => Object.assign({ label: r.name + " " + r.version }, r)))); cmpBody.append(tc);
     const fams = shared("families").sort();
     const tf = el("details", { class: "card" }); tf.append(el("summary", {}, "Built exactly, family by family (" + fams.length + " families)"), cmpTable(rows, "families", fams, "Family")); cmpBody.append(tf);
