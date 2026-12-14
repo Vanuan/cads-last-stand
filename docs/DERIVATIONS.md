@@ -894,6 +894,13 @@ faces, plus π c² per unit length of edge and (4/3) π c³ per vertex; for thes
 (A = 800π). A missing hole (1963) or a mesh that is not closed is far outside it.
 `watertight` is 1 with a band of 1/2.
 
+## Undo, redo, save and reopen
+
+state.undo: the round undone leaves the block with its hole, 60000 − 625π; two steps
+undone and one redone is the same part by another path; the whole part (block, hole,
+round: 60000 − (1 − π/4) · 25 · 60 − 625π = 58500 − 250π) saved and reopened is itself.
+The traps are nothing undone (58500 − 250π) and everything undone (60000).
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

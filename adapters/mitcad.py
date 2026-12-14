@@ -924,6 +924,20 @@ def step(doc, st, names, feats):
     if op == "configurations":
         _configurations(doc, st, names)
         return
+    if op in ("undo", "redo"):
+        # MitCad's undo and redo, once per recipe step (each step here is one feature)
+        for _ in range(int(st["count"])):
+            doc.cmd({"cmd": op})
+        return
+    if op == "save_reopen":
+        # saved in MitCad's own format, closed, and opened again; bodies keep their uids
+        try:
+            doc.srv.tool("document_save", doc.deadline, document=doc.D, path="saved.mitcad", overwrite=True)
+            doc.srv.tool("document_close", doc.deadline, document=doc.D, discard=True)
+            doc.D = doc.srv.tool("document_open", doc.deadline, path="saved.mitcad")["document"]
+        except MCPError as e:
+            raise Refused("the design was not saved and opened again: %s" % e)
+        return
     if op in NO_COMMAND:
         raise Unsupported(NO_COMMAND[op])
     if op in SHEET_STEPS:

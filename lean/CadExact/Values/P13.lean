@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `6650005400001/1250000000*pi + 960*pi^2`, first used by `isect.torus_cyl.a6fb790e9b`. -/
+theorem v_75ad2fed80f1 : Encloses (26188106713826261 / 1000000000000) (261881067138262611 / 10000000000000) (0) (6650005400001 / 1250000000) (960) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `640320000`, first used by `prim.box.1b1221a1fb`. -/
 theorem v_75ce124a9772 : Encloses (640320000) (640320000) (640320000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_7d9953bdbddc : Encloses (49 / 1250) (49 / 1250) (49 / 1250) (0) (0) :=
 
 /-- `7501294501718500858000047/75000075000025000000`, first used by `sketch.taper.5ff36f2162`. -/
 theorem v_7da21be4e7d3 : Encloses (100017160005719999 / 1000000000000) (2500429000143 / 25000000) (7501294501718500858000047 / 75000075000025000000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `10000/9`, first used by `isect.cyl_angle.2a582aad67`. -/
-theorem v_7da549fb57e6 : Encloses (111111111111111111 / 100000000000000) (13888888888888889 / 12500000000000) (10000 / 9) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

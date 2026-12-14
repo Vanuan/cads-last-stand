@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `64000 - 2999997000001/750000000000000*pi`, first used by `asm.socket.e741f331c2`. -/
+theorem v_e0895c2f6d2e : Encloses (1999999607301311 / 31250000000) (639999874336419521 / 10000000000000) (64000) (-(2999997000001 / 750000000000000)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `7016 + 678*pi`, first used by `blend.fillet_all.9f872f8d70`. -/
 theorem v_e08aed77a79e : Encloses (914599981913387981 / 100000000000000) (457299990956693991 / 50000000000000) (7016) (678) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_e820bda64231 : Encloses (54200) (54200) (54200) (0) (0) :=
 
 /-- `722/15625*pi`, first used by `isect.torus_cyl.4662a0dcdd`. -/
 theorem v_e82fd581dcc0 : Encloses (29033342667415433 / 200000000000000000) (72583356668538583 / 500000000000000000) (0) (722 / 15625) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `527/62500 + 1/800*pi`, first used by `chain.tray.795089b445`. -/
-theorem v_e863809116b2 : Encloses (24717981633974483 / 2000000000000000000) (3862184630308513 / 312500000000000000) (527 / 62500) (1 / 800) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

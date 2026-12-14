@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `9640`, first used by `blend.chamfer_edge.8b71c2bda5`. -/
+theorem v_47f481e24d1a : Encloses (9640) (9640) (9640) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `59200`, first used by `contact.flush.c5c86fe074`. -/
 theorem v_480720240ade : Encloses (59200) (59200) (59200) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_51e0105386ed : Encloses (314159265358979323 / 100000000000000000000) (
 
 /-- `8320000000000*pi`, first used by `chain.boss.d182ae528b`. -/
 theorem v_51e59ca5469f : Encloses (261380508778670797 / 10000) (130690254389335399 / 5000) (0) (8320000000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `24156000000000 + 1301000000000*pi`, first used by `chain.tray.4dc24379fd`. -/
-theorem v_51f1064989ff : Encloses (28243212042320321 / 1000) (282432120423203211 / 10000) (24156000000000) (1301000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

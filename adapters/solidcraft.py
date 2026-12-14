@@ -438,6 +438,11 @@ def commands(st, bodies, k, signs=None):
         return _loft(st, k)
     if op == "helix_sweep":
         return _helix(st, k)
+    if op in ("undo", "redo"):
+        # edit.undo / edit.redo, once per recipe step (each step here is one command)
+        return [("edit." + op, {})] * int(st["count"])
+    if op == "save_reopen":
+        raise Unsupported("a save and reopen before the last step")
     if op == "sheet_base":
         # the sheet's rule (thickness, K-factor, inner bend radius), then a base flange of the profile
         rule = "corpus_%s" % st["name"]
@@ -987,6 +992,10 @@ def _observe(cli, version, item, opts, workdir):
         build = item["build"]
         asked = build[-1] if build and build[-1]["op"] == "measure" else None
         steps = build[:-1] if asked else build
+        # a save in the native format and a reopen, as the last step: run --save, then eval the file
+        saved = bool(steps) and steps[-1]["op"] == "save_reopen"
+        if saved:
+            steps = steps[:-1]
         # a round trip may be followed by steps that act on what came back
         rt = next((k for k, st in enumerate(steps) if st["op"] == "roundtrip"), None)
         filed = rt is not None
@@ -1032,6 +1041,20 @@ def _observe(cli, version, item, opts, workdir):
             if names:
                 scr = script(steps, names, signs)
                 status, msg, data, secs = run(cli, tmp, "full", scr, opts.timeout)
+                total += secs
+        if status == "built" and saved:
+            design = os.path.join(tmp, "saved.sc")
+            path = os.path.join(tmp, "saved.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(scr, f)
+            t0 = time.perf_counter()
+            p = subprocess.run([cli, "run", path, "--save", design, "--quiet"], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=opts.timeout)
+            total += time.perf_counter() - t0
+            if p.returncode != 0 or not os.path.exists(design):
+                status, msg = "refused", "the design was not saved: " + first_error(p.stderr + p.stdout)
+            else:
+                status, msg, data, secs = run(cli, tmp, "reopened", design, opts.timeout)
                 total += secs
         before = (data.get("total") or {}).get("volume_mm3") if status == "built" else None
         step_file = None

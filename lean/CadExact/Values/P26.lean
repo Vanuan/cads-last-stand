@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `527/62500 + 1/800*pi`, first used by `chain.tray.795089b445`. -/
+theorem v_e863809116b2 : Encloses (24717981633974483 / 2000000000000000000) (3862184630308513 / 312500000000000000) (527 / 62500) (1 / 800) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `79999999999999999/5000`, first used by `contact.edge.8e8cfb76a1`. -/
 theorem v_e86565669d33 : Encloses (79999999999999999 / 5000) (79999999999999999 / 5000) (79999999999999999 / 5000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_f17b2e41e1ff : Encloses (10073202684470313 / 40000000000) (12591503355
 
 /-- `500001/10`, first used by `blend.fillet_all.13ecf00bfb`. -/
 theorem v_f19bc192b347 : Encloses (500001 / 10) (500001 / 10) (500001 / 10) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `58000`, first used by `sketch.extrude_on.9d03728ad2`. -/
-theorem v_f1a9b4b94451 : Encloses (58000) (58000) (58000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

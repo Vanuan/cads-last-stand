@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `1987/10000*pi`, first used by `surface.offset.4b679196c7`. -/
+theorem v_fb3902af1c30 : Encloses (156058615067072979 / 250000000000000000) (624234460268291917 / 1000000000000000000) (0) (1987 / 10000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `12500043/250`, first used by `sketch.extrude.5e999b39c4`. -/
 theorem v_fb3abd8608a5 : Encloses (12500043 / 250) (12500043 / 250) (12500043 / 250) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])

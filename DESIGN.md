@@ -278,6 +278,7 @@ is shown to be wrong, never to match a program.
 | sketch | sketch.constrained | a profile given by side lengths, equal sides, right angles and parallels from a rough start, solved by the program's sketch solver and extruded: a 3-4-5 triangle, a square, a right trapezoid; side lengths no triangle has must be refused |
 | sheet | sheet.flange | a sheet with a flange bent from an edge at 90 degrees, at the 3-4-5 angle and at its supplement, and a channel of two flanges: the folded volume (flat parts and ring sectors) and the flat pattern's area (`flat_area`, bend allowance a (R + K t)); a flange shorter than its setback must be refused |
 | exchange | io.iges, step_inch, mesh | a holed block and a torus through IGES and through STEP written in inches; a holed block and a cylinder exported as STL at a chord of 0.01, judged on watertightness and a volume band proven from the chord |
+| state | state.undo | a block, a hole and a round, then one step undone, two undone and one redone, or the model saved in the native format and reopened: exactly the part the steps in force build |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
