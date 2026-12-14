@@ -1057,6 +1057,23 @@ The reference solids are the members themselves (each its section swept past bot
 turned onto its line and cut by the two mitre half-spaces), so cadexact.verify checks the
 A L argument.
 
+## Pipes
+
+pipe.route: a bend of centre-line radius R tangent to two runs that turn by φ meets each
+run R tan(φ/2) from the corner, so the centre line is Σ L − Σ 2R tan(φ/2) + Σ R φ. The
+ring (outer radius 10, wall 2: area 36π) has its centre on the centre line, so each bend
+(a sector of a ring torus) holds 36π R φ by Pappus and the pipe 36π times the centre
+line. The walls: 2π (10 + 8) times the centre line, and two end rings.
+- L: (0, 0), (200, 0), (200, 150), R = 40, one bend of 90°: 350 − 80 + 20π; volume
+  9720π + 720π².
+- U: (0, 0), (200, 0), (200, 120), (0, 120), R = 30, two of 90°: 520 − 120 + 30π;
+  volume 14400π + 1080π².
+- angle: (0, 0), (200, 0), (320, 160), R = 40: the second run's direction is (3, 4)/5, the
+  turn atan(4/3) with tan(φ/2) = 1/2: 400 − 40 + 40 atan(4/3); volume 36π (360 + 40
+  atan(4/3)).
+The reference solids are the runs as straight tubes and the bends as ring tori cut by the
+two half-planes through their centres.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

@@ -506,6 +506,25 @@ def commands(st, bodies, k, signs=None):
         # a change of format only), read with file.insert_mesh and made a solid with mesh.convert
         return [("file.insert_mesh", {"path": st["_path"], "name": st["name"] + "_mesh"}),
                 ("mesh.convert", {"body": st["name"], "name": st["name"]})]
+    if op == "pipe":
+        # the runs as sketch lines l0, l1, ..., each corner rounded by sketch.fillet at the bend
+        # radius (the arcs it makes are a1, a2, ... in turn), then solid.pipe along the chain
+        sec = st["section"]
+        if sec["kind"] != "ring":
+            raise Unsupported("a pipe of a %s section" % sec["kind"])
+        sk = "sk%d" % k
+        n = len(st["points"]) - 1
+        ids = ["l%d" % i for i in range(n)]
+        cmds = [_sketch(sk, st["plane"]),
+                ("sketch.line", {"points": [[F(u), F(v)] for u, v in st["points"]], "ids": ids})]
+        path = [ids[0]]
+        for i in range(1, n):
+            cmds.append(("sketch.fillet", {"point": "%s.end" % ids[i - 1], "radius": "%r mm" % F(st["bend_radius"])}))
+            path += ["a%d" % i, ids[i]]
+        cmds.append(("sketch.finish", {}))
+        cmds.append(("solid.pipe", _combine(st, {"path_sketch": sk, "path": path, "diameter": 2 * F(sec["r"]),
+                                                 "wall": F(sec["t"])})))
+        return cmds
     if op == "frame":
         # the polygon in a sketch, then frame.member on its lines: the section centred on each
         # line (anchor center), the corners cut as the recipe asks

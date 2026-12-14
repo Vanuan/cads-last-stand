@@ -290,6 +290,7 @@ is shown to be wrong, never to match a program.
 | mold | mold.split | a drafted block in a stock block split into core and cavity (`mold_split`) by a parting plane at its bottom and at mid-height: each piece's volume (`volume_at`) and the three together; the draft angle of a side against the pull (`draft_angle`, atan(1/10)) |
 | query | query.analysis | readouts of a finished body: the thinnest wall of a hollowed block and of a tube (`min_thickness`), the curvature of a cylinder's and a sphere's face (`curvature`, 1/R), the faces of a side groove that neither mold half can be drawn off (`undercut`, 3) |
 | frame | frame.members | weldment members along the sides of a rectangle and of a 3-4-5 triangle (`frame`): a bar and a tube, mitred and butted; volume A × perimeter; the butted members' cut lengths (`cut_length`) |
+| pipe | pipe.route | a ring tube along runs given by points with a bend radius (`pipe`): an L and a U of 90° bends and a bend of the 3-4-5 angle; the centre line's length and Pappus |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry

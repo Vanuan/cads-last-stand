@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6833,
+      "regular": 6836,
       "subtol": 2422
     },
     "family": {
@@ -106,6 +106,7 @@
       "pattern.mirror": 48,
       "pattern.ring_touch": 140,
       "pattern.split": 48,
+      "pipe.route": 3,
       "prim.box": 15,
       "prim.cone": 15,
       "prim.cylinder": 18,
@@ -155,7 +156,7 @@
       "topo.void": 2
     },
     "label": {
-      "application": 414,
+      "application": 417,
       "kernel": 9542,
       "modeler": 439
     },
@@ -180,6 +181,7 @@
       "mold": 3,
       "offset": 256,
       "pattern": 340,
+      "pipe": 3,
       "primitive": 69,
       "query": 50,
       "seam": 428,
@@ -191,13 +193,13 @@
       "validation": 14
     }
   },
-  "items": 10395,
+  "items": 10398,
   "relative_allowance": "0.000000001",
-  "scored": 10234,
-  "sha256": "75ba375827f0816c446b31004d1f7f9eb2046cb24a9ef6d8621bc07b2f5d1a76",
+  "scored": 10237,
+  "sha256": "a78504f2274b8aa2c0d052cb80f510ffa655ffbe37e4e45e099a2cd161035b1e",
   "size_box_mm": "500000",
-  "tier_A": 7805,
-  "tier_B": 1367,
+  "tier_A": 7807,
+  "tier_B": 1368,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",
