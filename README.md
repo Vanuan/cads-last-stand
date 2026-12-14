@@ -1,7 +1,7 @@
 # cads-last-stand
 
 **CAD's last stand.** A stress corpus for CAD programs in which every answer is known
-exactly: 10,250 shapes in 111 families, each with its volume as a closed form or between
+exactly: 10,335 items in 127 families, each with its volume as a closed form or between
 proven bounds. Nothing in it was produced by a CAD program.
 
 ## Results: **[theironchef.github.io/cads-last-stand](https://theironchef.github.io/cads-last-stand/)**

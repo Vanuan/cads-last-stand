@@ -179,8 +179,15 @@ kernels break.
   is also spent where a repeat asks something new: a feature applied to faces an earlier
   feature made, rather than one more placement of a boolean between two primitives.
   Three fifths of the corpus is in families at depth 2 or 3. Depth never changes an
-  expected value or a class. Corpus 0.6.0 has 10,250 items: the surface families came on
-  top of the budget, at depth 0.
+  expected value or a class. Corpus 0.6.0 has 10,335 items: the surface families
+  and then the queries, topology counts, helices, round variants and history edits
+  came on top of the budget, at depth 0 and in one pose and scale each (85 items).
+  The budget is now treated as the limit for depth, not for breadth: depth (more poses,
+  scales and ladder steps of a family already in) is spent only within 10,000, and a
+  new kind of question is added at depth 0 with as few items as it needs, even past it.
+  A new area that would need more than about a hundred items to be asked at all, or
+  extra depth in an old family, comes out of the 10,000 by lowering another family's
+  depth.
 
 ## 7. Can the measurement see the fault?
 
