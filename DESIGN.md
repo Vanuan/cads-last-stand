@@ -179,12 +179,14 @@ kernels break.
   is also spent where a repeat asks something new: a feature applied to faces an earlier
   feature made, rather than one more placement of a boolean between two primitives.
   Three fifths of the corpus is in families at depth 2 or 3. Depth never changes an
-  expected value or a class. Corpus 0.6.0 has 10,372 items: the surface families
+  expected value or a class. Corpus 0.6.0 has 10,413 items: the surface families
   and then the queries, topology counts, helices, round variants and history edits
   came on top of the budget, at depth 0 and in one pose and scale each (85 items), and
   the application areas after them (direct edits after import, configurations,
   constrained and offset sketches, sheet metal, exchange formats, undo and save, many
-  features: 37 items).
+  features: 37 items; then mates, projection, mesh to solid, mold tools, analysis
+  readouts, weldments, pipes, standard holes, linked geometry, lattices, subdivision,
+  compare and model checking: 41 items).
   The budget is now treated as the limit for depth, not for breadth: depth (more poses,
   scales and ladder steps of a family already in) is spent only within 10,000, and a
   new kind of question is added at depth 0 with as few items as it needs, even past it.
@@ -328,21 +330,17 @@ by Green's theorem: rational for Bézier curves); a helix with a profile out of 
 plane through the axis (a thread cut square to the helix, not Pappus); spline-radius
 blends (no closed form in general: orbit and symmetry relations only); file formats other
 than STEP (the same items, another format); a history edit and back again (change a
-value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
+value and return: an orbit; history.edit covers one edit forward); degrees of freedom left in an assembly (integers, by counting: asm.mate fixes every part).
 
-Application areas not yet asked, with the answer each would use and what keeps it out.
-Mold tools (a core and cavity split of a box: the box
-less the part; shrink scaling: the part scaled by 1 + s, volume (1 + s)³ V; a draft angle
-read from a face: its atan), analysis readouts (minimum thickness of a slab with a hole:
-the smallest wall; the curvature of a sphere: 1/r; an undercut: a face whose normal
-points against the pull), weldments and pipes (a frame of members cut to length: prisms;
-a pipe along a bent path: Pappus), standard holes and threads (only sizes stated with
-confidence), linked geometry (a body copied from another document and changed there:
-the changed body), lattices of struts (union of prisms, rational), fully creased
-subdivision (the cage itself), deform (definitions differ between programs: a note),
-geometry compare (the symmetric difference of two bodies), tolerance stack-up, model
-checking, drawings and nesting (the measures are readouts the judge cannot score without
-a stated interface). Each waits on a neutral recipe step and a local program to run it.
+Application areas left as design notes, and why. Deform (bend, twist, taper of a body):
+the programs' definitions differ (what stays fixed, how a section maps), so there is no
+one answer to state. Tolerance stack-up: the result is a statistical or worst-case
+figure that depends on the method a program chooses, not a property of a body. Drawings
+(views, dimensions) and nesting (parts laid on a sheet): their outputs are documents and
+layouts, which the judge cannot score without an interface for them stated in the
+recipe. In model checking, faces "narrower than a width" have no single definition of a
+face's width; short edges are asked. Shrink scaling for a mold ((1 + s)³ V) is the
+scale step already in the corpus.
 
 Sheets are covered only where they end in a solid: a sheet has no volume, so every
 surface item thickens, stitches or closes what it makes, and the volume of that solid is
