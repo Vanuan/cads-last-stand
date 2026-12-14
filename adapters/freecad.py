@@ -2,7 +2,9 @@
     [--jobs 4] [--only PREFIX] [--ids FILE] [--merge] [--missing] [--mesh] [--timeout 120]
 
 One freecadcmd process per item, so a crash or a hang costs one item. The process is
-given a file with the item's id and build recipe and nothing else (adapters/README.md).
+given a file with the item's id and build recipe and nothing else (adapters/README.md),
+and a user preferences file of its own (freecadcmd -u) that starts empty: every preference
+is FreeCAD's default, and the user's own preferences are neither read nor written.
 """
 import argparse
 import json
@@ -33,7 +35,8 @@ def observe(cmd, version, item, timeout, workdir, want_mesh=False):
     obs = {"id": item["id"]}
     try:
         with open(os.path.join(tmp, "log.txt"), "w") as log:
-            p = subprocess.run([cmd, WORKER], env=env, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+            p = subprocess.run([cmd, "-u", os.path.join(tmp, "user.cfg"), WORKER], env=env, stdout=log,
+                               stderr=subprocess.STDOUT, timeout=timeout)
         try:
             with open(out, encoding="utf-8") as f:
                 obs = json.load(f)

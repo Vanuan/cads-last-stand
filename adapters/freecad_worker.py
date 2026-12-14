@@ -3,12 +3,45 @@
 Started by adapters/freecad.py with two environment variables: OC_BUILD, a JSON file that
 holds only the item's id and build recipe, and OC_OUT, where the observation goes. This
 file sees no expected value. It uses FreeCAD's public Python API (the Part module, and
-PartDesign's Draft feature) the way a user of the Part workbench would.
+other built-in workbenches' features where Part has no command) the way a user of the
+Part workbench would.
+
+Steps done with another built-in workbench's own feature:
+  pattern_linear, pattern_circular   PartDesign's LinearPattern (a second direction is its
+                                     Direction2) or PolarPattern of the feature, the feature
+                                     made again as PartDesign's subtractive (or additive)
+                                     cylinder or box in a Body whose base feature is the body
+                                     before it
+  std_hole                           PartDesign's Hole, ISO metric profile: the size's
+                                     clearance hole at the fit (ISO 273) or, threaded with the
+                                     thread not modelled, its tap drill (ISO 2306)
+  mate                               the Assembly workbench: a grounded joint for each fixed
+                                     part, a Cylindrical joint for concentric, a Distance joint
+                                     between the planes for flush and coincident, an Angle joint
+                                     for angle; the assembly's own solver places the parts
+  pipe                               BIM's Pipe along a Draft Wire through the points, the
+                                     wire's corners rounded at the bend radius (its FilletRadius)
+  mesh_solid                         Mesh's import of the triangles (written as an STL file),
+                                     Part's Create shape from mesh (sewn, at the command's
+                                     tolerance of 0.1 mm) and Part's Convert to solid
+  split_face                         Part's Projection on surface (Edges mode) of the profile
+                                     onto the picked face, then Part's Slice of the body by
+                                     the projected edges, each edge a tool of its own
+  link, combine, edit                a recipe with a link is built as one document of Part's
+                                     Box, Cylinder, Fuse, Cut and Common objects and an
+                                     App::Link to the source: an edit sets the primitive's
+                                     property and the document is recomputed
+  measure face_area, volume_at       Face.Area of the face at the pick; Shape.Volume of the body
+                                     whose solid Shape.isInside puts the point in
+  measure curvature                  Face.curvatureAt the picked point: the larger of the two
+                                     principal curvatures in magnitude
+
+Unsupported, FreeCAD 26.3 having no command for them (with the reason, in the observation):
+mold_split, frame, lattice, subdiv, and the measures draft_angle, min_thickness, undercut,
+cut_length, compare and short_edges.
 
 Where the Part workbench has no command for a step:
-  pattern_linear, pattern_circular   the feature's own boolean is repeated with moved
-                                     copies of its tool
-  split                              the body is intersected with each half-space
+  split                             the body is intersected with each half-space
   shell with no face removed         the body less its inward offset
   hole                               cuts with a cylinder, and a cone or a wider cylinder
   sweep of a tube                    the outer sweep less the inner one
@@ -28,10 +61,15 @@ Where the Part workbench has no command for a step:
   fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
   chamfer_angle, full_round          unsupported (Part's makeChamfer takes two distances; no full round)
   edit                               unsupported: the worker builds Part shapes, which keep no history
+                                     (but see link above)
   constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
                                      solved by Sketcher's solve() (anything but 0 is a refusal)
   resize_hole, configurations        unsupported (no Part command)
-  roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
+  roundtrip                          Part's exportStep (or exportIges, the writer set to the IGES
+                                     preference's B-REP mode) of all bodies as one compound, in
+                                     inches where asked (the export preference's unit), then
+                                     Part.read; with several bodies, the solids read back are given
+                                     the bodies' names in the order they were written
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
                                      (ruled, not solid), makePipeShell (not solid) and Part.Face
@@ -66,6 +104,26 @@ class Unsupported(Exception):
 
 class Refused(Exception):
     pass
+
+
+# steps and measures with no command in FreeCAD 26.3 (Part, PartDesign, Sketcher, Draft, Mesh,
+# Assembly, BIM, TechDraw or any other built-in workbench), each with the reason
+NO_COMMAND = {
+    "mold_split": "FreeCAD has no core and cavity command",
+    "frame": "FreeCAD's frame command (BIM Frame) sweeps the profile along each edge with no mitre or "
+             "butt corners and keeps no cut list; frame and weldment tools are add-ons",
+    "lattice": "FreeCAD has no lattice command (lattice tools are add-ons)",
+    "subdiv": "FreeCAD has no subdivision-surface (SubD or T-spline) body",
+}
+NO_MEASURE = {
+    "draft_angle": "FreeCAD has no draft analysis",
+    "min_thickness": "FreeCAD has no thickness analysis",
+    "undercut": "FreeCAD has no draft or undercut analysis",
+    "cut_length": "FreeCAD has no frame or weldment command, so no cut list",
+    "compare": "FreeCAD has no command that compares two bodies (BIM's IFC Shape Diff compares two IFC "
+               "documents by GlobalId, in the GUI only, and gives no volumes)",
+    "short_edges": "FreeCAD's Check Geometry counts no edges shorter than a given length",
+}
 
 
 def F(x):
@@ -146,6 +204,69 @@ def combine(bodies, mode, target, tool):
         bodies[target] = checked(bodies[target].common(tool), "the intersection")
     else:
         raise Unsupported("mode %r" % mode)
+
+
+def pattern(bodies, feats, st):
+    """PartDesign's LinearPattern (a second direction is its Direction2) or PolarPattern
+    (all round: Extent mode, 360 degrees) of the patterned feature. The feature is made
+    again as PartDesign's own subtractive (cut) or additive (join) cylinder or box in a Body
+    whose base feature is the body before it; the pattern's shape is the body's."""
+    fst, before, after = feats[st["feature"]]
+    if fst.get("mode") not in ("cut", "join") or fst["op"] not in ("cylinder", "box"):
+        raise Unsupported("a pattern of a %s %s (the worker makes only a cut or joined cylinder or box "
+                          "again as a PartDesign feature)" % (fst.get("mode"), fst["op"]))
+    if bodies.get(fst["target"]) is not after:
+        raise Unsupported("a pattern of a feature that a later step changed")
+    doc = App.newDocument("pattern")
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = before
+        body = doc.addObject("PartDesign::Body", "Body")
+        body.BaseFeature = base
+        kind = ("Subtractive" if fst["mode"] == "cut" else "Additive") + fst["op"].capitalize()
+        feat = body.newObject("PartDesign::" + kind, "Feature")
+        if fst["op"] == "cylinder":
+            feat.Radius, feat.Height = F(fst["r"]), F(fst["h"])
+            axis = AXES[fst["axis"]] if isinstance(fst["axis"], str) else P(fst["axis"])
+            feat.Placement = App.Placement(P(fst["base"]), App.Rotation(V(0, 0, 1), axis))
+        else:
+            feat.Length, feat.Width, feat.Height = [F(x) for x in fst["size"]]
+            feat.Placement = App.Placement(P(fst["min"]), App.Rotation())
+
+        def line(point, direction):
+            """A PartDesign datum line through the point along the direction (its z)."""
+            ln = body.newObject("PartDesign::Line", "Line")
+            ln.Placement = App.Placement(point, App.Rotation(V(0, 0, 1), direction))
+            return (ln, [""])
+
+        n = int(st["count"])
+        if st["op"] == "pattern_linear":
+            pat = body.newObject("PartDesign::LinearPattern", "Pattern")
+            pat.Originals = [feat]
+            pat.Direction = line(V(0, 0, 0), P(st["dir"]))
+            pat.Mode, pat.Offset, pat.Occurrences = "Spacing", F(st["pitch"]), n
+            # each spacing the Offset (-1). Spacings2 starts as [0.0], which would put the
+            # second row on the first: both are set
+            pat.Spacings = [-1.0] * (n - 1)
+            n2 = int(st.get("count2", 1))
+            if n2 > 1:
+                pat.Direction2 = line(V(0, 0, 0), P(st["dir2"]))
+                pat.Mode2, pat.Offset2, pat.Occurrences2 = "Spacing", F(st["pitch2"]), n2
+                pat.Spacings2 = [-1.0] * (n2 - 1)
+        else:
+            pat = body.newObject("PartDesign::PolarPattern", "Pattern")
+            pat.Originals = [feat]
+            pat.Axis = line(P(st["axis"]["point"]), P(st["axis"]["dir"]))
+            pat.Mode, pat.Angle, pat.Occurrences = "Extent", 360, n
+        for f in (feat, pat):
+            f.Refine = False                    # as Part's booleans: faces are not merged
+        doc.recompute()
+        for f in (feat, pat):
+            if not f.isValid() or f.Shape.isNull():
+                raise Refused("the %s did not build: %s" % (f.TypeId, f.getStatusString()))
+        return pat.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def chamfer(shape, st):
@@ -659,7 +780,195 @@ def helix(st):
         App.closeDocument(doc.Name)
 
 
-SKETCHED = {"extrude": extrude, "revolve": revolve, "sweep": sweep, "loft": loft, "helix_sweep": helix}
+def mesh_solid(st):
+    """Mesh's import of the recipe's triangles, written as an ASCII STL file (a change of
+    format only), Part's Create shape from mesh (makeShapeFromMesh, sewn, at the command's
+    tolerance of 0.1 mm) and Part's Convert to solid (Part.Solid of the shell)."""
+    import Mesh
+    path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "triangles.stl")
+    vs = [[F(c) for c in v] for v in st["vertices"]]
+    lines = ["solid triangles"]
+    for tri in st["triangles"]:
+        lines += [" facet normal 0 0 0", "  outer loop"]
+        lines += ["   vertex %r %r %r" % tuple(vs[k]) for k in tri]
+        lines += ["  endloop", " endfacet"]
+    with open(path, "w", encoding="ascii") as f:
+        f.write("\n".join(lines + ["endsolid triangles", ""]))
+    mesh = Mesh.Mesh(path)
+    shape = Part.Shape()
+    shape.makeShapeFromMesh(mesh.Topology, 0.1, True)
+    shell = shape if shape.ShapeType == "Shell" else Part.Shell(shape.Faces)
+    return solid_of(Part.Solid(shell), "the solid of the mesh")
+
+
+def pipe(st):
+    """BIM's Pipe (Arch.makePipe) along a Draft Wire through the points, the wire's corners
+    rounded at the bend radius by its own FilletRadius; the pipe's profile a circle of the
+    section's outer diameter, with its wall thickness."""
+    import Arch
+    import Draft
+    sec = st["section"]
+    if sec["kind"] != "ring":
+        raise Unsupported("a pipe of a %s section" % sec["kind"])
+    fr = frame(st["plane"])
+    doc = App.newDocument("pipe")
+    try:
+        wire = Draft.make_wire([on(fr, uv) for uv in st["points"]], closed=False, face=False)
+        wire.FilletRadius = F(st["bend_radius"])
+        doc.recompute()
+        p = Arch.makePipe(wire)
+        p.ProfileType = "Circle"
+        p.Diameter = 2 * F(sec["r"])
+        p.WallThickness = F(sec["t"])
+        doc.recompute()
+        if not p.isValid() or p.Shape.isNull():
+            raise Refused("the pipe did not build: %s" % p.getStatusString())
+        return solid_of(p.Shape.copy(), "the pipe")
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def std_hole(shape, st):
+    """PartDesign's Hole in a Body whose base feature is the body, placed by a sketch on the
+    point square to the direction: ISO metric profile at the size, unthreaded at the fit
+    (FreeCAD's clearance table, ISO 273) or threaded with the thread not modelled (its tap
+    drill, ISO 2306); through all, or to the depth with a flat bottom."""
+    p, d = P(st["at"]["point"]), P(st["dir"])
+    d.normalize()
+    fits = {"fine": "Fine", "medium": "Medium", "coarse": "Coarse"}
+    doc = App.newDocument("hole")
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = shape
+        body = doc.addObject("PartDesign::Body", "Body")
+        body.BaseFeature = base
+        sk = body.newObject("Sketcher::SketchObject", "Position")
+        sk.Placement = App.Placement(p, App.Rotation(V(0, 0, 1), -d))     # the hole runs against the normal
+        sk.addGeometry(Part.Circle(V(0, 0, 0), V(0, 0, 1), 1.0), False)
+        doc.recompute()
+        h = body.newObject("PartDesign::Hole", "Hole")
+        h.Profile = (sk, ["Edge1"])
+        h.ThreadType = "ISOMetricProfile"
+        sizes = [s for s in h.getEnumerationsOfProperty("ThreadSize") if s.split("x")[0] == st["size"]]
+        if not sizes:
+            raise Unsupported("no ISO metric size %s in FreeCAD's table" % st["size"])
+        h.ThreadSize = sizes[0]
+        if st["standard"] == "ISO 273" and st.get("fit") in fits:
+            h.Threaded = False
+            h.ThreadFit = fits[st["fit"]]
+        elif st["standard"] == "ISO 2306":
+            h.Threaded, h.ModelThread = True, False
+        else:
+            raise Unsupported("a %s hole" % st["standard"])
+        if st["depth"] is None:
+            h.DepthType = "ThroughAll"
+        else:
+            h.DepthType, h.Depth = "Dimension", F(st["depth"])
+        h.DrillPoint = "Flat"
+        h.Refine = False
+        doc.recompute()
+        if not h.isValid() or h.Shape.isNull():
+            raise Refused("the hole did not build: %s" % h.getStatusString())
+        return h.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def split_face(shape, st):
+    """Part's Projection on surface (Part::ProjectOnSurface, Edges mode) of the profile's
+    edges along the direction onto the picked face, then Part's Slice (BOPTools' slice,
+    Standard mode) of the body by the projected edges, which splits the face along them.
+    The projection is a compound of separate edges, and the slice joins the edges of one
+    tool shape at their ends only if they are separate tools: given as one compound, a
+    projected rectangle splits no face of a cylinder. So each edge is a tool of its own,
+    as Part's Explode compound would make them."""
+    from BOPTools import SplitAPI
+    face = face_at(shape, st["face"])
+    name = "Face%d" % (next(i for i, g in enumerate(shape.Faces) if g.isSame(face)) + 1)
+    doc = App.newDocument("project")
+    try:
+        body = doc.addObject("Part::Feature", "Body")
+        body.Shape = shape
+        prof = doc.addObject("Part::Feature", "Profile")
+        prof.Shape = profile(st["plane"], st["profile"])
+        pj = doc.addObject("Part::ProjectOnSurface", "Projection")
+        pj.SupportFace = (body, [name])
+        pj.Projection = [(prof, ["Edge%d" % (i + 1) for i in range(len(prof.Shape.Edges))])]
+        pj.Direction = P(st["dir"])
+        pj.Mode = "Edges"
+        doc.recompute()
+        if not pj.isValid() or pj.Shape.isNull() or not pj.Shape.Edges:
+            raise Refused("the projection gave no edges on the face: %s" % pj.getStatusString())
+        return checked(SplitAPI.slice(shape, [e.copy() for e in pj.Shape.Edges], "Standard"), "the slice")
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def mate(bodies, st):
+    """The Assembly workbench, driven as its own tests drive it from the console: each body
+    a Part::Feature in an assembly, a grounded joint for each fixed part, and a joint for
+    each rule between the faces picked where the parts start. concentric is a Cylindrical
+    joint; flush and coincident a Distance joint between the two planes, which holds the
+    second plane at the distance from the first along the z of the first face's joint frame
+    (FreeCAD takes that from the plane's own normal, so the offset along a's outward normal
+    is given its sign); angle an Angle joint, the angle between the joint frames' z (the
+    angle, or 180 degrees less it where one frame's z points out of its part and the other's
+    in; which way round is the start place's, as for every rule). As in the GUI, each joint
+    is solved when it is made, the part it brings in moved to it first; then the assembly is
+    solved, and each part's placement is its body's."""
+    import JointObject
+    import UtilsAssembly
+    kinds = {"concentric": "Cylindrical", "coincident": "Distance", "flush": "Distance", "angle": "Angle"}
+    doc = App.newDocument("mate")
+    try:
+        asm = doc.addObject("Assembly::AssemblyObject", "Assembly")
+        group = asm.newObject("Assembly::JointGroup", "Joints")
+        parts = {}
+        for name, shape in bodies.items():
+            parts[name] = asm.newObject("Part::Feature", "Part")
+            parts[name].Shape = shape
+        doc.recompute()
+
+        def element(side):
+            shape = parts[side["body"]].Shape
+            f = face_at(shape, side["face"])
+            return "Face%d" % (next(i for i, g in enumerate(shape.Faces) if g.isSame(f)) + 1)
+
+        def outward(ref, plc):
+            """+1 where the joint frame's z is the face's outward normal, -1 where it is the opposite."""
+            face = ref[0].Shape.getElement(ref[1][0])
+            n = face.normalAt(*face.Surface.parameter(face.CenterOfMass))
+            z = UtilsAssembly.getJcsGlobalPlc(plc, ref).Rotation.multVec(V(0, 0, 1))
+            return 1 if z.dot(n) > 0 else -1
+
+        named = [(element(r["a"]), element(r["b"])) for r in st["rules"]]     # where the parts start
+        for name in st["fixed"]:
+            JointObject.GroundedJoint(group.newObject("App::FeaturePython", "Ground"), parts[name])
+        for rule, (fa, fb) in zip(st["rules"], named):
+            if rule["type"] not in kinds:
+                raise Unsupported("a %s mate" % rule["type"])
+            a, b = parts[rule["a"]["body"]], parts[rule["b"]["body"]]
+            j = group.newObject("App::FeaturePython", "Joint")
+            JointObject.Joint(j, JointObject.JointTypes.index(kinds[rule["type"]]))
+            j.Proxy.setJointConnectors(j, [[a, [fa, fa]], [b, [fb, fb]]])
+            first = outward(j.Reference1, j.Placement1)      # the joint may have put b first
+            if rule["type"] in ("flush", "coincident"):
+                d = F(rule.get("offset", "0")) * first
+                j.Distance = d if j.Reference1[0] is a else -d
+            elif rule["type"] == "angle":
+                deg = math.degrees(math.atan2(abs(F(rule["sin"])), F(rule["cos"])))
+                j.Angle = deg if first * outward(j.Reference2, j.Placement2) > 0 else 180 - deg
+        got = asm.solve()
+        if got != 0:
+            raise Refused("the assembly's solver did not solve it (solve() = %d)" % got)
+        for name, part in parts.items():
+            bodies[name] = part.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+SKETCHED = {"extrude": extrude, "revolve": revolve, "sweep": sweep, "loft": loft, "helix_sweep": helix,
+            "mesh_solid": mesh_solid, "pipe": pipe}
 
 
 def measure(bodies, st):
@@ -687,12 +996,16 @@ def measure(bodies, st):
             m = sols[0].MatrixOfInertia          # about the centre of mass, along the world axes, density 1
             got.update(ixx=m.A11, iyy=m.A22, izz=m.A33, pxy=-m.A12, pyz=-m.A23, pzx=-m.A31)
         elif what in ("interference", "clearance"):
-            if len(sols) != 2:
+            if "bodies" in st:                  # more than two bodies: the two named
+                pair = [bodies[k] for k in st["bodies"]]
+            elif len(sols) != 2:
                 raise Refused("%s between %d solids" % (what, len(sols)))
-            if what == "interference":
-                got[what] = sum(s.Volume for s in sols[0].common(sols[1]).Solids)
             else:
-                got[what] = sols[0].distToShape(sols[1])[0]
+                pair = sols
+            if what == "interference":
+                got[what] = sum(s.Volume for s in pair[0].common(pair[1]).Solids)
+            else:
+                got[what] = pair[0].distToShape(pair[1])[0]
         elif what == "contains":
             body = bodies[st["body"]]
             for k, pt in enumerate(st["points"]):
@@ -708,6 +1021,25 @@ def measure(bodies, st):
             got[what] = section_area(bodies[st["body"]], st["plane"])
         elif what == "topology":
             got.update(topology(sols))
+        elif what == "face_area":
+            for k, pk in enumerate(st["faces"]):
+                got["face_area.%d" % k] = face_at(bodies[st["body"]], pk).Area
+        elif what == "volume_at":
+            for k, pt in enumerate(st["points"]):
+                holds = [b for b in bodies.values() if any(s.isInside(P(pt), 1e-7, False) for s in b.Solids)]
+                if len(holds) != 1:
+                    raise Refused("%d bodies hold the point %s" % (len(holds), json.dumps(pt)))
+                got["volume_at.%d" % k] = sum(s.Volume for s in holds[0].Solids)
+        elif what == "curvature":
+            face = face_at(bodies[st["body"]], st["face"])
+            u, v = face.Surface.parameter(P(st["face"]["point"]))
+            try:
+                k1, k2 = face.curvatureAt(u, v)
+            except Part.OCCError as e:
+                raise Refused("Face.curvatureAt gives no curvature at the picked point: %s" % e)
+            got[what] = max(abs(k1), abs(k2))
+        elif what in NO_MEASURE:
+            raise Unsupported(NO_MEASURE[what])
         else:
             raise Unsupported("no measure of %r" % what)
     return got
@@ -787,11 +1119,13 @@ def run(build):
         if tool is not None:
             if not tool.isValid() or tool.Volume <= 0:
                 raise Refused("the %s is not a solid" % op)
-            feats[st["name"]] = (st.get("mode"), st.get("target"), tool)
+            before = bodies.get(st.get("target"))
             if st["mode"] == "new":
                 bodies[st["name"]] = tool
             else:
                 combine(bodies, st["mode"], st["target"], tool)
+            # the step, and its target before and after it: a pattern makes the feature again
+            feats[st["name"]] = (st, before, bodies.get(st.get("target")))
         elif op == "fillet":
             r = F(st["r"])
             if r <= 0:
@@ -807,23 +1141,8 @@ def run(build):
         elif op == "draft":
             bodies[st["body"]] = draft(bodies[st["body"]], st)
         elif op in ("pattern_linear", "pattern_circular"):
-            mode, target, tool = feats[st["feature"]]
-            # a second direction (dir2, count2, pitch2) repeats every copy of the first
-            second = range(int(st.get("count2", 1))) if op == "pattern_linear" else [0]
-            for k2 in second:
-                for k in range(1 if k2 == 0 else 0, int(st["count"])):
-                    t = tool.copy()
-                    if op == "pattern_linear":
-                        d = P(st["dir"])
-                        d.normalize()
-                        t.translate(d * (F(st["pitch"]) * k))
-                        if k2:
-                            e = P(st["dir2"])
-                            e.normalize()
-                            t.translate(e * (F(st["pitch2"]) * k2))
-                    else:
-                        t.rotate(P(st["axis"]["point"]), P(st["axis"]["dir"]), 360.0 * k / int(st["count"]))
-                    combine(bodies, mode, target, t)
+            made = pattern(bodies, feats, st)
+            bodies[feats[st["feature"]][0]["target"]] = made
         elif op == "mirror":
             b = bodies[st["body"]]
             m = b.mirror(P(st["plane"]["point"]), P(st["plane"]["normal"]))
@@ -864,18 +1183,34 @@ def run(build):
             bodies[st["body"]] = checked(b.makeFillet(r0, r1, [e]), "the variable fillet")
         elif op == "delete_face":
             bodies[st["body"]] = delete_faces(bodies[st["body"]], st)
+        elif op == "std_hole":
+            bodies[st["body"]] = std_hole(bodies[st["body"]], st)
+        elif op == "split_face":
+            bodies[st["body"]] = split_face(bodies[st["body"]], st)
+        elif op == "mate":
+            mate(bodies, st)
+        elif op == "combine":
+            combine(bodies, st["mode"], st["target"], bodies.pop(st["tool"]))
+        elif op in NO_COMMAND:
+            raise Unsupported(NO_COMMAND[op])
         elif op == "measure":
             asked.update(measure(bodies, st))
         elif op == "roundtrip":
-            if st.get("unit", "mm") != "mm" or st["format"] not in ("step", "iges"):
-                raise Unsupported("a %s file in %s (Part's exportStep and exportIges take no length unit)"
-                                  % (st["format"], st.get("unit", "mm")))
+            unit = st.get("unit", "mm")
+            if st["format"] not in ("step", "iges") or unit not in ("mm", "inch"):
+                raise Unsupported("a %s file in %s" % (st["format"], unit))
             path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed." + st["format"])
             comp = Part.makeCompound(list(bodies.values()))
+            if unit != "mm":
+                # the export preference "Units for export of STEP" (or IGES): Inch, set for
+                # this process only as the writer's unit, like the IGES mode below
+                Part.setStaticValue("write.%s.unit" % st["format"], "INCH")
             if st["format"] == "iges":
-                # the preference "write solids and shells as solids (BREP)" (Part/IGES BrepMode 1):
-                # the default writes trimmed surfaces only, which come back as faces
-                App.ParamGet("User parameter:BaseApp/Preferences/Mod/Part/IGES").SetInt("BrepMode", 1)
+                # the IGES export preference "Solids (type 186) and shells (type 514) / B-REP
+                # mode", set for this process only: the default writes trimmed surfaces
+                # (type 144), which come back as faces. The preference itself is read when
+                # Part loads, so it is the writer's setting that is changed here
+                Part.setStaticValue("write.iges.brep.mode", 1)
                 comp.exportIges(path)
             else:
                 comp.exportStep(path)
@@ -883,9 +1218,18 @@ def run(build):
             if back.isNull() or not back.Solids:
                 raise Refused("the %s file read back holds no solid" % st["format"].upper())
             was = list(bodies)
+            sizes = [len(bodies[k].Solids) for k in was]
             bodies.clear()
             if len(was) == 1 and len(back.Solids) == 1:
                 bodies[was[0]] = back.Solids[0]     # later steps name the body as before the round trip
+            elif len(was) > 1 and all(sizes) and sum(sizes) == len(back.Solids):
+                # the compound's solids come back in the order they were written: each body's
+                # solids get its name again
+                at = 0
+                for k, n in zip(was, sizes):
+                    got = back.Solids[at:at + n]
+                    bodies[k] = got[0] if n == 1 else Part.makeCompound(got)
+                    at += n
             else:
                 bodies["filed"] = back
         elif op == "move":
@@ -903,8 +1247,77 @@ def run(build):
     return bodies, stages, asked
 
 
+def linked(build):
+    """A recipe with a link, built as one FreeCAD document so that the link follows its
+    source: Part's Box and Cylinder objects, Part's Fuse, Cut and Common of them, and an
+    App::Link to the source body. combine is Part's boolean of the two bodies' objects (the
+    tool consumed); an edit sets the primitive's property (r: Radius, h: Height, size:
+    Length, Width, Height), and the document's recompute rebuilds every object after it."""
+    doc = App.newDocument("linked")
+    try:
+        objs, made, stages, asked = {}, {}, [], {}
+
+        def shapes():
+            doc.recompute()
+            for o in doc.Objects:
+                if not o.isValid():
+                    raise Refused("%s did not recompute: %s" % (o.TypeId, o.getStatusString()))
+            return {k: Part.getShape(o) for k, o in objs.items()}
+
+        def boolean(mode, base, tool):
+            kind = {"join": "Part::Fuse", "cut": "Part::Cut", "intersect": "Part::Common"}.get(mode)
+            if kind is None:
+                raise Unsupported("mode %r" % mode)
+            b = doc.addObject(kind, "Boolean")
+            b.Base, b.Tool = base, tool
+            return b
+
+        for st in build:
+            op = st["op"]
+            if op == "box":
+                o = doc.addObject("Part::Box", "Box")
+                o.Length, o.Width, o.Height = [F(x) for x in st["size"]]
+                o.Placement = App.Placement(P(st["min"]), App.Rotation())
+            elif op == "cylinder":
+                o = doc.addObject("Part::Cylinder", "Cylinder")
+                o.Radius, o.Height = F(st["r"]), F(st["h"])
+                axis = AXES[st["axis"]] if isinstance(st["axis"], str) else P(st["axis"])
+                o.Placement = App.Placement(P(st["base"]), App.Rotation(V(0, 0, 1), axis))
+            elif op == "link":
+                o = doc.addObject("App::Link", "Link")
+                o.LinkedObject = objs[st["source"]]
+                objs[st["name"]] = o
+            elif op == "combine":
+                objs[st["target"]] = boolean(st["mode"], objs[st["target"]], objs.pop(st["tool"]))
+            elif op == "edit":
+                o = made.get(st["step"])
+                for field, value in st["set"].items():
+                    if field == "r" and o is not None and o.TypeId == "Part::Cylinder":
+                        o.Radius = F(value)
+                    elif field == "h" and o is not None and o.TypeId == "Part::Cylinder":
+                        o.Height = F(value)
+                    elif field == "size" and o is not None and o.TypeId == "Part::Box":
+                        o.Length, o.Width, o.Height = [F(x) for x in value]
+                    else:
+                        raise Unsupported("an edit of %s of the step %s" % (field, st["step"]))
+            elif op == "measure":
+                asked.update(measure(shapes(), st))
+            else:
+                raise Unsupported("no command for %r in the document a link is built in" % op)
+            if op in ("box", "cylinder"):
+                made[st["name"]] = o
+                if st["mode"] == "new":
+                    objs[st["name"]] = o
+                else:
+                    objs[st["target"]] = boolean(st["mode"], objs[st["target"]], o)
+            stages.append(sum(s.Volume for b in shapes().values() for s in b.Solids))
+        return shapes(), stages, asked
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def observe(build):
-    bodies, stages, asked = run(build)
+    bodies, stages, asked = (linked if any(st["op"] == "link" for st in build) else run)(build)
     sols = [s for b in bodies.values() for s in b.Solids]
     obs = {"status": "built", "bodies": len(sols), "stage_volumes": stages}
     if asked:
