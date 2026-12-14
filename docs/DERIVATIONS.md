@@ -998,6 +998,23 @@ reference solid.
   inside it (10 + 10 + 10 ≤ 60), so cutting it leaves 35000. The area (5400 + 1800√3, the
   cube's cut leaving it unchanged) is bounded by 8520 for the band.
 
+## Mold tools
+
+mold.split: the part is the rectangle 40 x 30 extruded 20 with every wall moving in by
+z/10, so its section at height z is (40 − z/5)(30 − z/5). A solid whose section area is a
+quadratic in z has the prismatoid volume h (A0 + A1 + 4 Am)/6: from 0 to 20, 20 (1200 +
+936 + 4 · 1064)/6 = 63920/3; from 0 to 10, 10 (1200 + 1064 + 4 · 1131)/6 = 33940/3; from
+10 to 20, 29980/3. The stock 60 x 50 x 60 holds 180000, and part, core and cavity fill it.
+- bottom (parting plane z = 0): core, the slab below, 60 · 50 · 20 = 60000; cavity
+  60 · 50 · 40 − 63920/3 = 296080/3.
+- middle (z = 10): core 60 · 50 · 30 − 33940/3 = 236060/3; cavity 90000 − 29980/3 =
+  240020/3.
+- angle: a drafted side's normal is (−1, 0, 1/10)/|·|, so the face makes the angle
+  atan(1/10) with the pull +Z. Its band: the face's two ends moved by τ turn it by at most
+  2τ over its height of 20.
+The band on a piece's volume is τ times the stock's area and the part's (bounded by 4790)
+and 1e-9 of the volume. cadexact.verify checks core, cavity and part on their own.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

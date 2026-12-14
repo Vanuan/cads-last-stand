@@ -623,6 +623,8 @@ def command(st, bodies):
     if op == "move":
         r, t = st["rotation"], V(st["translation"])
         return "solid.move", {"bodies": list(bodies), "matrix": [V(r[i]) + [t[i]] for i in range(3)]}
+    if op == "mold_split":
+        raise Unsupported("no core and cavity command (the plastic.* features shape a part, they make no mold)")
     raise Unsupported("no command for %r" % op)
 
 
@@ -904,7 +906,8 @@ ASKS = {"inertia": ("assembly.mass_properties", {}), "interference": ("inspect.i
 # questions asked of a finished body that this tool has no command for
 NO_COMMAND = {"distance": "no command measures from a point in space to a body (inspect.measure takes "
                           "selections of the model only)",
-              "section": "no command gives the area of a plane section (inspect.section only shows one)"}
+              "section": "no command gives the area of a plane section (inspect.section only shows one)",
+              "draft_angle": "no command reads a face's draft angle (inspect.draft only colours the faces)"}
 
 
 def mesh_measure(cli, tmp, scr, step, timeout):

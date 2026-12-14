@@ -73,6 +73,7 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `resize_hole` | `body`, `face` (a pick), `r` | give the picked cylindrical face (a hole's wall) the radius `r` about the same axis, the faces at its ends following. The program's own hole edit counts; so does its face offset of the wall by the old radius less `r`, the old radius read with the program's own measure of the face (SolidCraft `solid.offset_face`, MitCad `offset_face`, Fusion Offset Faces) |
 | `measure` | `what`, `body`; `bodies` [a, b] | report the numbers named in `what` (below) |
 | `mesh_solid` | `name`, `mode`, `vertices` [[x,y,z]...], `triangles` [[i,j,k]...] | a solid from a closed triangle mesh: the program's own mesh import and its own conversion of a mesh to a solid (an adapter may write the triangles to a mesh file, such as STL, to import: a change of format only). Each triangle is counter-clockwise seen from outside; the solid is the polyhedron they bound |
+| `mold_split` | `part`, `stock` {`min`, `size`}, `pull`, `parting` {`point`, `normal`} | the program's own core and cavity command: the stock block less the part, split by the parting plane (square to the pull) into a cavity on the pull's side and a core on the other; the part stays as a body of its own |
 | `split_face` | `body`, `face` (a pick), `plane`, `profile`, `dir` | project the closed profile, drawn in the plane, along `dir` onto the picked face (where each projecting line first meets it; every item's face is met once) and split the face along the projected curve, with the program's own projection or split-line command |
 | `mate` | `fixed` [names], `rules` [{`type`, `a` {`body`, `face`}, `b` {`body`, `face`}, ...}] | place the parts by rules between their faces with the program's own assembly mates or joints. Each body is one part, built where the recipe puts it (its start place); the parts in `fixed` stay, every other moves rigidly until each rule holds. The faces are picked where the parts start. `coincident`: two planar faces in one plane, facing each other; `flush`: two planar faces facing the same way, b's plane `offset` from a's along a's outward normal; `concentric`: two round faces on one axis; `angle`: b's outward normal is a's turned about `axis` by the angle with cosine `cos` and sine `sin`. Where the rules leave more than one placement (a linkage that closes two ways) the answer is the one next to the start places, and every item's start lies next to it |
 | `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
@@ -145,6 +146,10 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
 - `face_area`, with `faces` (picks): the area of each picked face, reported as
   `face_area.0`, `face_area.1`, ... A face a program keeps in several pieces (split at a
   seam) is the whole piece the pick lies in.
+- `volume_at`, with `points`: the volume of the body that holds each point, reported as
+  `volume_at.0`, `volume_at.1`, ... (from the program's own mass properties of that body).
+- `draft_angle`, with `face` (a pick) and `pull`: the angle between the face and the pull
+  direction, in radians, from the program's own draft analysis.
 - `flat_area`: the area of the body's flat pattern (every bend developed at the rule's
   K-factor), from the program's own flat pattern command.
 

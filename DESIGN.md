@@ -287,6 +287,7 @@ is shown to be wrong, never to match a program.
 | assembly | asm.mate | parts placed by mates (`mate`) between named faces instead of coordinates: a pin made concentric and flush with a hole (an interference fit and a clearance fit), a cube moved by three flush rules onto a block's corner, and a four-bar linkage closed at a crank angle with rational coordinates, also written to STEP and read back: the volume two parts share and the distance between them |
 | sketch | sketch.project | a closed curve projected onto a face and splitting it (`split_face`): a circle on a block's top face, a rectangle on a half cylinder's round face across the middle and off to one side: the pieces' areas (`face_area`) |
 | exchange | mesh.solid | a closed triangle mesh carried in the recipe (`mesh_solid`: a block, a triangular prism, a corner tetrahedron) made a solid by the program's own conversion, then one boolean with a primitive: the polyhedron's volume, rational in the vertices |
+| mold | mold.split | a drafted block in a stock block split into core and cavity (`mold_split`) by a parting plane at its bottom and at mid-height: each piece's volume (`volume_at`) and the three together; the draft angle of a side against the pull (`draft_angle`, atan(1/10)) |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
