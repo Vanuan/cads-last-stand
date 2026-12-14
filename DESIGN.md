@@ -261,7 +261,19 @@ is shown to be wrong, never to match a program.
 | surface | surface.stitch, stitch_gap | sheets sewn into a closed solid (a box, a tube, a frustum, half a ball, a quarter torus); a cap lifted off its wall by a gap that crosses the sewing tolerance |
 | surface | surface.loft, loft_tip, sweep, sweep_bend | lofted and swept sheets thickened; a loft whose top circle shrinks to an apex; a swept tube's wall bent until the thickened bend closes on the bend's centre |
 | surface | surface.trim, trim_reach, extend, offset, offset_axis | sheets cut by other sheets' surfaces and closed; a cylinder cutting a square through its sides, at them and inside them; sheets continued as themselves past an edge; sheets offset and closed with rings, down to an offset that reaches the axis |
+| query | query.contains, distance, section, edge_length | questions asked of a finished body: a point inside, on or outside it (and moved through a face, a hole's wall and a ball within the tolerance), a point's distance from it, a plane section's area, an edge's length |
 | validation | refuse.input | input checking: the program must say no |
+
+Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
+and topology a modelling kernel provides: primitives, booleans, blends, offsets, sweeps,
+local face edits, questions asked of a body), `modeler` (what a feature history adds:
+features replayed or re-evaluated, such as patterns, the hole command, helical features
+and editing an earlier step) or `application` (what the application does around the
+model: assemblies, file exchange, tables of sizes). Of the families written before the
+labels, pattern.* and feature.* are `modeler`, asm.* and io.* are `application`, and
+every other one is `kernel`. A program with no command for a whole area shows as items
+it could not attempt, counted by label on the site, so a missing tool is visible and is
+not mistaken for a defect.
 
 The corpus should grow by new axes, not by repeats. Within a family every item differs
 from its neighbour in one thing; a new family for the same surface pair is worth having

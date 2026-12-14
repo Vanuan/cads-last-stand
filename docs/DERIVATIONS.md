@@ -677,6 +677,45 @@ distance is 0 and the shared volume is:
 The shared volume is checked as a solid of its own on the deepest steps; the shortest
 distances are derived here by hand only.
 
+## Questions asked of a finished body
+
+The bodies (query.*) are a 60 × 40 × 25 block with a through hole of radius 8 at
+(30, 20) (volume 60000 − 1600π, area 9800 + 272π), a cylinder r 10 h 60, a tube r 10
+bored to 6, h 30 (1920π, 1088π), a ball r 20 and a torus R 20 r 5 (1000π², 400π²).
+
+- **contains**: each point's place is decided in the generator by the body's own
+  equations, in exact arithmetic (min of the six slab inequalities and
+  (x − 30)² + (y − 20)² − 64 for the block; 400 − |p|² for the ball;
+  25 − ((ρ − 20)² + z²) with ρ² a perfect square for the torus). The ladders put a point
+  at signed distance d from a face, the hole's wall (along x from its axis: 38 + d) and
+  the ball (along the 3-4-5 direction: (12 − 3d/5, 16 − 4d/5, 0), |p| = 20 − d). The
+  corpus's tolerance says points within τ may be treated as one, so for 0 < |d| ≤ τ the
+  answer "on" and the true side are both right: the value ±1/2 with a band of 1/2 holds
+  exactly those two of {−1, 0, 1}.
+- **distance**: to a face, the difference of coordinates (30); to an edge, the point
+  (70, 50, 12.5) projects to (60, 40, 12.5), √(10² + 10²) = √200; from the hole's axis,
+  the radius 8 (the top and bottom faces are farther: √(8² + 12.5²)); a point at radial
+  distance 50 from a cylinder of radius 10, inside its height: 40; (24, 32, 0) from a
+  ball of radius 20: 40 − 20; a torus's centre from the torus: R − r = 15, on the whole
+  inner equator. Band: one surface moved by τ moves the distance by τ, plus 1e-9 of the
+  body's size.
+- **section**: the block at z = 10, 2400 − 64π; the block at x = 30 through the hole's
+  axis, 40 × 25 less the hole's 16 × 25, in two pieces: 600; the cylinder cut by the plane
+  through (0, 0, 30) with unit normal (0, −3/5, 4/5): the section is an ellipse with semi
+  axes r and r / cos θ, cos θ = 4/5, so π r² × 5/4 = 125π (z stays in 22.5 … 37.5, inside
+  the cylinder's height); the tube at z = 15, π (10² − 6²); the ball at z = 12, a disc of
+  radius √(400 − 144) = 16; the torus by y = 0, two discs of radius 5. Band: every face
+  moved by τ moves the outline by at most τ / cos 60° in the plane, so the area by at most
+  2τ × the outline's length (the ellipse's is bounded by 2π × its semi-major axis), plus
+  1e-9 of the size squared. verify.py checks each area by integrating chords across the
+  plane, and each distance by rays from the point, to 1% (the torus distance by hand only).
+- **edge_length**: a block edge, 60; the hole's rim, 2π 8; the cylinder's rim, 2π 10.
+  Band 8τ (a circle's radius moved by τ changes its length by 2πτ) plus 1e-9 of the size.
+  An open arc is not asked: a kernel may split it where its surface's seam crosses it
+  (SolidCraft 0.64.0 puts a cut cylinder's seam at 35°, so the quarter arc of a corner
+  round came back as two edges of 9.58 and 6.13), and one piece's length says nothing
+  about the body.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

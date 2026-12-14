@@ -981,6 +981,46 @@ def two_bodies(doc):
     return got
 
 
+def _point_measure(doc, body, p):
+    """The `measure` query between the body and a construction point fixed at p (made for
+    the purpose and undone at once)."""
+    uid = doc.add({"type": "construction_point", "definition": {"type": "fixed", "point": V(p)}})
+    try:
+        return doc.q({"query": "measure", "a": {"body": body}, "b": {"datum": uid}})["between"]
+    finally:
+        doc.cmd({"cmd": "undo"})
+
+
+def query_body(doc, body, st, what):
+    """A question asked of the finished body: where points are (the `measure` query's
+    `inside`, and a distance under MitCad's touching distance, 1e-6 mm, for a point on the
+    boundary: composed, MitCad has no command that classifies a point), how far one is (its
+    `distance`), a plane section's area (the `section` query) and an edge's length (the
+    `measure` query of the edge picked)."""
+    if what == "contains":
+        got = {}
+        for k, p in enumerate(st["points"]):
+            m = _point_measure(doc, body, p)
+            # "on": closer than MitCad's own touching distance, 1e-6 mm (minimum_distance's `touching`)
+            got["contains.%d" % k] = "inside" if m.get("inside") else "on" if m.get("distance") < 1e-6 else "outside"
+        return got
+    if what == "distance":
+        m = _point_measure(doc, body, st["point"])
+        if m.get("inside"):
+            return {"distance": 0.0}
+        return {"distance": m["distance"]}
+    if what == "section":
+        r = doc.q({"query": "section", "bodies": [body], "plane": {"origin": V(st["plane"]["point"]),
+                                                                   "normal": V(st["plane"]["normal"])}})
+        return {"section": r["area"]}
+    if what == "edge_length":
+        names = doc.picks("edge", body, [st["edge"]])
+        if len(names) != 1:
+            raise Refused("%d edges at the picked point" % len(names))
+        return {"edge_length": doc.q({"query": "measure", "a": {"body": body, "edge": names[0]}})["a"]["length"]}
+    raise Unsupported("MitCad has no query for %r" % what)
+
+
 def read_back(cli, tmp, step_path, deadline):
     """Another process reads the STEP file and saves what came back as a design."""
     out = os.path.join(os.path.dirname(step_path), "back.mitcad")
@@ -1077,6 +1117,8 @@ def _observe(cli, version, item, opts, workdir):
                     got.update(inertia(doc, names[asked["body"]]))
                 elif w in ("interference", "clearance") and "interference" not in got:
                     got.update(two_bodies(doc))
+                else:
+                    got.update(query_body(doc, names[asked["body"]], asked, w))
             obs["measures"] = got
         obs["status"] = "built"
         obs.setdefault("message", "")

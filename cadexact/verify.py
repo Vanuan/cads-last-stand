@@ -7,7 +7,9 @@ For each item with a reference solid:
      that are all thin wall are marked "numeric": false and skip this: sampling cannot
      resolve them. Their cavity is checked as a part instead.
   3. where the item asks for moments of inertia: line integration of the second moments
-     agrees with each of the six to 1% of their sum.
+     agrees with each of the six to 1% of their sum;
+  4. where it asks for a plane section's area or a point's distance from the body: lines
+     across the plane, or rays from the point, agree with it to 1%.
 Two bodies that overlap have no single solid to check: the part they share is checked as
 a part, and the bodies themselves are primitives.
 The same two checks run on each named part ("delta") of an item, to 1%.
@@ -78,6 +80,48 @@ def _inertia(args):
     return name, problems, 0.0
 
 
+def _query(args):
+    """A plane section's area by lines across the plane, or a point's distance from the
+    body by rays sent out from it (the nearest entry over many directions): each to 1%."""
+    name, ref_json, ask, want = args
+    import math
+    c = numeric.compile_node(S.from_json(ref_json))
+    lo, hi = S.bbox(S.from_json(ref_json))
+    reach = math.sqrt(sum(float(hi[i] - lo[i]) ** 2 for i in range(3)))
+    if "plane" in ask:
+        p = [float(Q(x)) for x in ask["plane"]["point"]]
+        n = [float(Q(x)) for x in ask["plane"]["normal"]]
+        if abs(n[2]) < 1e-12:                   # lines along Z, the one way a torus is integrated
+            e2 = [0.0, 0.0, 1.0]
+        else:
+            a = [1.0, 0.0, 0.0] if abs(n[0]) < 0.9 else [0.0, 1.0, 0.0]
+            e2 = [a[1] * n[2] - a[2] * n[1], a[2] * n[0] - a[0] * n[2], a[0] * n[1] - a[1] * n[0]]
+            k = math.sqrt(sum(x * x for x in e2))
+            e2 = [x / k for x in e2]
+        e1 = [e2[1] * n[2] - e2[2] * n[1], e2[2] * n[0] - e2[0] * n[2], e2[0] * n[1] - e2[1] * n[0]]
+        steps, got = 4000, 0.0
+        du = 2 * reach / steps
+        for i in range(steps):
+            u = -reach + (i + 0.5) * du
+            o = tuple(p[j] + u * e1[j] for j in range(3))
+            got += sum(b - a for a, b in numeric.chord(c, o, tuple(e2))) * du
+    elif ref_json[0] == "torus":
+        return name, [], -1.0                   # rays off its axis: not checked here
+    else:
+        p = tuple(float(Q(x)) for x in ask["point"])
+        got, m = math.inf, 40000
+        for i in range(m):                      # directions spread evenly over the sphere
+            z = 1 - (2 * i + 1) / m
+            r = math.sqrt(1 - z * z)
+            t = i * math.pi * (3 - math.sqrt(5))
+            for a, b in numeric.chord(c, p, (r * math.cos(t), r * math.sin(t), z)):
+                if b > 0:
+                    got = min(got, max(a, 0.0))
+                    break
+    problems = [] if abs(got - want) <= 0.01 * abs(want) else ["numeric %.9g vs closed form %.9g" % (got, want)]
+    return name, problems, 0.0
+
+
 def _ends(v):
     """The certified ends of a measure; both are the value itself when it is rational."""
     p = v.get("qpi")
@@ -117,22 +161,30 @@ def main(argv):
         prefix = argv[argv.index("--only") + 1]
         items = [i for i in items if i["id"].startswith(prefix)]
     work = list(jobs(items, every))
-    spins = []
+    spins, asks = [], []
     for k, it in enumerate(items):
         m = (it.get("expected") or {}).get("measures") or {}
         if k % every == 0 and "ixx" in m and it.get("reference") is not None:
             want = {n: (float(Q(v["lo"])) + float(Q(v["hi"]))) / 2 for n, v in m.items()}
             spins.append((it["id"] + " / inertia", it["reference"], it["axes"]["pose"] != "origin", want))
+        if k % every == 0 and ("section" in m or "distance" in m) and it.get("reference") is not None:
+            key = "section" if "section" in m else "distance"
+            want = (float(Q(m[key]["lo"])) + float(Q(m[key]["hi"]))) / 2
+            asks.append((it["id"] + " / " + key, it["reference"], it["build"][-1], want))
     with Pool() as pool:
-        results = pool.map(_one, work, chunksize=4) + pool.map(_inertia, spins, chunksize=2)
+        results = (pool.map(_one, work, chunksize=4) + pool.map(_inertia, spins, chunksize=2)
+                   + pool.map(_query, asks, chunksize=1))
     bad = [(n, p) for n, p, _ in results if p]
-    widths = sorted(w for n, _, w in results if not n.endswith(" / inertia"))
+    widths = sorted(w for n, _, w in results if not n.endswith((" / inertia", " / section", " / distance")) and w >= 0)
     widths = widths or [0.0]
     print("%d distinct solids checked; the enclosures computed from the reference solids are %.0f%% wide "
           "at the median, %.0f%% at worst"
           % (len(work), 100 * widths[len(widths) // 2], 100 * widths[-1]))
     if spins:
         print("%d inertia tensors checked by line integration" % len(spins))
+    if asks:
+        print("%d plane sections and point distances checked by lines and rays (%d on a torus by hand only)"
+              % (len(asks), sum(1 for n, _, w in results if w < 0)))
     for n, p in bad:
         print("FAIL %s: %s" % (n, "; ".join(p)))
     print("all agree" if not bad else "%d disagree" % len(bad))

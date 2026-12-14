@@ -104,6 +104,19 @@ are. `measure` asks for:
 - `interference`: the volume the two bodies share (0 when they do not overlap).
 - `clearance`: the shortest distance between the two bodies (0 when they touch or
   overlap).
+- `contains`, with `points`: where each point is, as the program classifies it:
+  `"inside"`, `"on"` (on the boundary, at the program's own tolerance) or `"outside"`,
+  reported as `contains.0`, `contains.1`, ... in the order of the points.
+- `distance`, with `point`: the shortest distance from the point (outside the body) to
+  the body.
+- `section`, with `plane` {`point`, `normal`}: the area of the part of the plane inside
+  the body (every piece together).
+- `edge_length`, with `edge` (a pick): the length of the picked edge.
+
+Each is asked of the program's own command for it (a point classifier, a distance
+measure, a section analysis, an edge measure). An adapter whose program has none reports
+the item `unsupported`; it does not cut the body with a plane and measure the cut face,
+or sample points, to make one.
 
 An edge or face is picked by a **point that lies exactly on it**: `{"point": [x,y,z],
 "margin": m}`. `margin` is a lower bound on the distance from that point to every other

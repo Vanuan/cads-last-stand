@@ -2,12 +2,12 @@
   "counts": {
     "class": {
       "convention": 155,
-      "degenerate": 660,
+      "degenerate": 663,
       "empty": 71,
       "invalid": 33,
       "nonmanifold": 205,
-      "regular": 6722,
-      "subtol": 2404
+      "regular": 6752,
+      "subtol": 2416
     },
     "family": {
       "asm.ball_plate": 25,
@@ -94,6 +94,10 @@
       "prim.cylinder": 18,
       "prim.sphere": 9,
       "prim.torus": 12,
+      "query.contains": 30,
+      "query.distance": 6,
+      "query.edge_length": 3,
+      "query.section": 6,
       "refuse.input": 14,
       "seam.pole_notch": 148,
       "seam.slot_cyl": 132,
@@ -122,6 +126,11 @@
       "surface.trim": 15,
       "surface.trim_reach": 24
     },
+    "label": {
+      "application": 387,
+      "kernel": 9506,
+      "modeler": 402
+    },
     "subsystem": {
       "assembly": 296,
       "blend": 410,
@@ -138,18 +147,19 @@
       "offset": 256,
       "pattern": 340,
       "primitive": 69,
+      "query": 45,
       "seam": 428,
       "sketch": 532,
       "surface": 258,
       "validation": 14
     }
   },
-  "items": 10250,
+  "items": 10295,
   "relative_allowance": "0.000000001",
-  "scored": 10095,
-  "sha256": "9eef878684c16d2b005616d276c07261f4d75d6f612aa26160c5591b0b46c513",
+  "scored": 10140,
+  "sha256": "5326792f61e5f5907b2ebf472e9f4ad77b8e69630eff8e25715050a768501560",
   "size_box_mm": "500000",
-  "tier_A": 7662,
+  "tier_A": 7707,
   "tier_B": 1365,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

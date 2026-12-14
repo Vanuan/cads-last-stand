@@ -16,6 +16,13 @@ Where the Part workbench has no command for a step:
   delete_face                        the kernel's defeaturing
   measure                            MatrixOfInertia of the solid; the volume of common() of the two
                                      solids; distToShape between them
+  contains                           Shape.isInside, with and without the faces counted (on: only with)
+  distance                           distToShape from a vertex at the point
+  edge_length                        Edge.Length of the edge at the picked point
+  section                            Shape.slice by the plane, the wires made a face
+                                     (FaceMakerBullseye), its Area
+  topology                           Solids, and each solid's Shells, Vertexes, Edges, Faces and
+                                     the faces' Wires: Euler-Poincare gives the genus
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
@@ -576,9 +583,66 @@ def measure(bodies, st):
                 got[what] = sum(s.Volume for s in sols[0].common(sols[1]).Solids)
             else:
                 got[what] = sols[0].distToShape(sols[1])[0]
+        elif what == "contains":
+            body = bodies[st["body"]]
+            for k, pt in enumerate(st["points"]):
+                got["contains.%d" % k] = place(body, P(pt))
+        elif what == "distance":
+            got[what] = bodies[st["body"]].distToShape(Part.Vertex(P(st["point"])))[0]
+        elif what == "edge_length":
+            found = edges_at(bodies[st["body"]], st["edge"])
+            if len(found) != 1:
+                raise Refused("%d edges at the picked point" % len(found))
+            got[what] = found[0].Length
+        elif what == "section":
+            got[what] = section_area(bodies[st["body"]], st["plane"])
+        elif what == "topology":
+            got.update(topology(sols))
         else:
             raise Unsupported("no measure of %r" % what)
     return got
+
+
+def place(body, pt):
+    """Shape.isInside, FreeCAD's solid classifier, at its default tolerance (1e-7 mm): a
+    point it counts in only when points on a face count is on the boundary."""
+    tol = 1e-7
+    with_faces = body.isInside(pt, tol, True)
+    without = body.isInside(pt, tol, False)
+    if with_faces and not without:
+        return "on"
+    return "inside" if without else "outside"
+
+
+def section_area(body, plane):
+    """Shape.slice (Part's section of a shape by a plane), its wires made one face with the
+    holes inside the outlines (FaceMakerBullseye), and that face's area."""
+    n = P(plane["normal"])
+    n.normalize()
+    wires = body.slice(n, n.dot(P(plane["point"])))
+    if not wires:
+        return 0.0
+    face = Part.makeFace(wires, "Part::FaceMakerBullseye")
+    return face.Area
+
+
+def topology(sols):
+    """solids, voids and genus. Part counts a solid's shells, vertices, edges, faces and
+    each face's wires (loops); Euler-Poincare, V - E + F - (L - F) = 2 (S - G), gives the
+    genus G summed over the solid's shells. Degenerate edges (a sphere's poles) are not
+    edges of the cell complex and are not counted."""
+    voids = genus2 = 0
+    for s in sols:
+        V_ = len(s.Vertexes)
+        E = sum(1 for e in s.Edges if not e.Degenerated)
+        Fc = len(s.Faces)
+        L = sum(len(f.Wires) for f in s.Faces)
+        S = len(s.Shells)
+        voids += S - 1
+        genus2 += 2 * S - (V_ - E + Fc - (L - Fc))
+    if genus2 % 2:
+        raise Refused("the topology counts give an odd Euler characteristic")
+    return {"solids": len(sols), "voids": voids, "genus": genus2 // 2}
 
 
 def run(build):

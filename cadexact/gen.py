@@ -92,7 +92,7 @@ def _ratio(x):
     return decimal(x, 4, False)
 
 
-def make_item(fam, core, scale, pose, orbit):
+def make_item(fam, core, scale, pose, orbit, design=None):
     build, ref, cen, bb = place(core, pose, scale)
     last = _closing(build)
     axes = {"scale": str(scale) if scale.denominator == 1 else decimal(scale, 6, False), "pose": pose}
@@ -100,6 +100,7 @@ def make_item(fam, core, scale, pose, orbit):
         "id": item_id(core.family, [core.params, axes]),
         "family": core.family,
         "subsystem": core.subsystem,
+        "label": fam.get("label", "kernel"),
         "class": core.klass,
         "accept": ACCEPT[core.klass],
         "scored": ACCEPT[core.klass] is not None,
@@ -112,6 +113,10 @@ def make_item(fam, core, scale, pose, orbit):
     }
     if orbit:
         it["orbit"] = item_id(core.family, [core.params, {"scale": axes["scale"]}])
+    if design is not None:
+        # one design: the family and its parameter set before scaling, over every size
+        # and placement it is built in
+        it["design"] = design
     stages = list(core.stages or [])
     if pose in TURNS and stages:
         stages.append(stages[-1])
@@ -191,6 +196,9 @@ ASK = {
     "interference": " Last, report the volume the two bodies share (interference) and the shortest distance "
                     "between them (clearance: 0 when they touch or overlap).",
 }
+# questions asked of a finished body: the question itself is in the brief
+for _k in ("contains", "distance", "section", "edge_length", "topology"):
+    ASK[_k] = ""
 
 
 def _closing(build):
@@ -221,6 +229,7 @@ def cores():
             usual = case.get("_scales", SC3)
             scales = case.get("_deep_scales", usual) if depth >= 2 else usual
             base = {k: v for k, v in case.items() if not k.startswith("_")}
+            design = item_id(fam["name"], [base])
             for s in scales:
                 sc = Q(s)
                 kw = {}
@@ -233,7 +242,9 @@ def cores():
                     if s in usual:
                         raise
                     continue                   # a rung that does not fit at this size
-                if core.volume is None:
+                if "_poses" in case:
+                    poses = case["_poses"]     # a family whose point is not the placement
+                elif core.volume is None:
                     poses = ["origin"]
                 elif depth >= 3:
                     poses = DEEP_POSES
@@ -242,7 +253,7 @@ def cores():
                 else:
                     poses = [POSES[n % 4]]
                 for pose in poses:
-                    yield fam, core, sc, pose, len(poses) > 1
+                    yield fam, core, sc, pose, len(poses) > 1, design
                 n += 1
 
 
@@ -264,7 +275,7 @@ def render(items):
     lines = "".join(canonical(i) + "\n" for i in items)
     counts = {}
     for i in items:
-        for key in ("subsystem", "class", "family"):
+        for key in ("subsystem", "class", "family", "label"):
             counts.setdefault(key, {}).setdefault(i[key], 0)
             counts[key][i[key]] += 1
     manifest = {
