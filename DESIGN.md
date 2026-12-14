@@ -263,6 +263,7 @@ is shown to be wrong, never to match a program.
 | surface | surface.trim, trim_reach, extend, offset, offset_axis | sheets cut by other sheets' surfaces and closed; a cylinder cutting a square through its sides, at them and inside them; sheets continued as themselves past an edge; sheets offset and closed with rings, down to an offset that reaches the axis |
 | query | query.contains, distance, section, edge_length | questions asked of a finished body: a point inside, on or outside it (and moved through a face, a hole's wall and a ball within the tolerance), a point's distance from it, a plane section's area, an edge's length |
 | topology | topo.holes, void, torus, cross_holes, membrane | the counts no face split changes: solid bodies, sealed voids, genus; a block with 1 to 3 holes, sealed voids, a torus, two holes that cross (genus 3) or pass (genus 2), a membrane between two blind holes thinned through zero until they open |
+| helix | helix.spring, thread, pitch | a profile in a plane through an axis swept along a helix (`helix_sweep`): a spring, a square and a triangular ridge joined to a cylinder and a square groove cut in it, and the pitch moved through the profile's height until the turns touch and overlap; volume by Pappus, independent of the pitch |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
@@ -290,7 +291,8 @@ rounds, chamfers, hollowings and drafts: most parts are made by applying those t
 other's faces.
 
 Not yet covered, with the exact answer each would use: profiles with spline edges (areas
-by Green's theorem: rational for Bézier curves); helices and threads; variable-radius
+by Green's theorem: rational for Bézier curves); a helix with a profile out of the
+plane through the axis (a thread cut square to the helix, not Pappus); variable-radius
 blends (no closed form in general: orbit and symmetry relations only); file formats other
 than STEP (the same items, another format); history rebuilds (change a parameter and
 return: an orbit); mates and degrees of freedom in an assembly (integers, by counting).

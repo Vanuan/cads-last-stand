@@ -5,6 +5,30 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `3000`, first used by `prim.box.86f617deb0`. -/
+theorem v_fd4a8ecb534f : Encloses (3000) (3000) (3000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `6324999/625`, first used by `contact.flush.c4eb4759a7`. -/
+theorem v_fd594d94d1f7 : Encloses (6324999 / 625) (6324999 / 625) (6324999 / 625) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `3/1250000000 + 500000499999/1250000000*pi`, first used by `blend.fillet_all.8e17e2b3b3`. -/
+theorem v_fd68512ca9a7 : Encloses (25132766361457309 / 20000000000000) (62831915903643273 / 50000000000000) (3 / 1250000000) (500000499999 / 1250000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `144000000000000 - 4319992800003*pi`, first used by `chain.pocket.e20a6c1c8f`. -/
+theorem v_fd908cb3905b : Encloses (65214171177974887 / 500) (5217133694237991 / 40) (144000000000000) (-(4319992800003)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `9800000000 + 350000000*pi`, first used by `asm.rod_plate.fced88ed7b`. -/
+theorem v_fd92a60f5ad4 : Encloses (27248893571891069 / 2500000) (108995574287564277 / 10000000) (9800000000) (350000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `4306141/200*pi`, first used by `chain.cone_cap.166ef9dca8`. -/
+theorem v_fdb59d18cc34 : Encloses (169101761636522573 / 2500000000000) (676407046546090293 / 10000000000000) (0) (4306141 / 200) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `100015`, first used by `pattern.mirror.04b7d32d65`. -/
 theorem v_fdb73b703835 : Encloses (100015) (100015) (100015) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])

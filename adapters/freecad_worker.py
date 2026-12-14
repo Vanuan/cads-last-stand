@@ -23,6 +23,8 @@ Where the Part workbench has no command for a step:
                                      (FaceMakerBullseye), its Area
   topology                           Solids, and each solid's Shells, Vertexes, Edges, Faces and
                                      the faces' Wires: Euler-Poincare gives the genus
+  helix_sweep                        PartDesign's Additive Helix of a sketch of the profile (in a
+                                     document of its own), joined or cut with Part's booleans
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
@@ -563,7 +565,44 @@ def delete_faces(shape, st):
     return out
 
 
-SKETCHED = {"extrude": extrude, "revolve": revolve, "sweep": sweep, "loft": loft}
+def helix(st):
+    """PartDesign's Additive Helix of a sketch of the profile, about the sketch's V axis (the
+    recipe's axis: the plane's point is on it and its y is the axis), in pitch-turns mode,
+    right-handed (counter-clockwise about the axis, checked on a quarter turn). The helix
+    is made in a document of its own and its shape joined to the Part bodies."""
+    import Sketcher  # noqa: F401
+    o, x, y, n = frame(st["plane"])
+    doc = App.newDocument("helix")
+    try:
+        body = doc.addObject("PartDesign::Body", "Body")
+        sk = body.newObject("Sketcher::SketchObject", "Profile")
+        sk.Placement = App.Placement(App.Matrix(x.x, y.x, n.x, o.x, x.y, y.y, n.y, o.y, x.z, y.z, n.z, o.z, 0, 0, 0, 1))
+        prof = st["profile"]
+        if prof["kind"] == "polygon":
+            pts = [V(F(u), F(v), 0) for u, v in prof["points"]]
+            for a, b in zip(pts, pts[1:] + pts[:1]):
+                sk.addGeometry(Part.LineSegment(a, b))
+        elif prof["kind"] == "circle":
+            sk.addGeometry(Part.Circle(V(F(prof["center"][0]), F(prof["center"][1]), 0), V(0, 0, 1), F(prof["r"])))
+        else:
+            raise Unsupported("a helix of a %s profile" % prof["kind"])
+        doc.recompute()
+        h = body.newObject("PartDesign::AdditiveHelix", "Helix")
+        h.Profile = sk
+        h.ReferenceAxis = (sk, ["V_Axis"])
+        h.Mode = "pitch-turns-angle"
+        h.Pitch = F(st["pitch"])
+        h.Turns = F(st["turns"])
+        h.LeftHanded = False
+        doc.recompute()
+        if "Invalid" in h.State or "Error" in h.State or h.Shape.isNull():
+            raise Refused("the helix was not made: %s" % ", ".join(h.State))
+        return h.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+SKETCHED = {"extrude": extrude, "revolve": revolve, "sweep": sweep, "loft": loft, "helix_sweep": helix}
 
 
 def measure(bodies, st):

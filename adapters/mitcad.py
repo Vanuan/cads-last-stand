@@ -555,6 +555,34 @@ def _primitive(doc, st, names):
     return doc.add(_operation(st, names, d))
 
 
+def _helix(doc, st, names):
+    """MitCad's Coil: its section is a circle or a square in the plane through the axis
+    (or an equilateral triangle, which no recipe profile is), centred on the coil's
+    diameter; so a disc profile, or a square profile with sides along u and v, can be
+    given, and any other profile is unsupported. The coil's plane is square to the axis
+    at the section's centre, its x axis toward the profile, turning counter-clockwise
+    about the normal (clockwise false), the recipe's right-hand rule."""
+    o, x, y, _ = _frame(st["plane"])
+    prof = st["profile"]
+    if prof["kind"] == "circle":
+        cu, cv = F(prof["center"][0]), F(prof["center"][1])
+        section, size = "circular", 2 * F(prof["r"])
+    elif prof["kind"] == "polygon" and len(prof["points"]) == 4:
+        us = sorted({F(p[0]) for p in prof["points"]})
+        vs = sorted({F(p[1]) for p in prof["points"]})
+        if len(us) != 2 or len(vs) != 2 or us[1] - us[0] != vs[1] - vs[0]:
+            raise Unsupported("a coil's section is a circle, a square or an equilateral triangle")
+        cu, cv = (us[0] + us[1]) / 2, (vs[0] + vs[1]) / 2
+        section, size = "square", us[1] - us[0]
+    else:
+        raise Unsupported("a coil's section is a circle, a square or an equilateral triangle")
+    origin = [o[i] + cv * y[i] for i in range(3)]
+    d = {"type": "coil", "plane": _fixed_plane(origin, y, x), "center": [0, 0], "diameter": 2 * cu,
+         "helix": {"type": "revolutions_and_pitch", "revolutions": F(st["turns"]), "pitch": F(st["pitch"])},
+         "angle": 0, "clockwise": False, "section": section, "section_position": "on_center", "section_size": size}
+    return doc.add(_operation(st, names, d))
+
+
 def _hole(doc, st, names):
     at, dr = V(st["at"]["point"]), V(st["dir"])
     s = math.sqrt(sum(c * c for c in dr))
@@ -809,8 +837,9 @@ def step(doc, st, names, feats):
     if op in SHEET_STEPS:
         SHEET_STEPS[op](doc, st, names)
         return
-    if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft"):
-        uid = {"extrude": _extrude, "revolve": _revolve, "sweep": _sweep, "loft": _loft}.get(op, _primitive)(doc, st, names)
+    if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft", "helix_sweep"):
+        uid = {"extrude": _extrude, "revolve": _revolve, "sweep": _sweep, "loft": _loft,
+               "helix_sweep": _helix}.get(op, _primitive)(doc, st, names)
         if st["mode"] == "new":
             names[st["name"]] = doc.new_body(uid)
         feats[st["name"]] = uid

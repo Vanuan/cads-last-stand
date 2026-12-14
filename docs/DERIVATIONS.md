@@ -751,6 +751,40 @@ nothing, so χ = 4 − 2k = 2 − 2G and G = k − 1.)
 The counts are integers with a band of 1/2. On the two membrane rungs with −τ ≤ g < 0
 either genus is right: the value 1/2 with a band of 1/2.
 
+## Helical sweeps
+
+A profile A in the half plane through the Z axis (coordinates r > 0, z) is carried by
+the screw motion S_t(r, φ, z) = (r, φ + t, z + p t / 2π), 0 ≤ t ≤ 2π n. In cylindrical
+coordinates the map (r, z, t) ↦ (r, φ = t, z + p t / 2π) has Jacobian matrix with
+determinant 1 in (r, t, z) (a shear of z by t), and the volume element is r dr dφ dz, so
+when the map is one to one the swept volume is
+
+    ∫∫_A ∫_0^{2πn} r dt dr dz = 2π n ∫∫_A r dr dz = 2π n × area(A) × r̄,
+
+Pappus's rule with the centroid's radius r̄, whatever the pitch. The map is one to one
+exactly when no two turns hold the same point: at a fixed r and angle the turns are the
+z sections A_r shifted by multiples of p, so it is one to one when every A_r is shorter
+than p, in particular when the profile's axial height h ≤ p (at h = p neighbouring turns
+share a boundary, a set of no volume). The ends are the profile itself at t = 0 and
+t = 2πn; nothing is added or capped.
+
+- helix.spring: a disc of radius 2 at r̄ = 20: 2π n × 4π × 20 = 160 π² n (n = 3: 480π²,
+  n = 2.5: 400π²). Pitch 10 > 4.
+- helix.thread on a cylinder r 10 h 40 (4000π): a 2 × 2 square from r = 10 to 12
+  (∫ r over it = 2 × (144 − 100) / 2 = 44, times 2π × 4 = 352π) joined; the same from
+  r = 8 to 10 cut (288π); the triangle (10, 5), (12, 6), (10, 7), area 2, r̄ = 32/3:
+  2π × 4 × 2 × 32/3 = 512π/3 joined. Each runs from z = 5 to 27 (5 + 4 × 5 + 2), inside
+  the cylinder's height, and touches the cylinder only along its wall, so the join adds
+  and the cut takes away the whole swept volume.
+- helix.pitch: a 2 × 2 square from r = 20 to 22, three turns at pitch p = 2 + g. For
+  g ≥ 0 the volume is 2π × 3 × (2 × 42) = 504π. For g < 0 the turns overlap: at a fixed
+  (r, φ) the three z intervals [z0 + k p, z0 + k p + 2] (k = 0, 1, 2) chain into one
+  interval 2p + 2 long, so the swept set's volume is π (22² − 20²) (2p + 2) = 84π (6 + 2g)
+  (g = −0.01: 502.32π). The trap "overlap counted twice" is the g ≥ 0 value.
+
+tests/test_helix.py integrates the swept set directly (the union of the shifted
+sections over a grid in r and φ), for every helix item, to 0.2%.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

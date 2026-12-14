@@ -57,6 +57,7 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `vertex_chamfer` | `body`, `vertex`, `d` [x,y,z] | cut the picked corner off by the plane through the points `d` along its three edges (the edge along x, y, z) |
 | `delete_face` | `body`, `faces` | delete the picked faces and close the gap by extending the faces around it |
 | `move_face` | `body`, `faces`, `by` [x,y,z] | move the picked faces by a vector, their neighbours following |
+| `helix_sweep` | `name`, `mode`, `axis` {`point`, `dir`}, `plane`, `profile`, `pitch`, `turns` | carry the profile round the axis `turns` times by the right-hand rule while it rises `pitch` per turn along `dir`; the profile lies in `plane`, which holds the axis (`plane.point` is `axis.point` and the plane's y is `axis.dir`), at u > 0; the solid ends in the profile's first and last places, half planes through the axis. Where turns overlap, the solid is the set swept |
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
 | `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later measure is of what came back |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |

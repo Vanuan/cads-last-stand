@@ -114,6 +114,17 @@ def _revolve(st, k):
         ("solid.revolve", _combine(st, {"sketch": sk, "axis": {"origin": ap, "dir": ad}, "angle": "%r deg" % F(st["angle"])}))]
 
 
+def _helix(st, k):
+    """solid.coil of the sketched profile: the sketch's plane is the section's plane, which
+    sets the radius and the start; counter-clockwise about the axis (clockwise false), which
+    is the recipe's right-hand rule (checked on a quarter turn: the centroid lies at +x, +y)."""
+    sk = "sk%d" % k
+    return _sketched(sk, st["plane"], st["profile"]) + [
+        ("solid.coil", _combine(st, {"sketch": sk, "revolutions": F(st["turns"]), "pitch": F(st["pitch"]),
+                                     "axis": V(st["axis"]["dir"]), "base": V(st["axis"]["point"]),
+                                     "clockwise": False}))]
+
+
 def _extrude(st, k):
     sk = "sk%d" % k
     d1, d2 = F(st["d1"]), F(st["d2"])
@@ -410,6 +421,8 @@ def commands(st, bodies, k, signs=None):
         return _sweep(st, k)
     if op == "loft":
         return _loft(st, k)
+    if op == "helix_sweep":
+        return _helix(st, k)
     return [command(st, bodies)]
 
 
