@@ -1,0 +1,52 @@
+{
+ "commands": [
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": 0.2,
+    "height": 0.3,
+    "base": [
+     100000.0,
+     -200000.0,
+     50000.0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "new",
+    "name": "A",
+    "body_name": "A"
+   }
+  },
+  {
+   "command": "solid.shell",
+   "params": {
+    "faces": [
+     [
+      100000.0,
+      -200000.0,
+      50000.3
+     ]
+    ],
+    "thickness": 0.05,
+    "body": "A"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      100000.12,
+      -199999.84,
+      50000.0
+     ]
+    ],
+    "radius": 0.02,
+    "body": "A"
+   }
+  }
+ ]
+}
