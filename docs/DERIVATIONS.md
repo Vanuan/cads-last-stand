@@ -1131,6 +1131,17 @@ The bodies overlap, so the volume is the two bodies' sum and the band on each di
 is that of a shared volume (τ times both bodies' area, and 1e-9 of the value); the
 feature is checked on its own by cadexact.verify.
 
+## Model checking
+
+check.short_edges: only planar faces and straight edges, so the count does not depend on
+how a program splits a round face.
+- notch: the box from (59.5, 0, 24.5) to (60, 40, 25) taken off the block's top edge at
+  x = 60. The faces y = 0 and y = 40 each gain a notch outline with two edges 0.5 long;
+  every other edge is 0.5 from nothing shorter than 39.5: 4 edges under 1. Volume 60000 −
+  10, area 9800 − 0.5.
+- chamfer: the vertical edge at (60, 40) chamfered 0.5 by 0.5: the chamfer face's top
+  and bottom edges are 0.5 √2 long, its sides 25: 2 edges under 1. Volume 60000 − 25/8.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

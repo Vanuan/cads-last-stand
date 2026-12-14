@@ -170,6 +170,8 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
   first, as `cut_length.0`, `cut_length.1`, ... from the program's own cut list.
 - `compare`, with `bodies` [a, b]: from the program's own comparison of two bodies, the
   volume only a has (`only_a`, a less b) and only b has (`only_b`); 0 where there is none.
+- `short_edges`, with `length`: how many of the body's edges are shorter than `length`,
+  from the program's own model check.
 - `flat_area`: the area of the body's flat pattern (every bend developed at the rule's
   K-factor), from the program's own flat pattern command.
 
