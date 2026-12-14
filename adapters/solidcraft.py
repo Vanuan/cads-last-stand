@@ -1273,9 +1273,9 @@ def _observe(cli, version, item, opts, workdir):
         sheets = any(st["op"] in SHEET_OPS for st in steps)
         signs = {}
         try:
+            head = script(steps[:-1] if moved else steps)
             if asked:
                 _ask_commands(asked, {})            # a question this tool cannot ask: unsupported
-            head = script(steps[:-1] if moved else steps)
             if any(st["op"] == "mate" for st in steps):
                 signs, why = probe_mates(cli, tmp, steps, opts.timeout)
                 if signs is None:
