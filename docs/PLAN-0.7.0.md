@@ -2,6 +2,10 @@
 
 A draft, with the measurements it rests on. Nothing here is decided.
 
+The scores quoted below were measured on the result files as they stood at commit
+de111ca. FreeCAD's and MitCad's files have changed a little since (results/README.md has
+their present figures); the comparisons made here do not depend on the difference.
+
 ## The problem
 
 Corpus 0.6.0 has 10,413 items in 150 families and 35 subsystems, and the items are spread

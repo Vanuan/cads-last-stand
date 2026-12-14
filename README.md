@@ -13,17 +13,16 @@ items all five were asked:
 | | built exactly | valid requests refused | defects |
 |---|---|---|---|
 | SolidCraft 0.64.0 | 92.1% | 7.7% | 0.29% |
-| FreeCAD 26.3 | 75.6% | 9.1% | 15.05% |
+| FreeCAD 26.3 | 75.5% | 9.2% | 15.00% |
 | MitCad 0.85.0 | 93.8% | 4.2% | 2.00% |
 | Fusion 2707.1.23 | 91.8% | 0.5% | 7.36% |
 | SOLIDWORKS 2027 SP0.0 | 94.7% | 1.6% | 4.32% |
 
 The first two columns are over the 7,077 items that must build; defects (a wrong body, an
 invalid one, a wrong number, no answer) are over all 9,696. All of them are items of
-corpus 0.5.0: SolidCraft, MitCad, FreeCAD and Fusion have also been run on the 421 items
-that 0.6.0 added, but SOLIDWORKS has not ([results/README.md](results/README.md)). This is
-not a ranking: each program runs through its own adapter, and all five adapters were
-written by the corpus's author.
+corpus 0.5.0; all five programs have also been run on the 421 items that 0.6.0 added
+([results/README.md](results/README.md)). This is not a ranking: each program runs through
+its own adapter, and all five adapters were written by the corpus's author.
 
 ## Use
 
