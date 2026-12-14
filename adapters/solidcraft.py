@@ -506,6 +506,28 @@ def commands(st, bodies, k, signs=None):
         # a change of format only), read with file.insert_mesh and made a solid with mesh.convert
         return [("file.insert_mesh", {"path": st["_path"], "name": st["name"] + "_mesh"}),
                 ("mesh.convert", {"body": st["name"], "name": st["name"]})]
+    if op == "frame":
+        # the polygon in a sketch, then frame.member on its lines: the section centred on each
+        # line (anchor center), the corners cut as the recipe asks
+        sec = st["section"]
+        if sec["kind"] == "rect":
+            prof = {"kind": "bar", "width": F(sec["w"]), "height": F(sec["h"])}
+        elif sec["kind"] == "ring":
+            prof = {"kind": "round_tube", "diameter": 2 * F(sec["r"]), "wall": F(sec["t"])}
+        else:
+            raise Unsupported("a frame member of a %s section" % sec["kind"])
+        if not st.get("closed", True):
+            raise Unsupported("an open frame")
+        sk = "sk%d" % k
+        params = {"sketch": sk, "profile": prof, "anchor": "center", "corner": st["corner"]}
+        if st["corner"] == "butt":
+            # frame.member runs the members along the first and third lines through by
+            # default (checked on a rectangle); flip runs the others through
+            if sorted(st.get("through") or []) != [0, 2] or len(st["points"]) != 4:
+                raise Unsupported("butted members other than a rectangle's first and third sides running through")
+        return [_sketch(sk, st["plane"]),
+                ("sketch.line", {"points": [[F(u), F(v)] for u, v in st["points"]], "closed": True}),
+                ("sketch.finish", {}), ("frame.member", params)]
     if op == "split_face":
         # the profile sketched in its plane, then solid.split_face with that sketch swept
         # along the recipe's direction onto the picked face
@@ -908,7 +930,8 @@ NO_COMMAND = {"distance": "no command measures from a point in space to a body (
                           "selections of the model only)",
               "section": "no command gives the area of a plane section (inspect.section only shows one)",
               "draft_angle": "no command reads a face's draft angle (inspect.draft only colours the faces)",
-              "undercut": "no command counts undercut faces (inspect.draft only colours the faces)"}
+              "undercut": "no command counts undercut faces (inspect.draft only colours the faces)",
+              "cut_length": "no command gives a frame's cut list (assembly.bom lists components, not members)"}
 
 
 def mesh_measure(cli, tmp, scr, step, timeout):

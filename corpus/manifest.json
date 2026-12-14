@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6829,
+      "regular": 6833,
       "subtol": 2422
     },
     "family": {
@@ -72,6 +72,7 @@
       "edit.vertex_chamfer": 17,
       "feature.hole": 20,
       "feature.hole_limit": 42,
+      "frame.members": 4,
       "helix.pitch": 7,
       "helix.spring": 2,
       "helix.thread": 3,
@@ -154,7 +155,7 @@
       "topo.void": 2
     },
     "label": {
-      "application": 410,
+      "application": 414,
       "kernel": 9542,
       "modeler": 439
     },
@@ -169,6 +170,7 @@
       "edit": 251,
       "exchange": 100,
       "feature": 62,
+      "frame": 4,
       "helix": 12,
       "history": 5,
       "interaction": 1204,
@@ -189,12 +191,12 @@
       "validation": 14
     }
   },
-  "items": 10391,
+  "items": 10395,
   "relative_allowance": "0.000000001",
-  "scored": 10230,
-  "sha256": "4b23f0596d87be06824a55037d81e13bb9f03aa42acc81dbc6a9f77ed49ba558",
+  "scored": 10234,
+  "sha256": "75ba375827f0816c446b31004d1f7f9eb2046cb24a9ef6d8621bc07b2f5d1a76",
   "size_box_mm": "500000",
-  "tier_A": 7801,
+  "tier_A": 7805,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

@@ -1036,6 +1036,27 @@ query.analysis:
   +X faces above and below the groove too: at x = 60 the groove is open). Three faces.
   Area 11100, volume 70000.
 
+## Weldments
+
+frame.members: a prism whose section is symmetric about its axis, cut at each end by a
+plane through the axis point there, holds the section's area times the distance between
+those points: the wedge the plane takes off one side of the axis is the wedge it adds on
+the other. A mitre is such a plane (it bisects the corner and passes through the corner
+of the centre lines), so every mitred member holds A L and a mitred frame A times the
+perimeter.
+- rect_mitre: A = 40 · 30 = 1200, perimeter 1400: 1680000. Its union is the 440 x 340
+  ring of the rectangle less the 360 x 260 one, 30 high (the reference solid).
+- rect_butt: the members along y = 0 and y = 300 run 400 + 40 = 440, the others stop at
+  their inside, 300 − 40 = 260: 1200 (2 · 440 + 2 · 260) = 1680000, the same union. Cut
+  lengths 440, 440, 260, 260.
+- ring_mitre: A = π (20² − 16²) = 144π: 201600π.
+- triangle_mitre: (0, 0), (400, 0), (0, 300), perimeter 1200: 1440000. (The mitred
+  members' outer edges, not asked, are L + 20 (cot(a/2) + cot(b/2)): with half angles of
+  tangent 1, 1/2 and 1/3 at the corners, 480, 360 and 600.)
+The reference solids are the members themselves (each its section swept past both ends,
+turned onto its line and cut by the two mitre half-spaces), so cadexact.verify checks the
+A L argument.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value
