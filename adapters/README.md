@@ -57,6 +57,11 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `vertex_chamfer` | `body`, `vertex`, `d` [x,y,z] | cut the picked corner off by the plane through the points `d` along its three edges (the edge along x, y, z) |
 | `delete_face` | `body`, `faces` | delete the picked faces and close the gap by extending the faces around it |
 | `move_face` | `body`, `faces`, `by` [x,y,z] | move the picked faces by a vector, their neighbours following |
+| `helix_sweep` | `name`, `mode`, `axis` {`point`, `dir`}, `plane`, `profile`, `pitch`, `turns` | carry the profile round the axis `turns` times by the right-hand rule while it rises `pitch` per turn along `dir`; the profile lies in `plane`, which holds the axis (`plane.point` is `axis.point` and the plane's y is `axis.dir`), at u > 0; the solid ends in the profile's first and last places, half planes through the axis. Where turns overlap, the solid is the set swept |
+| `fillet_variable` | `body`, `edge` (one pick), `r0`, `r1`, `start` {`point`} | round one straight edge with a radius running linearly from `r0` at the end at `start` to `r1` at the other (the section's shape is the program's own: these items are `convention`) |
+| `full_round` | `body`, `middle` (a face pick), `sides` (two face picks) | replace the middle face by a round tangent to both side faces: the radius is the program's to find, not given |
+| `chamfer_angle` | `body`, `edges`, `d`, `tan`, `d_face` (a face pick) | bevel the edges by a setback `d` on `d_face` and an angle from `d_face` whose tangent is `tan` (an adapter passes atan(tan) in its program's angle unit) |
+| `edit` | `step` (an earlier step's `name`), `set` {field: value} | change the named step's fields (in the recipe's own terms: a box's `size`, a cylinder's `r` or `h`) with the program's own history edit and rebuild everything after it. Picks are not given again: each later feature keeps what it was given when it was built, as the program carries it through the edit. A rebuild in which a later feature fails is a refusal. A program without a history edit is `unsupported` (never rebuilt from scratch with the new value) |
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
 | `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later measure is of what came back |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |
@@ -104,6 +109,27 @@ are. `measure` asks for:
 - `interference`: the volume the two bodies share (0 when they do not overlap).
 - `clearance`: the shortest distance between the two bodies (0 when they touch or
   overlap).
+- `contains`, with `points`: where each point is, as the program classifies it:
+  `"inside"`, `"on"` (on the boundary, at the program's own tolerance) or `"outside"`,
+  reported as `contains.0`, `contains.1`, ... in the order of the points.
+- `distance`, with `point`: the shortest distance from the point (outside the body) to
+  the body.
+- `section`, with `plane` {`point`, `normal`}: the area of the part of the plane inside
+  the body (every piece together).
+- `edge_length`, with `edge` (a pick): the length of the picked edge.
+
+- `topology` (of every body): `solids`, the number of solid bodies; `voids`, the number of
+  sealed cavities (inner shells); `genus`, the number of handles of the bodies' boundary
+  surfaces taken together (a block with n separate through holes: n). Where a program
+  reports its own topology counts but no genus, the adapter may compute it by
+  Euler-Poincaré from the program's counts, per solid V − E + F − (L − F) = 2 (S − G)
+  (vertices, edges without degenerate ones, faces, the faces' loops, shells), and must say
+  so in its notes; it may not count faces of its own making.
+
+Each is asked of the program's own command for it (a point classifier, a distance
+measure, a section analysis, an edge measure). An adapter whose program has none reports
+the item `unsupported`; it does not cut the body with a plane and measure the cut face,
+or sample points, to make one.
 
 An edge or face is picked by a **point that lies exactly on it**: `{"point": [x,y,z],
 "margin": m}`. `margin` is a lower bound on the distance from that point to every other

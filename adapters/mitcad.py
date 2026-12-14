@@ -81,7 +81,8 @@ import _run  # noqa: E402
 
 AXES = {"+x": [1.0, 0.0, 0.0], "+y": [0.0, 1.0, 0.0], "+z": [0.0, 0.0, 1.0]}
 PROBE = 0.0001          # half the side of the cube a pick is measured against
-NO_COMMAND = {"vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances"}
+NO_COMMAND = {"fillet_variable": "the adapter does not name the start vertex a variable fillet needs",
+              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances"}
 # what a version says about a type, a value, a field, a command or a query it does not know
 UNKNOWN = ("unknown variant `", "unknown field `", "unknown command ", "unknown query ", "unknown argument ")
 
@@ -312,6 +313,8 @@ class Doc:
         res = r.get("result")
         if isinstance(res, list):
             res = res[-1]
+        self.defs = getattr(self, "defs", {})
+        self.defs[res["uid"]] = d
         return res["uid"]
 
     def q(self, query, optional=()):
@@ -552,6 +555,34 @@ def _primitive(doc, st, names):
     else:
         d = {"type": "torus", "plane": _fixed_plane(V(st["center"]), _axis(st["axis"])), "center": [0, 0],
              "diameter": 2 * F(st["R"]), "section_diameter": 2 * F(st["r"]), "position": "on_center"}
+    return doc.add(_operation(st, names, d))
+
+
+def _helix(doc, st, names):
+    """MitCad's Coil: its section is a circle or a square in the plane through the axis
+    (or an equilateral triangle, which no recipe profile is), centred on the coil's
+    diameter; so a disc profile, or a square profile with sides along u and v, can be
+    given, and any other profile is unsupported. The coil's plane is square to the axis
+    at the section's centre, its x axis toward the profile, turning counter-clockwise
+    about the normal (clockwise false), the recipe's right-hand rule."""
+    o, x, y, _ = _frame(st["plane"])
+    prof = st["profile"]
+    if prof["kind"] == "circle":
+        cu, cv = F(prof["center"][0]), F(prof["center"][1])
+        section, size = "circular", 2 * F(prof["r"])
+    elif prof["kind"] == "polygon" and len(prof["points"]) == 4:
+        us = sorted({F(p[0]) for p in prof["points"]})
+        vs = sorted({F(p[1]) for p in prof["points"]})
+        if len(us) != 2 or len(vs) != 2 or us[1] - us[0] != vs[1] - vs[0]:
+            raise Unsupported("a coil's section is a circle, a square or an equilateral triangle")
+        cu, cv = (us[0] + us[1]) / 2, (vs[0] + vs[1]) / 2
+        section, size = "square", us[1] - us[0]
+    else:
+        raise Unsupported("a coil's section is a circle, a square or an equilateral triangle")
+    origin = [o[i] + cv * y[i] for i in range(3)]
+    d = {"type": "coil", "plane": _fixed_plane(origin, y, x), "center": [0, 0], "diameter": 2 * cu,
+         "helix": {"type": "revolutions_and_pitch", "revolutions": F(st["turns"]), "pitch": F(st["pitch"])},
+         "angle": 0, "clockwise": False, "section": section, "section_position": "on_center", "section_size": size}
     return doc.add(_operation(st, names, d))
 
 
@@ -802,6 +833,22 @@ SHEET_STEPS = {"sheet_extrude": _sheet_extrude, "sheet_revolve": _sheet_revolve,
 
 
 def step(doc, st, names, feats):
+    if st["op"] == "edit":
+        # edit_feature replaces the feature's definition by one of the same type and the
+        # model rebuilds; the later features keep the names they were given (picks)
+        uid = feats[st["step"]]
+        d = json.loads(json.dumps(doc.defs[uid]))
+        for k, v in st["set"].items():
+            if k == "size" and d["type"] == "box":
+                d["length"], d["width"], d["height"] = V(v)
+            elif k == "r" and d["type"] == "cylinder":
+                d["diameter"] = 2 * F(v)
+            elif k == "h" and d["type"] in ("cylinder", "cone"):
+                d["height"] = F(v)
+            else:
+                raise Unsupported("an edit of %r of a %s" % (k, d["type"]))
+        doc.cmd({"cmd": "edit_feature", "uid": uid, "def": d})
+        return
     """One recipe step as one MitCad feature (a sketched one also adds its sketch)."""
     op = st["op"]
     if op in NO_COMMAND:
@@ -809,8 +856,9 @@ def step(doc, st, names, feats):
     if op in SHEET_STEPS:
         SHEET_STEPS[op](doc, st, names)
         return
-    if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft"):
-        uid = {"extrude": _extrude, "revolve": _revolve, "sweep": _sweep, "loft": _loft}.get(op, _primitive)(doc, st, names)
+    if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft", "helix_sweep"):
+        uid = {"extrude": _extrude, "revolve": _revolve, "sweep": _sweep, "loft": _loft,
+               "helix_sweep": _helix}.get(op, _primitive)(doc, st, names)
         if st["mode"] == "new":
             names[st["name"]] = doc.new_body(uid)
         feats[st["name"]] = uid
@@ -834,6 +882,29 @@ def step(doc, st, names, feats):
             s["size"] = {"type": "two_distances", "distance1": F(st["d1"]), "distance2": F(st["d2"])}
             s["reference_face"] = doc.picks("face", b, [st["d1_face"]])[0]
         doc.add({"type": "chamfer", "body": b, "sets": [s]})
+        return
+    if op == "chamfer_angle":
+        b = _ref(st, names)
+        edges = doc.picks("edge", b, st["edges"])
+        doc.add({"type": "chamfer", "body": b, "sets": [{
+            "edges": edges, "tangent_chain": False, "reference_face": doc.picks("face", b, [st["d_face"]])[0],
+            "size": {"type": "distance_angle", "distance": F(st["d"]), "angle": math.atan(F(st["tan"]))}}]})
+        return
+    if op == "full_round":
+        # MitCad's full round takes the middle face's two edges: those whose names hold the
+        # middle face and a side face
+        b = _ref(st, names)
+        mid = doc.picks("face", b, [st["middle"]])[0]
+        sides = doc.picks("face", b, st["sides"])
+        found = []
+        for e in doc.q({"query": "edges", "body": b}):
+            n = e["name"]
+            if mid in n and any(sd in n for sd in sides):
+                found.append(n)
+        if len(found) != 2:
+            raise Refused("%d edges between the middle face and the side faces" % len(found))
+        doc.add({"type": "fillet", "body": b, "sets": [{"edges": found, "size": {"type": "full_round"},
+                                                        "tangent_chain": False}]})
         return
     if op == "shell":
         b = _ref(st, names)
@@ -981,6 +1052,46 @@ def two_bodies(doc):
     return got
 
 
+def _point_measure(doc, body, p):
+    """The `measure` query between the body and a construction point fixed at p (made for
+    the purpose and undone at once)."""
+    uid = doc.add({"type": "construction_point", "definition": {"type": "fixed", "point": V(p)}})
+    try:
+        return doc.q({"query": "measure", "a": {"body": body}, "b": {"datum": uid}})["between"]
+    finally:
+        doc.cmd({"cmd": "undo"})
+
+
+def query_body(doc, body, st, what):
+    """A question asked of the finished body: where points are (the `measure` query's
+    `inside`, and a distance under MitCad's touching distance, 1e-6 mm, for a point on the
+    boundary: composed, MitCad has no command that classifies a point), how far one is (its
+    `distance`), a plane section's area (the `section` query) and an edge's length (the
+    `measure` query of the edge picked)."""
+    if what == "contains":
+        got = {}
+        for k, p in enumerate(st["points"]):
+            m = _point_measure(doc, body, p)
+            # "on": closer than MitCad's own touching distance, 1e-6 mm (minimum_distance's `touching`)
+            got["contains.%d" % k] = "inside" if m.get("inside") else "on" if m.get("distance") < 1e-6 else "outside"
+        return got
+    if what == "distance":
+        m = _point_measure(doc, body, st["point"])
+        if m.get("inside"):
+            return {"distance": 0.0}
+        return {"distance": m["distance"]}
+    if what == "section":
+        r = doc.q({"query": "section", "bodies": [body], "plane": {"origin": V(st["plane"]["point"]),
+                                                                   "normal": V(st["plane"]["normal"])}})
+        return {"section": r["area"]}
+    if what == "edge_length":
+        names = doc.picks("edge", body, [st["edge"]])
+        if len(names) != 1:
+            raise Refused("%d edges at the picked point" % len(names))
+        return {"edge_length": doc.q({"query": "measure", "a": {"body": body, "edge": names[0]}})["a"]["length"]}
+    raise Unsupported("MitCad has no query for %r" % what)
+
+
 def read_back(cli, tmp, step_path, deadline):
     """Another process reads the STEP file and saves what came back as a design."""
     out = os.path.join(os.path.dirname(step_path), "back.mitcad")
@@ -1037,6 +1148,10 @@ def _observe(cli, version, item, opts, workdir):
         if st["op"] in NO_COMMAND:
             obs.update(status="unsupported", message=NO_COMMAND[st["op"]])
             return obs
+    if asked and "topology" in asked["what"]:
+        obs.update(status="unsupported", message="MitCad reports no shells, vertices or face loops of a body "
+                                                 "(the bodies query counts faces and edges only)")
+        return obs
     tmp = tempfile.mkdtemp(prefix="item-", dir=workdir)
     ws = os.path.join(tmp, "ws")
     os.makedirs(ws)
@@ -1077,6 +1192,8 @@ def _observe(cli, version, item, opts, workdir):
                     got.update(inertia(doc, names[asked["body"]]))
                 elif w in ("interference", "clearance") and "interference" not in got:
                     got.update(two_bodies(doc))
+                else:
+                    got.update(query_body(doc, names[asked["body"]], asked, w))
             obs["measures"] = got
         obs["status"] = "built"
         obs.setdefault("message", "")

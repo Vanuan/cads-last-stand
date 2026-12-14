@@ -599,9 +599,66 @@ def measure(bodies, st):
                 got[what] = sum(s.Volume for s in sols[0].common(sols[1]).Solids)
             else:
                 got[what] = sols[0].distToShape(sols[1])[0]
+        elif what == "contains":
+            body = bodies[st["body"]]
+            for k, pt in enumerate(st["points"]):
+                got["contains.%d" % k] = place(body, P(pt))
+        elif what == "distance":
+            got[what] = bodies[st["body"]].distToShape(Part.Vertex(P(st["point"])))[0]
+        elif what == "edge_length":
+            found = edges_at(bodies[st["body"]], st["edge"])
+            if len(found) != 1:
+                raise Refused("%d edges at the picked point" % len(found))
+            got[what] = found[0].Length
+        elif what == "section":
+            got[what] = section_area(bodies[st["body"]], st["plane"])
+        elif what == "topology":
+            got.update(topology(sols))
         else:
             raise Unsupported("no measure of %r" % what)
     return got
+
+
+def place(body, pt):
+    """Shape.isInside, FreeCAD's solid classifier, at its default tolerance (1e-7 mm): a
+    point it counts in only when points on a face count is on the boundary."""
+    tol = 1e-7
+    with_faces = body.isInside(pt, tol, True)
+    without = body.isInside(pt, tol, False)
+    if with_faces and not without:
+        return "on"
+    return "inside" if without else "outside"
+
+
+def section_area(body, plane):
+    """Shape.slice (Part's section of a shape by a plane), its wires made one face with the
+    holes inside the outlines (FaceMakerBullseye), and that face's area."""
+    n = P(plane["normal"])
+    n.normalize()
+    wires = body.slice(n, n.dot(P(plane["point"])))
+    if not wires:
+        return 0.0
+    face = Part.makeFace(wires, "Part::FaceMakerBullseye")
+    return face.Area
+
+
+def topology(sols):
+    """solids, voids and genus. Part counts a solid's shells, vertices, edges, faces and
+    each face's wires (loops); Euler-Poincare, V - E + F - (L - F) = 2 (S - G), gives the
+    genus G summed over the solid's shells. Degenerate edges (a sphere's poles) are not
+    edges of the cell complex and are not counted."""
+    voids = genus2 = 0
+    for s in sols:
+        V_ = len(s.Vertexes)
+        E = sum(1 for e in s.Edges if not e.Degenerated)
+        Fc = len(s.Faces)
+        L = sum(len(f.Wires) for f in s.Faces)
+        S = len(s.Shells)
+        voids += S - 1
+        genus2 += 2 * S - (V_ - E + Fc - (L - Fc))
+    if genus2 % 2:
+        raise Refused("the topology counts give an odd Euler characteristic")
+    return {"solids": len(sols), "voids": voids, "genus": genus2 // 2}
 
 
 def run(build):
@@ -690,6 +747,20 @@ def run(build):
         elif op == "scale":
             for k in st["bodies"]:
                 bodies[k] = scale(bodies[k], st)
+        elif op == "fillet_variable":
+            b = bodies[st["body"]]
+            found = edges_at(b, st["edge"])
+            if len(found) != 1:
+                raise Refused("%d edges at the picked point" % len(found))
+            e = found[0]
+            # makeFillet(r1, r2, edges): r1 at the edge's first vertex, the radius linear between
+            first = e.Vertexes[0].Point
+            r0, r1 = F(st["r0"]), F(st["r1"])
+            if (first - P(st["start"]["point"])).Length > (e.Vertexes[-1].Point - P(st["start"]["point"])).Length:
+                r0, r1 = r1, r0
+            bodies[st["body"]] = checked(b.makeFillet(r0, r1, [e]), "the variable fillet")
+        elif op == "edit":
+            raise Unsupported("the worker builds Part shapes, which keep no history to edit")
         elif op == "delete_face":
             bodies[st["body"]] = delete_faces(bodies[st["body"]], st)
         elif op == "measure":

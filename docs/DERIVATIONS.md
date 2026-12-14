@@ -677,6 +677,143 @@ distance is 0 and the shared volume is:
 The shared volume is checked as a solid of its own on the deepest steps; the shortest
 distances are derived here by hand only.
 
+## Questions asked of a finished body
+
+The bodies (query.*) are a 60 × 40 × 25 block with a through hole of radius 8 at
+(30, 20) (volume 60000 − 1600π, area 9800 + 272π), a cylinder r 10 h 60, a tube r 10
+bored to 6, h 30 (1920π, 1088π), a ball r 20 and a torus R 20 r 5 (1000π², 400π²).
+
+- **contains**: each point's place is decided in the generator by the body's own
+  equations, in exact arithmetic (min of the six slab inequalities and
+  (x − 30)² + (y − 20)² − 64 for the block; 400 − |p|² for the ball;
+  25 − ((ρ − 20)² + z²) with ρ² a perfect square for the torus). The ladders put a point
+  at signed distance d from a face, the hole's wall (along x from its axis: 38 + d) and
+  the ball (along the 3-4-5 direction: (12 − 3d/5, 16 − 4d/5, 0), |p| = 20 − d). The
+  corpus's tolerance says points within τ may be treated as one, so for 0 < |d| ≤ τ the
+  answer "on" and the true side are both right: the value ±1/2 with a band of 1/2 holds
+  exactly those two of {−1, 0, 1}.
+- **distance**: to a face, the difference of coordinates (30); to an edge, the point
+  (70, 50, 12.5) projects to (60, 40, 12.5), √(10² + 10²) = √200; from the hole's axis,
+  the radius 8 (the top and bottom faces are farther: √(8² + 12.5²)); a point at radial
+  distance 50 from a cylinder of radius 10, inside its height: 40; (24, 32, 0) from a
+  ball of radius 20: 40 − 20; a torus's centre from the torus: R − r = 15, on the whole
+  inner equator. Band: one surface moved by τ moves the distance by τ, plus 1e-9 of the
+  body's size.
+- **section**: the block at z = 10, 2400 − 64π; the block at x = 30 through the hole's
+  axis, 40 × 25 less the hole's 16 × 25, in two pieces: 600; the cylinder cut by the plane
+  through (0, 0, 30) with unit normal (0, −3/5, 4/5): the section is an ellipse with semi
+  axes r and r / cos θ, cos θ = 4/5, so π r² × 5/4 = 125π (z stays in 22.5 … 37.5, inside
+  the cylinder's height); the tube at z = 15, π (10² − 6²); the ball at z = 12, a disc of
+  radius √(400 − 144) = 16; the torus by y = 0, two discs of radius 5. Band: every face
+  moved by τ moves the outline by at most τ / cos 60° in the plane, so the area by at most
+  2τ × the outline's length (the ellipse's is bounded by 2π × its semi-major axis), plus
+  1e-9 of the size squared. verify.py checks each area by integrating chords across the
+  plane, and each distance by rays from the point, to 1% (the torus distance by hand only).
+- **edge_length**: a block edge, 60; the hole's rim, 2π 8; the cylinder's rim, 2π 10.
+  Band 8τ (a circle's radius moved by τ changes its length by 2πτ) plus 1e-9 of the size.
+  An open arc is not asked: a kernel may split it where its surface's seam crosses it
+  (SolidCraft 0.64.0 puts a cut cylinder's seam at 35°, so the quarter arc of a corner
+  round came back as two edges of 9.58 and 6.13), and one piece's length says nothing
+  about the body.
+
+## Topology counts
+
+Every topo.* body is one solid. Voids: the hollowed block (shell, nothing removed) has
+one closed inner shell; the block with two balls cut wholly inside it has two.
+
+The genus of a compact orientable surface is fixed by its Euler characteristic,
+χ = 2 − 2G, and a solid's boundary surfaces together satisfy Σ χ = 2 (S − G) with S the
+number of shells and G the total genus. A solid that is a ball with tunnels drilled along
+a properly embedded tree T (edges unknotted, every leaf on the outer surface) is a
+handlebody: removing a regular neighbourhood of a tree with k leaves on the boundary
+sphere removes k discs from the sphere and adds a tube for each edge of T. The
+neighbourhood of T is a ball, glued to the outside along k discs, so the complement is a
+ball with k − 1 handles: G = k − 1. (By Euler characteristic: the complement's
+boundary is the sphere less k discs, χ = 2 − k, joined along k circles to the boundary of
+T's neighbourhood less the same k discs, a sphere less k discs, χ = 2 − k; circles add
+nothing, so χ = 4 − 2k = 2 − 2G and G = k − 1.)
+
+- topo.holes: n separate straight holes are n trees with two leaves each; the
+  neighbourhoods are disjoint, so the genera add: G = n.
+- topo.torus: the boundary is a torus, G = 1 (χ = 0).
+- topo.cross_holes, e = 0: the two holes' axes meet at (30, 20, 12.5), so the tunnels
+  form one tree with four leaves (the four mouths on the top, bottom, left and right
+  faces) and one vertex of degree four: G = 4 − 1 = 3. With e = 12 the holes are 2 apart
+  (12 − 5 − 5), two trees of two leaves each: G = 2. A check on an actual cell structure
+  (what FreeCAD and SolidCraft report for e = 0): V − E + F − (L − F) = −4 = 2 (1 − 3).
+- topo.void: a sealed void's shell is a sphere, G = 0 for each shell, χ = 2 each.
+- topo.membrane: two blind holes of depth (25 + g) / 2 from opposite faces leave a disc
+  of thickness −g between them for g < 0 (each hole is a dent: G = 0) and meet for g ≥ 0
+  (one straight tunnel: G = 1; at g = 0 the floors coincide and vanish). Volume:
+  60000 − 64π (25 + g) for g < 0, 60000 − 1600π for g ≥ 0; area
+  9800 + 16π (25 + g) and 9800 + 272π.
+
+The counts are integers with a band of 1/2. On the two membrane rungs with −τ ≤ g < 0
+either genus is right: the value 1/2 with a band of 1/2.
+
+## Helical sweeps
+
+A profile A in the half plane through the Z axis (coordinates r > 0, z) is carried by
+the screw motion S_t(r, φ, z) = (r, φ + t, z + p t / 2π), 0 ≤ t ≤ 2π n. In cylindrical
+coordinates the map (r, z, t) ↦ (r, φ = t, z + p t / 2π) has Jacobian matrix with
+determinant 1 in (r, t, z) (a shear of z by t), and the volume element is r dr dφ dz, so
+when the map is one to one the swept volume is
+
+    ∫∫_A ∫_0^{2πn} r dt dr dz = 2π n ∫∫_A r dr dz = 2π n × area(A) × r̄,
+
+Pappus's rule with the centroid's radius r̄, whatever the pitch. The map is one to one
+exactly when no two turns hold the same point: at a fixed r and angle the turns are the
+z sections A_r shifted by multiples of p, so it is one to one when every A_r is shorter
+than p, in particular when the profile's axial height h ≤ p (at h = p neighbouring turns
+share a boundary, a set of no volume). The ends are the profile itself at t = 0 and
+t = 2πn; nothing is added or capped.
+
+- helix.spring: a disc of radius 2 at r̄ = 20: 2π n × 4π × 20 = 160 π² n (n = 3: 480π²,
+  n = 2.5: 400π²). Pitch 10 > 4.
+- helix.thread on a cylinder r 10 h 40 (4000π): a 2 × 2 square from r = 10 to 12
+  (∫ r over it = 2 × (144 − 100) / 2 = 44, times 2π × 4 = 352π) joined; the same from
+  r = 8 to 10 cut (288π); the triangle (10, 5), (12, 6), (10, 7), area 2, r̄ = 32/3:
+  2π × 4 × 2 × 32/3 = 512π/3 joined. Each runs from z = 5 to 27 (5 + 4 × 5 + 2), inside
+  the cylinder's height, and touches the cylinder only along its wall, so the join adds
+  and the cut takes away the whole swept volume.
+- helix.pitch: a 2 × 2 square from r = 20 to 22, three turns at pitch p = 2 + g. For
+  g ≥ 0 the volume is 2π × 3 × (2 × 42) = 504π. For g < 0 the turns overlap: at a fixed
+  (r, φ) the three z intervals [z0 + k p, z0 + k p + 2] (k = 0, 1, 2) chain into one
+  interval 2p + 2 long, so the swept set's volume is π (22² − 20²) (2p + 2) = 84π (6 + 2g)
+  (g = −0.01: 502.32π). The trap "overlap counted twice" is the g ≥ 0 value.
+
+tests/test_helix.py integrates the swept set directly (the union of the shifted
+sections over a grid in r and φ), for every helix item, to 0.2%.
+
+## Variable rounds, full rounds and angle chamfers
+
+- blend.fillet_variable: if the section square to the edge at s is a quarter circle of
+  radius r(s), the material taken from the edge is (1 − π/4) r(s)² per unit length, and
+  for r linear from r0 to r1 over L = 60 the integral of r² is L (r0² + r0 r1 + r1²)/3
+  (r 2 → 4: 560, so 60000 − 560 + 140π; r 1 → 5: 620, 60000 − 620 + 155π). A rolling
+  ball of changing radius is not that surface: its contact lines move toward the larger
+  end and its section square to the edge is not a circle, so it removes a little less.
+  Neither is forced by "a round from r0 to r1", so the items are `convention`.
+- blend.full_round: a 60 × 40 × t slab, end face x = 60 replaced by the half cylinder of
+  radius t/2 about the line x = 60 − t/2, z = t/2 (the only circle tangent to the top
+  and bottom faces that meets the end's place). Volume 2400t − (t/2 · t · 40 −
+  π (t/2)² · 20): t = 6, 13680 + 180π; t = 2, 4720 + 20π. Checked against the reference
+  solid by `verify`.
+- blend.chamfer_angle: the top front edge of the 60 × 40 × 25 block cut by the plane
+  through (y = d, z = 25) and (y = 0, z = 25 − d tan a): a triangular prism of legs d
+  and d tan a, 60 long, comes off (d = 4: tan 3/4 → 360, tan 12/5 → 1152), and the bevel
+  is √(d² + d² tan² a) wide, rational for these tangents (5 and 52/5). The trap is the
+  angle measured from the front face (setback d / tan a there).
+
+## History edits
+
+history.edit: each part is the one built directly with the new value. A 80 × 40 × 25
+block with one edge rounded 5: 80000 − (1 − π/4) 25 × 80 = 78000 + 500π. A 60 × 40 × 40
+block with a hole of diameter 10 through it: 96000 − 1000π (the trap, the hole kept 25
+deep, 96000 − 625π). A 80 × 40 × 25 block shelled 3 with its top open: 80000 − 74 × 34 ×
+22 = 24648. A 100 × 40 × 25 block with three holes of radius 5 through it: 100000 −
+1875π. A shell 3 thick of a block 5 wide has no inner face (5 < 2 × 3): refused.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

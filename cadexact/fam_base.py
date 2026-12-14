@@ -10,12 +10,32 @@ from .item import P, D, TAU
 FAMILIES = []
 
 
-def family(name, subsystem, lengths, cases, why):
+# What part of a CAD program a family's items load (item metadata, beside `subsystem`):
+#   kernel       geometry and topology the modelling kernel provides: primitives, booleans,
+#                blends, offsets, sweeps, local face edits, questions asked of a finished body
+#   modeler      what a feature history adds on top: features replayed or re-evaluated
+#                (patterns, the hole command, helical features, editing an earlier step)
+#   application  what the application does around the model: assemblies, file exchange,
+#                tables of sizes
+# A family is `kernel` unless it says otherwise; the families written before the labels
+# existed take theirs from LABELS by the start of their name.
+LABELS = {"pattern.": "modeler", "feature.": "modeler", "asm.": "application", "io.": "application"}
+
+
+def label_of(name):
+    for prefix, label in LABELS.items():
+        if name.startswith(prefix):
+            return label
+    return "kernel"
+
+
+def family(name, subsystem, lengths, cases, why, label=None):
     """Register a family. `lengths` are the parameters a scale multiplies; `cases` are the
-    base parameter sets (decimal strings; `_scales` limits the scales of one case)."""
+    base parameter sets (decimal strings; `_scales` limits the scales of one case, `_poses`
+    its placements)."""
     def reg(fn):
         FAMILIES.append({"name": name, "subsystem": subsystem, "lengths": lengths,
-                         "cases": cases, "make": fn, "why": why})
+                         "cases": cases, "make": fn, "why": why, "label": label or label_of(name)})
         return fn
     return reg
 

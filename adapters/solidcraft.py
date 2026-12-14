@@ -114,6 +114,17 @@ def _revolve(st, k):
         ("solid.revolve", _combine(st, {"sketch": sk, "axis": {"origin": ap, "dir": ad}, "angle": "%r deg" % F(st["angle"])}))]
 
 
+def _helix(st, k):
+    """solid.coil of the sketched profile: the sketch's plane is the section's plane, which
+    sets the radius and the start; counter-clockwise about the axis (clockwise false), which
+    is the recipe's right-hand rule (checked on a quarter turn: the centroid lies at +x, +y)."""
+    sk = "sk%d" % k
+    return _sketched(sk, st["plane"], st["profile"]) + [
+        ("solid.coil", _combine(st, {"sketch": sk, "revolutions": F(st["turns"]), "pitch": F(st["pitch"]),
+                                     "axis": V(st["axis"]["dir"]), "base": V(st["axis"]["point"]),
+                                     "clockwise": False}))]
+
+
 def _extrude(st, k):
     sk = "sk%d" % k
     d1, d2 = F(st["d1"]), F(st["d2"])
@@ -410,6 +421,8 @@ def commands(st, bodies, k, signs=None):
         return _sweep(st, k)
     if op == "loft":
         return _loft(st, k)
+    if op == "helix_sweep":
+        return _helix(st, k)
     return [command(st, bodies)]
 
 
@@ -456,6 +469,30 @@ def command(st, bodies):
             # corpus calls the d1 face when flip is false (see adapters/README.md).
             p["flip"] = False
         return "solid.chamfer", p
+    if op == "edit":
+        # timeline.edit merges the fields into the named feature's definition and rebuilds
+        # every feature after it; the later features keep the faces and edges they were given
+        fields = {}
+        for k, v in st["set"].items():
+            if k == "size":
+                fields.update(zip(("length", "width", "height"), [repr(F(x)) for x in v]))
+            elif k in ("r", "h"):
+                fields[{"r": "radius", "h": "height"}[k]] = repr(F(v))
+            else:
+                raise Unsupported("an edit of %r" % k)
+        return "timeline.edit", {"feature": st["step"], "set": fields}
+    if op == "fillet_variable":
+        return "solid.fillet", {"edges": [V(st["edge"]["point"])], "type": "variable", "radius": F(st["r0"]),
+                                "radius2": F(st["r1"]), "start": V(st["start"]["point"]), "tangent_chain": False,
+                                "body": st["body"]}
+    if op == "chamfer_angle":
+        # the angle is measured from the first face, by default the one facing up most: the
+        # recipe's d_face is the top face in every item that asks this
+        return "solid.chamfer", {"edges": [V(e["point"]) for e in st["edges"]], "distance": F(st["d"]),
+                                 "angle": "%r deg" % math.degrees(math.atan(F(st["tan"]))), "tangent_chain": False,
+                                 "body": st["body"]}
+    if op == "full_round":
+        raise Unsupported("solid.fillet has no full round (its radius is always given)")
     if op == "shell":
         return "solid.shell", {"faces": [V(f["point"]) for f in st["open"]], "thickness": F(st["t"]), "body": st["body"]}
     if op == "offset_face":
@@ -589,10 +626,71 @@ ASKS = {"inertia": ("assembly.mass_properties", {}), "interference": ("inspect.i
         "clearance": ("inspect.clearance", {"clearance": 1000000})}
 
 
-def measures(cli, tmp, scr, what, timeout):
+# questions asked of a finished body that this tool has no command for
+NO_COMMAND = {"distance": "no command measures from a point in space to a body (inspect.measure takes "
+                          "selections of the model only)",
+              "section": "no command gives the area of a plane section (inspect.section only shows one)"}
+
+
+def _ask_commands(step, names=None):
+    """The inspection commands for the measures a closing step asks for."""
+    cmds = []
+    for w in step["what"]:
+        if w in NO_COMMAND:
+            raise Unsupported(NO_COMMAND[w])
+        if w in ASKS:
+            cmds.append({"command": ASKS[w][0], "params": ASKS[w][1]})
+        elif w == "contains":
+            cmds.append({"command": "inspect.classify_points", "params": {"body": step["body"],
+                                                                         "points": [V(p) for p in step["points"]]}})
+        elif w == "edge_length":
+            cmds.append({"command": "inspect.measure", "params": {"items": [
+                {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "topology":
+            # the bodies' own topology counts (inspect.measure's kernel block), then each face's
+            # loops (inspect.face_kernel_info): Euler-Poincare gives the genus (adapters/README.md)
+            cmds.append({"command": "inspect.measure", "params": {}})
+            for name, faces in (names or {}).items():
+                for f in range(faces):
+                    cmds.append({"command": "inspect.face_kernel_info", "params": {"body": name, "face": f}})
+        else:
+            raise Unsupported("no command for the measure %r" % w)
+    return cmds
+
+
+def _topology(replies):
+    """solids, voids and genus from the kernel's counts: per body V - E + F - (L - F) = 2 (S - G)."""
+    m = replies[0]
+    loops = [r.get("loops") for r in replies[1:]]
+    if any(not isinstance(l, int) for l in loops):
+        return None
+    bodies = m.get("bodies") or []
+    voids = genus2 = 0
+    k = 0
+    for b in bodies:
+        kn = b["kernel"]
+        L = sum(loops[k:k + kn["faces"]])
+        k += kn["faces"]
+        chi = kn["vertices"] - kn["edges"] + kn["faces"] - (L - kn["faces"])
+        voids += kn["shells"] - 1
+        genus2 += 2 * kn["shells"] - chi
+    if genus2 % 2:
+        return None
+    return {"solids": len(bodies), "voids": voids, "genus": genus2 // 2}
+
+
+def measures(cli, tmp, scr, step, timeout):
     """The measures a closing step asks for: ({name: value}, message, seconds). The script is
     run once more with one inspection command per measure, and their replies are read."""
-    cmds = [{"command": ASKS[w][0], "params": ASKS[w][1]} for w in what]
+    what = step["what"]
+    names = None
+    secs0 = 0.0
+    if "topology" in what:
+        st, msg, data, secs0 = run(cli, tmp, "count", scr, timeout)
+        if st != "built":
+            return {}, msg, secs0
+        names = {b["name"]: b["kernel"]["faces"] for b in data.get("bodies") or []}
+    cmds = _ask_commands(step, names)
     path = os.path.join(tmp, "ask.json")
     out = os.path.join(tmp, "ask.out.json")
     with open(path, "w", encoding="utf-8") as f:
@@ -603,7 +701,7 @@ def measures(cli, tmp, scr, what, timeout):
                            text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return {}, "no measure in %d s" % timeout, time.perf_counter() - t0
-    secs = time.perf_counter() - t0
+    secs = time.perf_counter() - t0 + secs0
     try:
         with open(out, encoding="utf-8") as f:
             data = json.load(f)
@@ -612,6 +710,19 @@ def measures(cli, tmp, scr, what, timeout):
     replies = data.get("results", data) if isinstance(data, dict) else data
     if p.returncode != 0 or not isinstance(replies, list) or len(replies) < len(cmds):
         return {}, first_error(p.stderr + p.stdout) or "the measure was not reported", secs
+    if "topology" in what:
+        t = _topology(replies[-len(cmds):])
+        if t is None:
+            return {}, "the face loops were not reported", secs
+        return t, "", secs
+    if "contains" in what:
+        rows = replies[-1].get("results") or []
+        return {"contains.%d" % k: r.get("class") for k, r in enumerate(rows)}, "", secs
+    if "edge_length" in what:
+        items = replies[-1].get("items") or []
+        if len(items) != 1 or items[0].get("length_mm") is None:
+            return {}, "no length for the picked edge", secs
+        return {"edge_length": items[0]["length_mm"]}, "", secs
     got, note = {}, ""
     for w, r in zip(what, replies[-len(cmds):]):
         if w == "inertia":
@@ -674,12 +785,14 @@ def _observe(cli, version, item, opts, workdir):
     try:
         build = item["build"]
         filed = build and build[-1]["op"] == "roundtrip"
-        asked = build[-1]["what"] if build and build[-1]["op"] == "measure" else None
+        asked = build[-1] if build and build[-1]["op"] == "measure" else None
         steps = build[:-1] if filed or asked else build
         moved = steps and steps[-1]["op"] == "move"
         sheets = any(st["op"] in SHEET_OPS for st in steps)
         signs = {}
         try:
+            if asked:
+                _ask_commands(asked, {})            # a question this tool cannot ask: unsupported
             head = script(steps[:-1] if moved else steps)
             if any(st["op"] in SIDED for st in steps):
                 signs, why = probe_sides(cli, tmp, steps, opts.timeout)

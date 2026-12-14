@@ -66,6 +66,11 @@ AXES = {"+x": ("1", "0", "0"), "+y": ("0", "1", "0"), "+z": ("0", "0", "1")}
 PROBE = 1e-4        # mm: the pieces of an edge split at the picked point are all taken
 NO_COMMAND = {
     "vertex_chamfer": "Fusion has no feature that cuts a corner off by a plane",
+    "helix_sweep": "the adapter does not drive Fusion's Coil from a sketched profile (not written)",
+    "edit": "the adapter builds features but does not edit them after (not written)",
+    "fillet_variable": "the adapter does not write Fusion's variable-radius fillet (not written)",
+    "full_round": "Fusion's API has no full round fillet",
+    "chamfer_angle": "the adapter does not write Fusion's distance-and-angle chamfer (not written)",
     "move_face": "Fusion's API cannot move a face: its Move of faces fails in a parametric design "
                  "and ends the Fusion process in direct modelling",
 }
@@ -964,9 +969,44 @@ class Build:
                 got.update(self.inertia(st.get("body")))
             elif what in ("interference", "clearance"):
                 got.update(self.two_bodies(what))
+            elif what in ("contains", "distance", "topology"):
+                got.update(self.query(what, st))
             else:
                 raise Unsupported("no measure of %r" % what)
         self.measures = dict(getattr(self, "measures", {}), **got)
+
+    def query(self, what, st):
+        """Questions of the finished body from the documented API (implemented, not run):
+        BRepBody.pointContainment for contains, MeasureManager.measureMinimumDistance from
+        a Point3D for distance (cm), and the body's shells, faces' loops, edges and
+        vertices for the Euler-Poincare counts (adapters/README.md)."""
+        bodies = [b for b in self.all_bodies() if b.isSolid]
+        if what == "topology":
+            solids = voids = genus = 0
+            for b in bodies:
+                for lump in b.lumps:
+                    shells = lump.shells.count
+                    v = sum(sh.vertices.count for sh in lump.shells)
+                    e = sum(sh.edges.count for sh in lump.shells)
+                    f = sum(sh.faces.count for sh in lump.shells)
+                    loops = sum(fc.loops.count for sh in lump.shells for fc in sh.faces)
+                    solids += 1
+                    voids += shells - 1
+                    # V - E + F - (L - F) = 2 (S - G)
+                    genus += shells - (v - e + 2 * f - loops) // 2
+            return {"solids": solids, "voids": voids, "genus": genus}
+        if len(bodies) != 1:
+            raise Refused("%d solid bodies" % len(bodies))
+        body = bodies[0]
+        P = lambda p: adsk.core.Point3D.create(*(F(c) / 10 for c in p))
+        if what == "contains":
+            names = {adsk.fusion.PointContainment.PointInsidePointContainment: "inside",
+                     adsk.fusion.PointContainment.PointOnPointContainment: "on",
+                     adsk.fusion.PointContainment.PointOutsidePointContainment: "outside"}
+            return {"contains.%d" % k: names.get(body.pointContainment(P(p)), "outside")
+                    for k, p in enumerate(st["points"])}
+        res = APP.measureManager.measureMinimumDistance(P(st["point"]), body)
+        return {"distance": res.value * 10}
 
     def inertia(self, name):
         bodies = [b for b in self.of(name)] if (name and not self.filed) else []

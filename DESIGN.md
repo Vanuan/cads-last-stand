@@ -179,8 +179,15 @@ kernels break.
   is also spent where a repeat asks something new: a feature applied to faces an earlier
   feature made, rather than one more placement of a boolean between two primitives.
   Three fifths of the corpus is in families at depth 2 or 3. Depth never changes an
-  expected value or a class. Corpus 0.6.0 has 10,250 items: the surface families came on
-  top of the budget, at depth 0.
+  expected value or a class. Corpus 0.6.0 has 10,335 items: the surface families
+  and then the queries, topology counts, helices, round variants and history edits
+  came on top of the budget, at depth 0 and in one pose and scale each (85 items).
+  The budget is now treated as the limit for depth, not for breadth: depth (more poses,
+  scales and ladder steps of a family already in) is spent only within 10,000, and a
+  new kind of question is added at depth 0 with as few items as it needs, even past it.
+  A new area that would need more than about a hundred items to be asked at all, or
+  extra depth in an old family, comes out of the 10,000 by lowering another family's
+  depth.
 
 ## 7. Can the measurement see the fault?
 
@@ -261,7 +268,23 @@ is shown to be wrong, never to match a program.
 | surface | surface.stitch, stitch_gap | sheets sewn into a closed solid (a box, a tube, a frustum, half a ball, a quarter torus); a cap lifted off its wall by a gap that crosses the sewing tolerance |
 | surface | surface.loft, loft_tip, sweep, sweep_bend | lofted and swept sheets thickened; a loft whose top circle shrinks to an apex; a swept tube's wall bent until the thickened bend closes on the bend's centre |
 | surface | surface.trim, trim_reach, extend, offset, offset_axis | sheets cut by other sheets' surfaces and closed; a cylinder cutting a square through its sides, at them and inside them; sheets continued as themselves past an edge; sheets offset and closed with rings, down to an offset that reaches the axis |
+| query | query.contains, distance, section, edge_length | questions asked of a finished body: a point inside, on or outside it (and moved through a face, a hole's wall and a ball within the tolerance), a point's distance from it, a plane section's area, an edge's length |
+| topology | topo.holes, void, torus, cross_holes, membrane | the counts no face split changes: solid bodies, sealed voids, genus; a block with 1 to 3 holes, sealed voids, a torus, two holes that cross (genus 3) or pass (genus 2), a membrane between two blind holes thinned through zero until they open |
+| helix | helix.spring, thread, pitch | a profile in a plane through an axis swept along a helix (`helix_sweep`): a spring, a square and a triangular ridge joined to a cylinder and a square groove cut in it, and the pitch moved through the profile's height until the turns touch and overlap; volume by Pappus, independent of the pitch |
+| blend | blend.fillet_variable, full_round, chamfer_angle | a round whose radius runs linearly along the edge (`convention`: the quarter-circle-section value; a rolling ball gives less), the thin end face of a slab replaced by a full round (the radius found, not given), and a chamfer by a distance and an angle with a rational tangent |
+| history | history.edit | a block's size changed under a round, a through hole, a shell and a pattern, and the history rebuilt (`edit`); the expected part is the one built directly with the new size; an edit that leaves the shell impossible must be refused |
 | validation | refuse.input | input checking: the program must say no |
+
+Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
+and topology a modelling kernel provides: primitives, booleans, blends, offsets, sweeps,
+local face edits, questions asked of a body), `modeler` (what a feature history adds:
+features replayed or re-evaluated, such as patterns, the hole command, helical features
+and editing an earlier step) or `application` (what the application does around the
+model: assemblies, file exchange, tables of sizes). Of the families written before the
+labels, pattern.* and feature.* are `modeler`, asm.* and io.* are `application`, and
+every other one is `kernel`. A program with no command for a whole area shows as items
+it could not attempt, counted by label on the site, so a missing tool is visible and is
+not mistaken for a defect.
 
 The corpus should grow by new axes, not by repeats. Within a family every item differs
 from its neighbour in one thing; a new family for the same surface pair is worth having
@@ -277,10 +300,11 @@ rounds, chamfers, hollowings and drafts: most parts are made by applying those t
 other's faces.
 
 Not yet covered, with the exact answer each would use: profiles with spline edges (areas
-by Green's theorem: rational for Bézier curves); helices and threads; variable-radius
+by Green's theorem: rational for Bézier curves); a helix with a profile out of the
+plane through the axis (a thread cut square to the helix, not Pappus); spline-radius
 blends (no closed form in general: orbit and symmetry relations only); file formats other
-than STEP (the same items, another format); history rebuilds (change a parameter and
-return: an orbit); mates and degrees of freedom in an assembly (integers, by counting).
+than STEP (the same items, another format); a history edit and back again (change a
+value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
 
 Sheets are covered only where they end in a solid: a sheet has no volume, so every
 surface item thickens, stitches or closes what it makes, and the volume of that solid is

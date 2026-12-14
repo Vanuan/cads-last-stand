@@ -149,9 +149,20 @@ def judge(item, obs):
     return out
 
 
+# A point's place, as an adapter reports it, and the number the corpus gives it: a point
+# within the tolerance of the boundary has the expected value +-1/2 with a band of 1/2, so
+# either "on" or the side it is on is right there.
+PLACES = {"inside": 1, "on": 0, "outside": -1}
+
+
+def answer(v):
+    """An observed measure as a number: a point's place is read by its name."""
+    return PLACES.get(v, v) if isinstance(v, str) else v
+
+
 def _measures(item, obs, out):
     """The measures an item asks for beyond the volume: each must be inside its band."""
-    got = obs.get("measures") or {}
+    got = {k: answer(v) for k, v in (obs.get("measures") or {}).items()}
     want = item["expected"]["measures"]
     if not any(k in got for k in want):
         out["verdict"] = "skipped"
@@ -255,7 +266,11 @@ def summary_lines(t):
                          "not an accepted answer %d, defects %d" % (
                              c, x["n"], x["exact"], x["snapped"], x["split"], x["empty"], x["refused"],
                              x["unaccepted"], x["defects"]))
-    lines.append("skipped (the adapter has no command for the item): %d" % t["skipped"])
+    dz = t["designs"]
+    lines.append("designs right in every pose and scale asked: %d of %d (%.1f%%)" % (
+        dz["exact"], dz["n"], pct(dz["exact"], dz["n"])))
+    lines.append("skipped (the adapter has no command for the item): %d (%s)" % (
+        t["skipped"], ", ".join("%s %d" % kv for kv in t["skipped_by_label"].items())))
     return lines
 
 

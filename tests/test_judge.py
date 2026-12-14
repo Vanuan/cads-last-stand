@@ -246,3 +246,45 @@ class Generator(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Queries(unittest.TestCase):
+    """Questions asked of a finished body are scored like the other measures."""
+
+    def _built(self, it, measures):
+        return {"status": "built", "bodies": 1, "volume": mid(it["expected"]["volume"]), "valid": True,
+                "measures": measures}
+
+    def test_a_point_is_judged_by_its_named_place(self):
+        it = first(family="query.contains", params={"body": "block_hole"})
+        want = it["expected"]["measures"]
+        names = {1: "inside", 0: "on", -1: "outside"}
+        right = {k: names[round(mid(v))] for k, v in want.items()}
+        self.assertEqual(judge.judge(it, self._built(it, right))["verdict"], "exact")
+        wrong = dict(right, **{"contains.1": "inside"})          # the point in the hole
+        self.assertEqual(judge.judge(it, self._built(it, wrong))["verdict"], "mismeasured")
+
+    def test_within_the_tolerance_on_or_the_side_is_right(self):
+        it = first(family="query.contains", params={"body": "hole", "d": "0.00001"})
+        self.assertEqual(it["class"], "subtol")
+        for said, verdict in (("on", "exact"), ("inside", "exact"), ("outside", "mismeasured")):
+            self.assertEqual(judge.judge(it, self._built(it, {"contains.0": said}))["verdict"], verdict, said)
+
+    def test_two_tolerances_in_a_point_must_be_placed(self):
+        it = first(family="query.contains", params={"body": "ball", "d": "0.00002"})
+        self.assertEqual(it["class"], "regular")
+        self.assertEqual(judge.judge(it, self._built(it, {"contains.0": "on"}))["verdict"], "mismeasured")
+        self.assertEqual(judge.judge(it, self._built(it, {"contains.0": "inside"}))["verdict"], "exact")
+
+    def test_a_section_area_inside_its_band(self):
+        it = first(family="query.section", params={"case": "ellipse"})
+        area = mid(it["expected"]["measures"]["section"])
+        self.assertAlmostEqual(area, 125 * 3.141592653589793, 9)
+        self.assertEqual(judge.judge(it, self._built(it, {"section": area}))["verdict"], "exact")
+        self.assertEqual(judge.judge(it, self._built(it, {"section": area * 1.0001}))["verdict"], "mismeasured")
+
+    def test_one_placement_and_one_size(self):
+        q = [i for i in ITEMS.values() if i["subsystem"] == "query"]
+        self.assertTrue(q)
+        self.assertEqual({(i["axes"]["pose"], i["axes"]["scale"]) for i in q}, {("origin", "1")})
+        self.assertEqual({i["label"] for i in q}, {"kernel"})
