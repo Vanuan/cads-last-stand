@@ -44,7 +44,7 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `shell` | `body`, `open`, `t` | hollow to wall thickness `t`, inward; `open` lists the faces removed (may be empty: a sealed void) |
 | `offset_face` | `body`, `face`, `d` | move one face along its outward normal by `d` (negative: inward) |
 | `draft` | `body`, `faces`, `slope`, `neutral` {`point`, `normal`} | tilt the faces inward by `slope` (the tangent of the draft angle) per unit of distance along `normal` from the neutral plane, which stays fixed |
-| `pattern_linear` | `feature`, `dir`, `count`, `pitch` | `count` copies in all (the original included) of the named earlier step |
+| `pattern_linear` | `feature`, `dir`, `count`, `pitch`; optional `dir2`, `count2`, `pitch2` | `count` copies in all (the original included) of the named earlier step; with a second direction, `count` x `count2` copies on a grid |
 | `pattern_circular` | `feature`, `axis` {`point`, `dir`}, `count` | `count` copies in all, evenly around the axis |
 | `mirror` | `body`, `plane` {`point`, `normal`}, `join` | mirror the body; `join` says whether to unite the copy with the original |
 | `split` | `body`, `plane` | cut the body in two along the plane, keeping both pieces |
@@ -98,6 +98,9 @@ refusal, never a profile extruded unsolved. A sweep's **path** starts at `start`
 counter-clockwise seen from the normal's side); consecutive pieces meet tangent. Its
 **section** is `{"kind": "disc", "r"}`, `{"kind": "ring", "r", "t"}` (outer radius and
 wall) or `{"kind": "rect", "w", "h"}` (`w` in the path's plane, `h` along its normal).
+`{"kind": "offset", "of", "d"}` is the polygon profile `of` offset by `d` in its plane
+(`d` > 0 outward), every side moved along its normal and neighbours extended or trimmed
+to meet in sharp corners; `of` itself is not part of the profile.
 
 A **sheet** is a surface body with no inside: it has area and no volume. Sheets are not
 counted in `bodies`, which counts solids only, and they add nothing to `volume`, `area`,

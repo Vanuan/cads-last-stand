@@ -713,6 +713,8 @@ def run(build):
         elif op == "draft":
             bodies[st["body"]] = draft(bodies[st["body"]], st)
         elif op in ("pattern_linear", "pattern_circular"):
+            if "dir2" in st:
+                raise Unsupported("a pattern in two directions (the adapter repeats one)")
             mode, target, tool = feats[st["feature"]]
             for k in range(1, int(st["count"])):
                 t = tool.copy()

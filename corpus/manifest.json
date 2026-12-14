@@ -4,9 +4,9 @@
       "convention": 161,
       "degenerate": 667,
       "empty": 71,
-      "invalid": 35,
+      "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6803,
+      "regular": 6810,
       "subtol": 2422
     },
     "family": {
@@ -91,6 +91,7 @@
       "isect.torus_plane": 132,
       "isect.villarceau": 168,
       "isect.viviani": 240,
+      "many.features": 3,
       "mass.inertia": 88,
       "offset.face": 68,
       "offset.shell_box": 113,
@@ -120,6 +121,7 @@
       "sketch.extrude_on": 12,
       "sketch.loft": 21,
       "sketch.loft_top": 12,
+      "sketch.offset": 5,
       "sketch.pocket_floor": 19,
       "sketch.revolve": 41,
       "sketch.revolve_axis": 156,
@@ -149,7 +151,7 @@
     "label": {
       "application": 399,
       "kernel": 9537,
-      "modeler": 428
+      "modeler": 436
     },
     "subsystem": {
       "assembly": 296,
@@ -166,6 +168,7 @@
       "history": 5,
       "interaction": 1204,
       "intersection": 2011,
+      "many": 3,
       "mass": 88,
       "offset": 256,
       "pattern": 340,
@@ -173,19 +176,19 @@
       "query": 45,
       "seam": 428,
       "sheet": 5,
-      "sketch": 536,
+      "sketch": 541,
       "state": 3,
       "surface": 261,
       "topology": 17,
       "validation": 14
     }
   },
-  "items": 10364,
+  "items": 10372,
   "relative_allowance": "0.000000001",
-  "scored": 10203,
-  "sha256": "d93cef7ba383246c1488b349fcc69778fbc4a9341c5a0492c2053ffdf91f2485",
+  "scored": 10211,
+  "sha256": "fe74e66939c44c777a3268ccb0a7a0815c2235ee0ef31b91749902f61b6cb0a3",
   "size_box_mm": "500000",
-  "tier_A": 7775,
+  "tier_A": 7782,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

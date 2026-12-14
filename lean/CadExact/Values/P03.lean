@@ -5,6 +5,14 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `73/1250 - 3/5000*pi`, first used by `combo.fillet_hole.81fdf80b3d`. -/
+theorem v_1ab2dee7e679 : Encloses (14128761101961531 / 250000000000000000) (565150444078461241 / 10000000000000000000) (73 / 1250) (-(3 / 5000)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `1400000000*pi`, first used by `contact.coaxial.e09e7a75fd`. -/
+theorem v_1abbeefb250c : Encloses (439822971502571053 / 100000000) (219911485751285527 / 50000000) (0) (1400000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `147752999/2500000000 - 4002999/10000000000*pi`, first used by `chain.tray.1fc0a9e8e4`. -/
 theorem v_1ac968adef38 : Encloses (578436203749272711 / 10000000000000000000) (72304525468659089 / 1250000000000000000) (147752999 / 2500000000) (-(4002999 / 10000000000)) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -795,14 +803,6 @@ theorem v_24d117225d4a : Encloses (125056749300335973 / 2500000000000) (50022699
 
 /-- `5944/3*pi + 176*pi^2`, first used by `chain.cup.afdc173e57`. -/
 theorem v_24d395817fa3 : Encloses (199039815472607603 / 25000000000000) (796159261890430413 / 100000000000000) (0) (5944 / 3) (176) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `13499999999999999995500000001/1125000000000000*pi`, first used by `isect.cone_cyl.0907d70fde`. -/
-theorem v_250e93f5217c : Encloses (94247779607693797 / 2500) (376991118430775189 / 10000) (0) (13499999999999999995500000001 / 1125000000000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `13499999999550001/1125000000000*pi`, first used by `isect.cone_cyl.7d4f399793`. -/
-theorem v_251044439d76 : Encloses (75398223683641769 / 2000000000000) (188495559209104423 / 5000000000000) (0) (13499999999550001 / 1125000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

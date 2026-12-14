@@ -93,6 +93,22 @@ def _draw(prof, flip=False):
             else:
                 raise Unsupported("a sketch constraint of type %r" % c["type"])
         return cmds + [("sketch.solve", {})]
+    if kind == "offset":
+        # the polygon as construction lines, then sketch.offset of its chain (corners
+        # extended or trimmed to meet), to the side of a point just off the middle of side 0
+        poly = prof["of"]
+        if poly["kind"] != "polygon":
+            raise Unsupported("an offset of a %s profile" % poly["kind"])
+        pts = [[F(u), s * F(v)] for u, v in poly["points"]]
+        ids = ["o%d" % i for i in range(len(pts))]
+        d = F(prof["d"])
+        (ax, ay), (bx, by) = pts[0], pts[1]
+        ln = math.hypot(bx - ax, by - ay)
+        nx, ny = -(by - ay) / ln * s, (bx - ax) / ln * s       # toward the inside
+        k = -1.0 if d > 0 else 1.0
+        side = [(ax + bx) / 2 + k * nx * min(abs(d), 1) / 2, (ay + by) / 2 + k * ny * min(abs(d), 1) / 2]
+        return [("sketch.line", {"points": pts, "closed": True, "ids": ids, "construction": True}),
+                ("sketch.offset", {"curves": [ids[0]], "distance": "%r mm" % abs(d), "side": side})]
     cu, cv, r = F(prof["center"][0]), s * F(prof["center"][1]), F(prof["r"])
     if kind == "circle":
         return [("sketch.circle.center", {"center": [cu, cv], "radius": r})]
@@ -104,6 +120,8 @@ def _draw(prof, flip=False):
 
 def _middle(prof):
     """A point inside the profile, in sketch coordinates."""
+    if prof["kind"] == "offset":
+        return _middle(prof["of"])
     if prof["kind"] in ("polygon", "constrained"):
         n = len(prof["points"])
         return [sum(F(p[i]) for p in prof["points"]) / n for i in (0, 1)]
@@ -536,8 +554,10 @@ def command(st, bodies):
         return "solid.draft", {"faces": [V(f["point"]) for f in st["faces"]], "angle": "%r deg" % deg,
                                "neutral": _plane(st["neutral"]), "pull": V(st["neutral"]["normal"]), "body": st["body"]}
     if op == "pattern_linear":
-        return "solid.pattern.rectangular", {"features": [st["feature"]], "dir1": V(st["dir"]),
-                                             "count1": st["count"], "spacing1": F(st["pitch"])}
+        p = {"features": [st["feature"]], "dir1": V(st["dir"]), "count1": st["count"], "spacing1": F(st["pitch"])}
+        if "dir2" in st:
+            p.update(dir2=V(st["dir2"]), count2=st["count2"], spacing2=F(st["pitch2"]))
+        return "solid.pattern.rectangular", p
     if op == "pattern_circular":
         return "solid.pattern.circular", {"features": [st["feature"]], "count": st["count"],
                                           "axis": {"origin": V(st["axis"]["point"]), "dir": V(st["axis"]["dir"])}}

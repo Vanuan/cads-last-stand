@@ -179,9 +179,12 @@ kernels break.
   is also spent where a repeat asks something new: a feature applied to faces an earlier
   feature made, rather than one more placement of a boolean between two primitives.
   Three fifths of the corpus is in families at depth 2 or 3. Depth never changes an
-  expected value or a class. Corpus 0.6.0 has 10,335 items: the surface families
+  expected value or a class. Corpus 0.6.0 has 10,372 items: the surface families
   and then the queries, topology counts, helices, round variants and history edits
-  came on top of the budget, at depth 0 and in one pose and scale each (85 items).
+  came on top of the budget, at depth 0 and in one pose and scale each (85 items), and
+  the application areas after them (direct edits after import, configurations,
+  constrained and offset sketches, sheet metal, exchange formats, undo and save, many
+  features: 37 items).
   The budget is now treated as the limit for depth, not for breadth: depth (more poses,
   scales and ladder steps of a family already in) is spent only within 10,000, and a
   new kind of question is added at depth 0 with as few items as it needs, even past it.
@@ -279,6 +282,8 @@ is shown to be wrong, never to match a program.
 | sheet | sheet.flange | a sheet with a flange bent from an edge at 90 degrees, at the 3-4-5 angle and at its supplement, and a channel of two flanges: the folded volume (flat parts and ring sectors) and the flat pattern's area (`flat_area`, bend allowance a (R + K t)); a flange shorter than its setback must be refused |
 | exchange | io.iges, step_inch, mesh | a holed block and a torus through IGES and through STEP written in inches; a holed block and a cylinder exported as STL at a chord of 0.01, judged on watertightness and a volume band proven from the chord |
 | state | state.undo | a block, a hole and a round, then one step undone, two undone and one redone, or the model saved in the native format and reopened: exactly the part the steps in force build |
+| many | many.features | 1,000 holes cut one step at a time, a 50 x 50 pattern of holes, 200 edges rounded in one step: elementary answers, the count is the test; a timeout reads as a hang |
+| sketch | sketch.offset | a triangle and an L-shape offset outward and inward with sharp corners and extruded; an inward offset past the inradius (invalid) |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
@@ -311,6 +316,24 @@ plane through the axis (a thread cut square to the helix, not Pappus); spline-ra
 blends (no closed form in general: orbit and symmetry relations only); file formats other
 than STEP (the same items, another format); a history edit and back again (change a
 value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
+
+Application areas not yet asked, with the answer each would use and what keeps it out.
+An assembly by mates (a four-bar linkage at a given crank angle: its coupler's place is a
+closed form in atan and sqrt; then the interference or clearance of two links): needs a
+neutral mate step that names faces on two bodies; not written yet. Mesh to solid: the
+solid of a closed mesh is the mesh's own polyhedron (volume rational in the vertices):
+a recipe step would carry the mesh. Mold tools (a core and cavity split of a box: the box
+less the part; shrink scaling: the part scaled by 1 + s, volume (1 + s)³ V; a draft angle
+read from a face: its atan), analysis readouts (minimum thickness of a slab with a hole:
+the smallest wall; the curvature of a sphere: 1/r; an undercut: a face whose normal
+points against the pull), weldments and pipes (a frame of members cut to length: prisms;
+a pipe along a bent path: Pappus), standard holes and threads (only sizes stated with
+confidence), linked geometry (a body copied from another document and changed there:
+the changed body), lattices of struts (union of prisms, rational), fully creased
+subdivision (the cage itself), deform (definitions differ between programs: a note),
+geometry compare (the symmetric difference of two bodies), tolerance stack-up, model
+checking, drawings and nesting (the measures are readouts the judge cannot score without
+a stated interface). Each waits on a neutral recipe step and a local program to run it.
 
 Sheets are covered only where they end in a solid: a sheet has no volume, so every
 surface item thickens, stitches or closes what it makes, and the volume of that solid is

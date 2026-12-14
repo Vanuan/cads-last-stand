@@ -887,6 +887,8 @@ class Build:
         self.combine(mode, target, copies)
 
     def op_pattern_linear(self, st):
+        if "dir2" in st:
+            raise Unsupported("a pattern in two directions (the adapter drives one)")
         def make(seed):
             rf = self.feats.rectangularPatternFeatures
             ins = rf.createInput(coll([seed]), self.caxis(("0", "0", "0"), st["dir"]), N(st["count"]), L(st["pitch"]),

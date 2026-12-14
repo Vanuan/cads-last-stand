@@ -464,6 +464,9 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
         c, a, b = point(cu, cv), point(cu, cv - r), point(cu, cv + r)
         ents.append({"id": nid("c"), "type": "arc", "center": c, "start": a, "end": b})
         ents.append({"id": nid("c"), "type": "line", "start": b, "end": a})
+    elif kind == "offset":
+        raise Unsupported("an offset profile (the adapter does not drive MitCad's sketch.offset: its corner "
+                          "options are not stated in the part of its reference read)")
     else:
         raise Unsupported("a %s profile" % kind)
     uid = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y},
@@ -1029,9 +1032,13 @@ def step(doc, st, names, feats):
                  "transform": {"type": "translate_xyz", "x": by[0], "y": by[1], "z": by[2]}})
         return
     if op == "pattern_linear":
-        doc.add({"type": "rectangular_pattern", "objects": {"type": "features", "features": [feats[st["feature"]]]},
-                 "direction1": {"axis": {"origin": [0, 0, 0], "direction": V(st["dir"])}, "quantity": int(st["count"]),
-                                "distance": F(st["pitch"])}, "distance_type": "spacing"})
+        f = {"type": "rectangular_pattern", "objects": {"type": "features", "features": [feats[st["feature"]]]},
+             "direction1": {"axis": {"origin": [0, 0, 0], "direction": V(st["dir"])}, "quantity": int(st["count"]),
+                            "distance": F(st["pitch"])}, "distance_type": "spacing"}
+        if "dir2" in st:
+            f["direction2"] = {"axis": {"origin": [0, 0, 0], "direction": V(st["dir2"])},
+                               "quantity": int(st["count2"]), "distance": F(st["pitch2"])}
+        doc.add(f)
         return
     if op == "pattern_circular":
         doc.add({"type": "circular_pattern", "objects": {"type": "features", "features": [feats[st["feature"]]]},

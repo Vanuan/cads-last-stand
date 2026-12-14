@@ -901,6 +901,39 @@ undone and one redone is the same part by another path; the whole part (block, h
 round: 60000 − (1 − π/4) · 25 · 60 − 625π = 58500 − 250π) saved and reopened is itself.
 The traps are nothing undone (58500 − 250π) and everything undone (60000).
 
+## Many features
+
+many.features: the answers are elementary; the count is the test.
+- holes_1000: a 400 x 250 x 5 plate (500000) less 1000 cylinders of radius 2 and height
+  5 (20π each, disjoint, inside the plate): 500000 − 20000π. Area 206500 − 8000π + 20000π.
+- pattern_50x50: a 200 x 200 x 2 plate (80000) less 2500 cylinders of radius 1 and height
+  2: 80000 − 5000π. Traps: one row only (80000 − 100π), not patterned (80000 − 2π).
+- fillets_200: plate 450000 plus 50 blocks of 1000; each of the 200 vertical edges
+  rounded with radius 1 over a height 10 removes (1 − π/4) · 10: 500000 − 2000 + 500π
+  = 498000 + 500π. Area: 186000 + 50 · 400 (each block adds four sides and covers as
+  much of the plate's top as its own top adds), less 200 · 2 · 10 of flat side, plus
+  200 quarter cylinders of 5π: 202000 + 1000π (the corner a block's top loses the
+  plate's top gains).
+A program that has not finished when the adapter's time limit runs out reports a timeout;
+the judge reads it as a hang, not as a wrong answer.
+
+## Sketch offsets
+
+sketch.offset: every side of the polygon moves d along its outward normal and neighbours
+are extended or trimmed to meet. While no side vanishes the offset of a polygon with
+perimeter P and interior angles a_i has area A + P d + d² Σ cot(a_i / 2): each side gives
+a strip of its length times d, and each corner a kite of d² cot(a_i / 2) (negative at a
+reflex corner, where the strips overlap). The 30-40-50 triangle (A = 600, P = 120,
+inradius 10, incentre (10, 10)) is tangential: its offset is the triangle scaled about the
+incentre by (10 + d)/10, area 6 (10 + d)², which the formula gives too
+(Σ cot(a_i/2) = P / (2 · 10) = 6). d = 5: 1350; d = −5: 150. The L-shape (A = 1800,
+P = 220, five corners of 90° and one of 270°: Σ cot = 5 − 1 = 4): d = 2: 2256; d = −2:
+1376, both still two overlapping rectangles. Volumes are 10 times these; the areas are
+2A + 10 P with P the offset's perimeter, 12 (10 + d) for the triangle and 220 + 8 d for
+the L. An inward offset of 12 is past the inradius: every side's offset passes beyond
+the incentre and no point is 12 inside all three sides, so no reading gives a profile:
+invalid.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

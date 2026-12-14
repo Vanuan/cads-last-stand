@@ -263,6 +263,17 @@ def profile(pl, prof):
         return Part.makePolygon(pts + [pts[0]])
     if kind == "constrained":
         return constrained(fr, prof)
+    if kind == "offset":
+        # Part's makeOffset2D of the polygon's face, join 2 (sides extended to meet: sharp corners)
+        face = Part.Face(profile(pl, prof["of"]))
+        try:
+            off = face.makeOffset2D(F(prof["d"]), 2)
+        except Part.OCCError as e:
+            raise Refused("makeOffset2D failed: %s" % e)
+        faces = off.Faces
+        if len(faces) != 1 or faces[0].Area < 1e-9:
+            raise Refused("makeOffset2D gave %d faces" % len(faces))
+        return faces[0].OuterWire
     c, r = on(fr, prof["center"]), F(prof["r"])
     if kind == "circle":
         return Part.Wire([Part.Circle(c, fr[3], r).toShape()])
@@ -797,15 +808,22 @@ def run(build):
             bodies[st["body"]] = draft(bodies[st["body"]], st)
         elif op in ("pattern_linear", "pattern_circular"):
             mode, target, tool = feats[st["feature"]]
-            for k in range(1, int(st["count"])):
-                t = tool.copy()
-                if op == "pattern_linear":
-                    d = P(st["dir"])
-                    d.normalize()
-                    t.translate(d * (F(st["pitch"]) * k))
-                else:
-                    t.rotate(P(st["axis"]["point"]), P(st["axis"]["dir"]), 360.0 * k / int(st["count"]))
-                combine(bodies, mode, target, t)
+            # a second direction (dir2, count2, pitch2) repeats every copy of the first
+            second = range(int(st.get("count2", 1))) if op == "pattern_linear" else [0]
+            for k2 in second:
+                for k in range(1 if k2 == 0 else 0, int(st["count"])):
+                    t = tool.copy()
+                    if op == "pattern_linear":
+                        d = P(st["dir"])
+                        d.normalize()
+                        t.translate(d * (F(st["pitch"]) * k))
+                        if k2:
+                            e = P(st["dir2"])
+                            e.normalize()
+                            t.translate(e * (F(st["pitch2"]) * k2))
+                    else:
+                        t.rotate(P(st["axis"]["point"]), P(st["axis"]["dir"]), 360.0 * k / int(st["count"]))
+                    combine(bodies, mode, target, t)
         elif op == "mirror":
             b = bodies[st["body"]]
             m = b.mirror(P(st["plane"]["point"]), P(st["plane"]["normal"]))
