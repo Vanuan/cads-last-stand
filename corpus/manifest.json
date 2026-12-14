@@ -1,10 +1,10 @@
 {
   "counts": {
     "class": {
-      "convention": 157,
+      "convention": 161,
       "degenerate": 667,
       "empty": 71,
-      "invalid": 36,
+      "invalid": 35,
       "nonmanifold": 205,
       "regular": 6794,
       "subtol": 2422
@@ -133,7 +133,7 @@
       "surface.sweep": 18,
       "surface.sweep_bend": 15,
       "surface.thicken": 52,
-      "surface.thicken_axis": 16,
+      "surface.thicken_axis": 19,
       "surface.trim": 15,
       "surface.trim_reach": 24,
       "topo.cross_holes": 2,
@@ -144,7 +144,7 @@
     },
     "label": {
       "application": 390,
-      "kernel": 9534,
+      "kernel": 9537,
       "modeler": 428
     },
     "subsystem": {
@@ -170,17 +170,17 @@
       "seam": 428,
       "sheet": 5,
       "sketch": 536,
-      "surface": 258,
+      "surface": 261,
       "topology": 17,
       "validation": 14
     }
   },
-  "items": 10352,
+  "items": 10355,
   "relative_allowance": "0.000000001",
-  "scored": 10195,
-  "sha256": "ebbff42d19a449a08516739de7cb667e8ccd5b588a05ab0455ed5ef602673497",
+  "scored": 10194,
+  "sha256": "5ff4691b7777556eba98842571efab15241b53b30e031ba1ad64c8fb6b21f15b",
   "size_box_mm": "500000",
-  "tier_A": 7759,
+  "tier_A": 7766,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

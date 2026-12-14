@@ -542,10 +542,14 @@ exact for the surfaces used here:
   ring, so V = l t h + π((ro)² − (ri)²) h / 4 with ri, ro = r − t, r toward the turn's
   centre or r, r + t away from it. The two are tangent where they meet.
 
-**thicken_axis.** Inward by t = r − g: V = π(r² − g²) h. At g = 0 the inner offset is the
-axis (degenerate, the whole cylinder); for g < 0 the offset of the wall crosses the axis
-and the region "between a sheet and its offset" is not defined: invalid below −τ,
-convention within it.
+**thicken_axis.** The corpus's thickening is the union of the sheet's normal segments of
+length t on the side asked (adapters/README.md, `thicken`); the three cases below are that
+one rule. Inward by t = r − g: V = π(r² − g²) h. At g = 0 the segments end on the axis and
+their union is the whole cylinder, π r² h (degenerate: must build). For g < 0 each segment,
+r + |g| long, runs from the wall through the axis and ends inside the cylinder, so the
+union is still the whole cylinder; but the offset surface passes through itself, and a
+program that refuses has a defensible reading too. No item there is `invalid` (a solid
+answer exists): every g < 0 is a `convention`, the full cylinder recorded and not scored.
 
 **loft_tip.** Circles r0 = g + 3k at z = 0 and g at z = 4k: the cone wall above with
 r1 = g, thickened outward. At g = 0 the top circle is a point (an apex), the section

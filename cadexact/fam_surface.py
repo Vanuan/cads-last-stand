@@ -396,8 +396,9 @@ AXIS = ["-0.01", "-0.00001", "0", "0.000001", "0.00001", "0.00002", "0.0001", "0
 @family("surface.thicken_axis", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", AXIS),
         "A cylinder's wall thickened inward by its radius less g. At g = 0 the inner offset "
         "collapses onto the axis and the solid is the whole cylinder; just above it is a bore "
-        "thinner than the tolerance; below it the offset surface would cross the axis, and no "
-        "solid lies between a sheet and an offset that crosses itself.")
+        "thinner than the tolerance. Below it the offset surface passes through itself: the "
+        "union of the normal segments is still the whole cylinder, and refusing is defensible "
+        "too, so those items are a convention.")
 def surface_thicken_axis(r, h, g):
     t = r - g
     params = dict(r=r, h=h, g=g)
@@ -405,12 +406,17 @@ def surface_thicken_axis(r, h, g):
              thicken("A", t, toward((r * Q(3, 5), r * Q(4, 5), h / 2), (Q(-3, 5), Q(-4, 5), 0)))]
     text = ("The wall of a cylinder of radius %s from z = 0 to %s, swept from a circle, thickened by %s toward "
             "the axis" % (fmt(r), fmt(h), fmt(t)))
+    full = PI * r * r * h
     if g < 0:
+        # the normal segments, r + |g| long, run from the wall through the axis and end inside
+        # the cylinder: their union is the whole cylinder (recorded), and a refusal (the offset
+        # surface passes through itself) is as defensible: a convention, not scored
         text += ": %s more than its radius." % fmt(-g)
-        return Core("surface.thicken_axis", SUB, params, text, build, "invalid" if g < -TAU else "convention")
+        return Core("surface.thicken_axis", SUB, params, text, build, "convention", ref=tube(0, r, h),
+                    volume=full, area=2 * PI * r * h + 2 * PI * r * r, centroid=(0, 0, h / 2),
+                    bbox=((-r, -r, 0), (r, r, h)))
     text += "." if g else ", which is its radius."
     klass = "degenerate" if g == 0 else "subtol" if g <= TAU else "regular"
-    full = PI * r * r * h
     alts = {"snapped": {"bodies": 1, "volume": full}} if klass == "subtol" else {}
     return Core("surface.thicken_axis", SUB, params, text, build, klass, ref=tube(g, r, h),
                 volume=PI * (r * r - g * g) * h, area=2 * PI * (r + g) * h + 2 * PI * (r * r - g * g),
