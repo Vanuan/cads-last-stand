@@ -53,6 +53,15 @@ def observe(cmd, version, item, timeout, workdir, want_mesh=False):
         except (OSError, ValueError):
             obs.update(status="timeout", message="no result in %d s" % timeout)
     obs.setdefault("seconds", round(time.perf_counter() - t0, 3))
+    stl = (obs.get("measures") or {}).pop("_stl", None)
+    if stl:
+        # the mesh a measure step asked for, measured here (cadexact.mesh) before the folder goes
+        m = _run.measure_mesh(stl)
+        if m.get("volume") is None:
+            obs.update(status="refused", message="the measure failed: " + str(m.get("error")))
+            obs.pop("measures", None)
+        else:
+            obs["measures"].update(mesh_volume=m["volume"], watertight=1 if m.get("watertight") else 0)
     chord = obs.pop("mesh_chord", None)
     if obs.get("mesh_error"):
         obs["mesh"] = {"error": obs.pop("mesh_error")}

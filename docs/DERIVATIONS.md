@@ -542,10 +542,14 @@ exact for the surfaces used here:
   ring, so V = l t h + π((ro)² − (ri)²) h / 4 with ri, ro = r − t, r toward the turn's
   centre or r, r + t away from it. The two are tangent where they meet.
 
-**thicken_axis.** Inward by t = r − g: V = π(r² − g²) h. At g = 0 the inner offset is the
-axis (degenerate, the whole cylinder); for g < 0 the offset of the wall crosses the axis
-and the region "between a sheet and its offset" is not defined: invalid below −τ,
-convention within it.
+**thicken_axis.** The corpus's thickening is the union of the sheet's normal segments of
+length t on the side asked (adapters/README.md, `thicken`); the three cases below are that
+one rule. Inward by t = r − g: V = π(r² − g²) h. At g = 0 the segments end on the axis and
+their union is the whole cylinder, π r² h (degenerate: must build). For g < 0 each segment,
+r + |g| long, runs from the wall through the axis and ends inside the cylinder, so the
+union is still the whole cylinder; but the offset surface passes through itself, and a
+program that refuses has a defensible reading too. No item there is `invalid` (a solid
+answer exists): every g < 0 is a `convention`, the full cylinder recorded and not scored.
 
 **loft_tip.** Circles r0 = g + 3k at z = 0 and g at z = 4k: the cone wall above with
 r1 = g, thickened outward. At g = 0 the top circle is a point (an apex), the section
@@ -813,6 +817,122 @@ block with a hole of diameter 10 through it: 96000 − 1000π (the trap, the hol
 deep, 96000 − 625π). A 80 × 40 × 25 block shelled 3 with its top open: 80000 − 74 × 34 ×
 22 = 24648. A 100 × 40 × 25 block with three holes of radius 5 through it: 100000 −
 1875π. A shell 3 thick of a block 5 wide has no inner face (5 < 2 × 3): refused.
+
+## Direct edits after a round trip
+
+direct.after_import: the body read back from the STEP file is edited by its faces, and
+the expected part is the one built directly in its edited form. A 60 × 40 × 25 block with
+a hole of radius 5 through it: its end face moved 15 out gives a 75 × 40 × 25 block with
+the same hole, 75000 − 625π; its top face offset 5 out gives a 60 × 40 × 30 block, the
+hole's wall running on to the new top, 72000 − 750π (the trap: the hole left 25 deep,
+72000 − 625π); its wall deleted and healed, the whole block, 60000; its wall given radius
+8, 60000 − 1600π. A block with one edge rounded 5 (58500 + 375π) whose round face is
+deleted and healed is the sharp block again, 60000: the two faces beside the round are
+planes, extended until they meet in the old edge. Every trap is the body unedited.
+
+## Configurations
+
+config.table: an a × b × c block with its edge along x at y = 0, z = c rounded with radius
+5 and a hole of radius r through it along z at (30, 20), the two apart (the round is
+within 5 of y = 0, the hole at least 12 from it):
+V = abc − (1 − π/4) · 25 a − π r² c, and the area is 2(ab + bc + ca) − 10a − 50 +
+π (5a + 25)/2 − 2π r² + 2π r c (as for history.edit, plus the hole). Row S (40, 30, 20,
+r = 5): 23000 − 250π. Row L (100, 40, 25, r = 8): 97500 − 975π. Row L made active and then
+row S: S's part again; the traps are the table ignored (58500 − 250π) and the first row
+kept.
+
+## Sketches given by constraints
+
+sketch.constrained: each set of constraints fixes the polygon up to a rigid motion or a
+mirror image among simple polygons, so its area, and the volume of a prism 10 high on it,
+is the same wherever the solver leaves it. Sides 40, 50, 30: 30² + 40² = 50², a right
+triangle of area 600 (SSS fixes a triangle up to congruence): 6000. Four equal sides make
+a rhombus, and a rhombus with one right angle is a square; side 40: 16000. Sides 0 and 2
+parallel, side 3 square to side 0, sides 0, 2, 3 of 60, 30, 40: with side 0 from (0, 0)
+to (60, 0) and side 3 from (0, 40) (or its mirror image), side 2 ends at (30, 40) or at
+(−30, 40); the second makes side 1 cross side 3 (at (0, 80/3)), so the only simple polygon
+is the right trapezoid of area (60 + 30) · 40 / 2 = 1800: 18000. Sides 40, 80, 30 break
+the triangle inequality (40 + 30 < 80): no triangle exists, and the item must be refused.
+The trap is the rough start extruded unsolved (its area by the shoelace formula).
+
+## Sheet metal
+
+sheet.flange: a sheet t = 2 thick on a 100 × 60 rectangle, inner bend radius R = 3, K = 1/2,
+a flange bent up through a from the edge y = 60, H = 20 from the outer virtual sharp. The
+outer faces of the sheet and the flange, continued, meet in the edge; the bend's outer
+arc (radius R + t) is tangent to both, so it starts and ends (R + t) tan(a/2) from the
+sharp. The flat lengths are 60 − 5 tan(a/2) and 20 − 5 tan(a/2); the bend is a sector of
+the ring between radii 3 and 5 through a, of area (a/2)(5² − 3²) = 8a. So
+V = 2 · 100 · (80 − 10 tan(a/2)) + 800 a, and the flat pattern, whose bend is developed
+along the neutral arc of radius R + K t = 4, is 100 × (80 − 10 tan(a/2) + 4a) in area.
+a = 90° (tan(a/2) = 1): 14000 + 400π, flat 7000 + 200π. a = atan(4/3) (tan(a/2) =
+sin a / (1 + cos a) = (4/5)/(8/5) = 1/2): 15000 + 800 atan(4/3), flat 7500 + 400 atan(4/3).
+a = π − atan(4/3) (tan(a/2) = (4/5)/(2/5) = 2): 12000 + 800 a, flat 6000 + 400 a. A channel
+with two square flanges on the edges y = 0 and y = 60: 2 · 100 · (50 + 15 + 15) + 800π =
+16000 + 800π, flat 8000 + 400π. A square flange with H = 4 < 5 has no flat part at all:
+no solid has those faces, and it must be refused. The flat area's band is τ times the
+blank's perimeter (each edge moved by τ).
+
+## File exchange
+
+io.iges and io.step_inch: the body that comes back is the body that went in: a holed
+block 60000 − 625π, a torus 2π² · 20 · 25 = 1000π². The inch file's trap is the file read
+as millimetres, the volume divided by 25.4³.
+
+io.mesh: the mesh is judged by its own volume, measured exactly from the file, against a
+band proven from the chord c asked. Premise: no point of a facet is farther than c from
+the body's boundary ∂B, every point of ∂B is within c of a facet (the tessellation covers
+every face), and each facet approximates the patch of the face it was made from, so the
+closed mesh winds once around every point farther than c from ∂B inside B and zero times
+around every such point outside. Then the solid M the mesh bounds differs from B only
+within c of ∂B: B Δ M lies in the shell N_c(∂B). Its volume is at most 2c · A for the
+faces, plus π c² per unit length of edge and (4/3) π c³ per vertex; for these two bodies
+(A ≥ 2500, edges under 600 long, c = 0.01) the extra terms are under c · A / 100, so
+|V(M) − V(B)| ≤ 3c · A. STL holds 32-bit numbers: each coordinate is rounded by at most
+2⁻²⁴ of 64, under 4 · 10⁻⁶, which is absorbed by using c + τ for c. The band is therefore
+3 (c + τ) A: 313.2 for the holed block (A = 9500 + 200π) and 75.5 for the cylinder
+(A = 800π). A missing hole (1963) or a mesh that is not closed is far outside it.
+`watertight` is 1 with a band of 1/2.
+
+## Undo, redo, save and reopen
+
+state.undo: the round undone leaves the block with its hole, 60000 − 625π; two steps
+undone and one redone is the same part by another path; the whole part (block, hole,
+round: 60000 − (1 − π/4) · 25 · 60 − 625π = 58500 − 250π) saved and reopened is itself.
+The traps are nothing undone (58500 − 250π) and everything undone (60000).
+
+## Many features
+
+many.features: the answers are elementary; the count is the test.
+- holes_1000: a 400 x 250 x 5 plate (500000) less 1000 cylinders of radius 2 and height
+  5 (20π each, disjoint, inside the plate): 500000 − 20000π. Area 206500 − 8000π + 20000π.
+- pattern_50x50: a 200 x 200 x 2 plate (80000) less 2500 cylinders of radius 1 and height
+  2: 80000 − 5000π. Traps: one row only (80000 − 100π), not patterned (80000 − 2π).
+- fillets_200: plate 450000 plus 50 blocks of 1000; each of the 200 vertical edges
+  rounded with radius 1 over a height 10 removes (1 − π/4) · 10: 500000 − 2000 + 500π
+  = 498000 + 500π. Area: 186000 + 50 · 400 (each block adds four sides and covers as
+  much of the plate's top as its own top adds), less 200 · 2 · 10 of flat side, plus
+  200 quarter cylinders of 5π: 202000 + 1000π (the corner a block's top loses the
+  plate's top gains).
+A program that has not finished when the adapter's time limit runs out reports a timeout;
+the judge reads it as a hang, not as a wrong answer.
+
+## Sketch offsets
+
+sketch.offset: every side of the polygon moves d along its outward normal and neighbours
+are extended or trimmed to meet. While no side vanishes the offset of a polygon with
+perimeter P and interior angles a_i has area A + P d + d² Σ cot(a_i / 2): each side gives
+a strip of its length times d, and each corner a kite of d² cot(a_i / 2) (negative at a
+reflex corner, where the strips overlap). The 30-40-50 triangle (A = 600, P = 120,
+inradius 10, incentre (10, 10)) is tangential: its offset is the triangle scaled about the
+incentre by (10 + d)/10, area 6 (10 + d)², which the formula gives too
+(Σ cot(a_i/2) = P / (2 · 10) = 6). d = 5: 1350; d = −5: 150. The L-shape (A = 1800,
+P = 220, five corners of 90° and one of 270°: Σ cot = 5 − 1 = 4): d = 2: 2256; d = −2:
+1376, both still two overlapping rectangles. Volumes are 10 times these; the areas are
+2A + 10 P with P the offset's perimeter, 12 (10 + d) for the triangle and 220 + 8 d for
+the L. An inward offset of 12 is past the inradius: every side's offset passes beyond
+the incentre and no point is 12 inside all three sides, so no reading gives a profile:
+invalid.
 
 ## Proven bounds
 

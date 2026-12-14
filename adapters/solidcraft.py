@@ -78,6 +78,37 @@ def _draw(prof, flip=False):
     kind = prof["kind"]
     if kind == "polygon":
         return [("sketch.line", {"points": [[F(u), s * F(v)] for u, v in prof["points"]], "closed": True})]
+    if kind == "constrained":
+        # the rough polygon, its sides named c0, c1, ... (side i from point i to i + 1), then
+        # each constraint with the sketch's own dimension and constraint commands, and a solve
+        ids = ["c%d" % i for i in range(len(prof["points"]))]
+        cmds = [("sketch.line", {"points": [[F(u), s * F(v)] for u, v in prof["points"]], "closed": True, "ids": ids})]
+        for c in prof["constraints"]:
+            if c["type"] == "length":
+                cmds.append(("sketch.dimension", {"entities": [ids[c["line"]]], "type": "length",
+                                                  "value": "%r mm" % F(c["value"])}))
+            elif c["type"] in ("equal", "perpendicular", "parallel"):
+                a, b = c["lines"]
+                cmds.append(("sketch.constraint." + c["type"], {"a": ids[a], "b": ids[b]}))
+            else:
+                raise Unsupported("a sketch constraint of type %r" % c["type"])
+        return cmds + [("sketch.solve", {})]
+    if kind == "offset":
+        # the polygon as construction lines, then sketch.offset of its chain (corners
+        # extended or trimmed to meet), to the side of a point just off the middle of side 0
+        poly = prof["of"]
+        if poly["kind"] != "polygon":
+            raise Unsupported("an offset of a %s profile" % poly["kind"])
+        pts = [[F(u), s * F(v)] for u, v in poly["points"]]
+        ids = ["o%d" % i for i in range(len(pts))]
+        d = F(prof["d"])
+        (ax, ay), (bx, by) = pts[0], pts[1]
+        ln = math.hypot(bx - ax, by - ay)
+        nx, ny = -(by - ay) / ln * s, (bx - ax) / ln * s       # toward the inside
+        k = -1.0 if d > 0 else 1.0
+        side = [(ax + bx) / 2 + k * nx * min(abs(d), 1) / 2, (ay + by) / 2 + k * ny * min(abs(d), 1) / 2]
+        return [("sketch.line", {"points": pts, "closed": True, "ids": ids, "construction": True}),
+                ("sketch.offset", {"curves": [ids[0]], "distance": "%r mm" % abs(d), "side": side})]
     cu, cv, r = F(prof["center"][0]), s * F(prof["center"][1]), F(prof["r"])
     if kind == "circle":
         return [("sketch.circle.center", {"center": [cu, cv], "radius": r})]
@@ -89,7 +120,9 @@ def _draw(prof, flip=False):
 
 def _middle(prof):
     """A point inside the profile, in sketch coordinates."""
-    if prof["kind"] == "polygon":
+    if prof["kind"] == "offset":
+        return _middle(prof["of"])
+    if prof["kind"] in ("polygon", "constrained"):
         n = len(prof["points"])
         return [sum(F(p[i]) for p in prof["points"]) / n for i in (0, 1)]
     c = [F(prof["center"][0]), F(prof["center"][1])]
@@ -423,6 +456,19 @@ def commands(st, bodies, k, signs=None):
         return _loft(st, k)
     if op == "helix_sweep":
         return _helix(st, k)
+    if op in ("undo", "redo"):
+        # edit.undo / edit.redo, once per recipe step (each step here is one command)
+        return [("edit." + op, {})] * int(st["count"])
+    if op == "save_reopen":
+        raise Unsupported("a save and reopen before the last step")
+    if op == "sheet_base":
+        # the sheet's rule (thickness, K-factor, inner bend radius), then a base flange of the profile
+        rule = "corpus_%s" % st["name"]
+        sk = "sk%d" % k
+        return [("sheet.manage_rules", {"name": rule, "thickness": "%r mm" % F(st["t"]), "k_factor": repr(F(st["k"])),
+                                        "bend_radius": "%r mm" % F(st["R"]), "active": True})] + \
+            _sketched(sk, st["plane"], st["profile"]) + \
+            [("sheet.flange", {"sketch": sk, "rule": rule, "name": st["name"], "body_name": st["name"]})]
     return [command(st, bodies)]
 
 
@@ -491,6 +537,12 @@ def command(st, bodies):
         return "solid.chamfer", {"edges": [V(e["point"]) for e in st["edges"]], "distance": F(st["d"]),
                                  "angle": "%r deg" % math.degrees(math.atan(F(st["tan"]))), "tangent_chain": False,
                                  "body": st["body"]}
+    if op == "sheet_flange":
+        # an edge flange whose outer virtual sharp is on the edge (position inside), its height
+        # from that sharp (height_from outer), bent through twice the angle whose tangent is tan_half
+        deg = math.degrees(2 * math.atan(F(st["tan_half"])))
+        return "sheet.flange", {"edges": [V(st["edge"]["point"])], "height": F(st["H"]), "angle": "%r deg" % deg,
+                                "position": "inside", "height_from": "outer", "body": st["body"]}
     if op == "full_round":
         raise Unsupported("solid.fillet has no full round (its radius is always given)")
     if op == "shell":
@@ -502,8 +554,10 @@ def command(st, bodies):
         return "solid.draft", {"faces": [V(f["point"]) for f in st["faces"]], "angle": "%r deg" % deg,
                                "neutral": _plane(st["neutral"]), "pull": V(st["neutral"]["normal"]), "body": st["body"]}
     if op == "pattern_linear":
-        return "solid.pattern.rectangular", {"features": [st["feature"]], "dir1": V(st["dir"]),
-                                             "count1": st["count"], "spacing1": F(st["pitch"])}
+        p = {"features": [st["feature"]], "dir1": V(st["dir"]), "count1": st["count"], "spacing1": F(st["pitch"])}
+        if "dir2" in st:
+            p.update(dir2=V(st["dir2"]), count2=st["count2"], spacing2=F(st["pitch2"]))
+        return "solid.pattern.rectangular", p
     if op == "pattern_circular":
         return "solid.pattern.circular", {"features": [st["feature"]], "count": st["count"],
                                           "axis": {"origin": V(st["axis"]["point"]), "dir": V(st["axis"]["dir"])}}
@@ -517,10 +571,63 @@ def command(st, bodies):
     raise Unsupported("no command for %r" % op)
 
 
+# A configuration table drives sizes through user parameters: each (step, field) a row sets
+# becomes a parameter named after the step and SolidCraft's own field, and the step is
+# built with the parameter's name in place of its number.
+CONFIG_FIELDS = {("box", "size"): ("length", "width", "height"), ("cylinder", "r"): ("radius",),
+                 ("cylinder", "h"): ("height",)}
+
+
+def _configured(build):
+    """{step name: {SolidCraft field: (parameter, first value)}} for the steps a
+    `configurations` step's rows set."""
+    ops = {st.get("name"): st for st in build if st.get("name")}
+    out = {}
+    for st in build:
+        if st["op"] != "configurations":
+            continue
+        for row in st["rows"]:
+            for step, fields in row["set"].items():
+                src = ops.get(step)
+                for f in fields:
+                    keys = CONFIG_FIELDS.get((src and src["op"], f))
+                    if keys is None:
+                        raise Unsupported("a configuration of %r of a %s" % (f, src and src["op"]))
+                    first = V(src[f]) if f == "size" else [F(src[f])]
+                    for key, v in zip(keys, first):
+                        out.setdefault(step, {})[key] = ("%s_%s" % (step, key), v)
+    return out
+
+
+def _config_commands(st, configured):
+    """config.configure with a column per parameter, a row per recipe row, then
+    config.activate of each row named, in order, refusing a row whose features fail."""
+    cols = [p for fields in configured.values() for p, _ in fields.values()]
+    cmds = [("config.configure", {"params": cols})]
+    for row in st["rows"]:
+        values = {}
+        for step, fields in row["set"].items():
+            for f, v in fields.items():
+                vals = [F(x) for x in v] if isinstance(v, list) else [F(v)]
+                keys = {"size": ("length", "width", "height"), "r": ("radius",), "h": ("height",)}[f]
+                values.update({configured[step][k][0]: "%r mm" % x for k, x in zip(keys, vals)})
+        cmds.append(("config.row", {"name": row["name"], "values": values, "reply": "short"}))
+    for name in st["activate"]:
+        cmds.append(("config.activate", {"row": name, "refuse_failures": True, "reply": "short"}))
+    return cmds
+
+
 def script(build, bodies=(), signs=None):
-    cmds = []
+    configured = _configured(build)
+    cmds = [{"command": "parameters.add", "params": {"name": p, "expression": "%r mm" % v}}
+            for fields in configured.values() for p, v in fields.values()]
     for k, st in enumerate(build):
+        if st["op"] == "configurations":
+            cmds += [{"command": n, "params": p} for n, p in _config_commands(st, configured)]
+            continue
         for name, params in commands(st, bodies, k, signs):
+            for key, (p, _) in configured.get(st.get("name"), {}).items():
+                params[key] = p
             cmds.append({"command": name, "params": params})
     return {"commands": cmds}
 
@@ -622,6 +729,80 @@ def write_step(cli, tmp, scr, timeout):
     return out, "", time.perf_counter() - t0
 
 
+def _renamed(st, names):
+    """A step on an imported body, with the recipe's body name replaced by the name the
+    import gave it. resize_hole is checked as the face offset it becomes."""
+    st = dict(st)
+    if "body" in st:
+        st["body"] = names.get(st["body"], st["body"])
+    if st["op"] == "resize_hole":
+        return {"op": "offset_face", "body": st["body"], "face": st["face"], "d": "0"}
+    return st
+
+
+def _results(cli, tmp, name, scr, timeout):
+    """(replies, message, seconds) of a script run with --results."""
+    path = os.path.join(tmp, name + ".json")
+    out = os.path.join(tmp, name + ".out.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(scr, f)
+    t0 = time.perf_counter()
+    try:
+        p = subprocess.run([cli, "run", path, "--results", "--json-out", out, "--quiet"], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None, "no answer in %d s" % timeout, time.perf_counter() - t0
+    secs = time.perf_counter() - t0
+    try:
+        with open(out, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = None
+    replies = data.get("results", data) if isinstance(data, dict) else data
+    if p.returncode != 0 or not isinstance(replies, list):
+        return None, first_error(p.stderr + p.stdout) or "exit %d" % p.returncode, secs
+    return replies, "", secs
+
+
+def edit_imported(cli, tmp, step_file, after, timeout):
+    """Read the STEP file into a new design (file.insert_step, every solid a body of its
+    own) and run the steps that follow the round trip on what came back: (status,
+    message, measurement, seconds, script). The bodies keep the recipe's names where the
+    file gave them back; a single body takes the recipe's single name. A hole's new
+    radius is a face offset of its wall by the old radius (inspect.measure of the face)
+    less the new one."""
+    cmds = [{"command": "file.insert_step", "params": {"path": step_file.replace(os.sep, "/"), "flatten": True}}]
+    replies, msg, secs = _results(cli, tmp, "names", {"commands": cmds}, timeout)
+    if replies is None:
+        return "refused", msg, None, secs, None
+    got = replies[0].get("bodies") or []
+    wanted = {st["body"] for st in after if "body" in st}
+    if wanted <= set(got):
+        names = {}
+    elif len(got) == 1 and len(wanted) == 1:
+        names = {wanted.pop(): got[0]}
+    else:
+        return "refused", "the file came back as bodies %s" % got, None, secs, None
+    for st in after:
+        new = _renamed(st, names)
+        if st["op"] == "resize_hole":
+            ask = {"commands": cmds + [{"command": "inspect.measure", "params": {"items": [
+                {"type": "face", "body": new["body"], "point": V(st["face"]["point"])}]}}]}
+            replies, msg, s = _results(cli, tmp, "radius", ask, timeout)
+            secs += s
+            r0 = (replies or [{}])[-1].get("radius")
+            if r0 is None:
+                return "refused", msg or "the picked face has no radius", None, secs, None
+            cmds.append({"command": "solid.offset_face", "params": {"faces": [V(st["face"]["point"])],
+                                                                    "distance": r0 - F(st["r"]), "body": new["body"]}})
+        else:
+            name, params = command(new, ())
+            cmds.append({"command": name, "params": params})
+    scr = {"commands": cmds}
+    status, msg, data, s = run(cli, tmp, "edited", scr, timeout)
+    return status, msg, data, secs + s, scr
+
+
 ASKS = {"inertia": ("assembly.mass_properties", {}), "interference": ("inspect.interference", {}),
         "clearance": ("inspect.clearance", {"clearance": 1000000})}
 
@@ -632,9 +813,35 @@ NO_COMMAND = {"distance": "no command measures from a point in space to a body (
               "section": "no command gives the area of a plane section (inspect.section only shows one)"}
 
 
+def mesh_measure(cli, tmp, scr, step, timeout):
+    """The STL the program writes at the chord asked (run --out x.stl --chord c), measured
+    by cadexact.mesh: ({mesh_volume, watertight}, message, seconds)."""
+    path = os.path.join(tmp, "asked.json")
+    out = os.path.join(tmp, "asked.stl")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(scr, f)
+    t0 = time.perf_counter()
+    try:
+        p = subprocess.run([cli, "run", path, "--out", out, "--chord", repr(F(step["chord"])), "--quiet"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {}, "no mesh in %d s" % timeout, time.perf_counter() - t0
+    secs = time.perf_counter() - t0
+    if p.returncode != 0 or not os.path.exists(out):
+        return {}, first_error(p.stderr + p.stdout), secs
+    m = _run.measure_mesh(out)
+    if m.get("volume") is None:
+        return {}, str(m.get("error")), secs
+    return {"mesh_volume": m["volume"], "watertight": 1 if m.get("watertight") else 0}, "", secs
+
+
 def _ask_commands(step, names=None):
     """The inspection commands for the measures a closing step asks for."""
     cmds = []
+    if step["what"] == ["mesh"]:
+        if step.get("format") != "stl":
+            raise Unsupported("a %s mesh" % step.get("format"))
+        return cmds
     for w in step["what"]:
         if w in NO_COMMAND:
             raise Unsupported(NO_COMMAND[w])
@@ -646,6 +853,8 @@ def _ask_commands(step, names=None):
         elif w == "edge_length":
             cmds.append({"command": "inspect.measure", "params": {"items": [
                 {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "flat_area":
+            cmds.append({"command": "sheet.flat_pattern", "params": {"body": step["body"]}})
         elif w == "topology":
             # the bodies' own topology counts (inspect.measure's kernel block), then each face's
             # loops (inspect.face_kernel_info): Euler-Poincare gives the genus (adapters/README.md)
@@ -656,6 +865,16 @@ def _ask_commands(step, names=None):
         else:
             raise Unsupported("no command for the measure %r" % w)
     return cmds
+
+
+def _outline_area(flat):
+    """The area of a flat pattern's outline (sheet.flat_pattern's `outline`: one loop of
+    points here, with no cut-outs), by the shoelace formula on the program's own points."""
+    loops = flat.get("outline") or []
+    if len(loops) != 1 or flat.get("cutout_shapes") or len(loops[0]) < 3:
+        return None
+    pts = loops[0]
+    return abs(sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))) / 2
 
 
 def _topology(replies):
@@ -683,6 +902,8 @@ def measures(cli, tmp, scr, step, timeout):
     """The measures a closing step asks for: ({name: value}, message, seconds). The script is
     run once more with one inspection command per measure, and their replies are read."""
     what = step["what"]
+    if what == ["mesh"]:
+        return mesh_measure(cli, tmp, scr, step, timeout)
     names = None
     secs0 = 0.0
     if "topology" in what:
@@ -718,6 +939,11 @@ def measures(cli, tmp, scr, step, timeout):
     if "contains" in what:
         rows = replies[-1].get("results") or []
         return {"contains.%d" % k: r.get("class") for k, r in enumerate(rows)}, "", secs
+    if "flat_area" in what:
+        a = _outline_area(replies[-1])
+        if a is None:
+            return {}, "the flat pattern's outline is not one loop", secs
+        return {"flat_area": a}, "", secs
     if "edge_length" in what:
         items = replies[-1].get("items") or []
         if len(items) != 1 or items[0].get("length_mm") is None:
@@ -784,9 +1010,32 @@ def _observe(cli, version, item, opts, workdir):
     obs = {"id": item["id"], "adapter": "solidcraft", "version": version}
     try:
         build = item["build"]
-        filed = build and build[-1]["op"] == "roundtrip"
         asked = build[-1] if build and build[-1]["op"] == "measure" else None
-        steps = build[:-1] if filed or asked else build
+        steps = build[:-1] if asked else build
+        # a save in the native format and a reopen, as the last step: run --save, then eval the file
+        saved = bool(steps) and steps[-1]["op"] == "save_reopen"
+        if saved:
+            steps = steps[:-1]
+        # a round trip may be followed by steps that act on what came back
+        rt = next((k for k, st in enumerate(steps) if st["op"] == "roundtrip"), None)
+        filed = rt is not None
+        after = steps[rt + 1:] if filed else []
+        if filed:
+            fmt = steps[rt].get("format", "step")
+            if fmt != "step":
+                obs.update(status="unsupported", message="SolidCraft writes no %s file (file.export has no such "
+                                                         "format)" % fmt.upper())
+                return obs
+            if steps[rt].get("unit", "mm") != "mm":
+                obs.update(status="unsupported", message="file.export_step takes no length unit")
+                return obs
+            steps = steps[:rt]
+            try:
+                for st in after:
+                    command(_renamed(st, {}), ())     # a step this tool has no command for: unsupported
+            except Unsupported as e:
+                obs.update(status="unsupported", message=str(e))
+                return obs
         moved = steps and steps[-1]["op"] == "move"
         sheets = any(st["op"] in SHEET_OPS for st in steps)
         signs = {}
@@ -813,6 +1062,20 @@ def _observe(cli, version, item, opts, workdir):
                 scr = script(steps, names, signs)
                 status, msg, data, secs = run(cli, tmp, "full", scr, opts.timeout)
                 total += secs
+        if status == "built" and saved:
+            design = os.path.join(tmp, "saved.sc")
+            path = os.path.join(tmp, "saved.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(scr, f)
+            t0 = time.perf_counter()
+            p = subprocess.run([cli, "run", path, "--save", design, "--quiet"], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=opts.timeout)
+            total += time.perf_counter() - t0
+            if p.returncode != 0 or not os.path.exists(design):
+                status, msg = "refused", "the design was not saved: " + first_error(p.stderr + p.stdout)
+            else:
+                status, msg, data, secs = run(cli, tmp, "reopened", design, opts.timeout)
+                total += secs
         before = (data.get("total") or {}).get("volume_mm3") if status == "built" else None
         step_file = None
         if status == "built" and filed:
@@ -821,6 +1084,10 @@ def _observe(cli, version, item, opts, workdir):
             total += secs
             if step_file is None:
                 status = "refused"
+            elif after:
+                status, msg, data, secs, scr = edit_imported(cli, tmp, step_file, after, opts.timeout)
+                total += secs
+                step_file = None
             else:
                 status, msg, data, secs = run(cli, tmp, "back", step_file, opts.timeout)
                 total += secs

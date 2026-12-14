@@ -52,6 +52,15 @@ class SolidCraftExit(unittest.TestCase):
         self.assertEqual((cmd, params["tolerance"]), ("surface.stitch", 1e-5))
 
 
+    def test_a_step_after_a_round_trip_names_the_body_read_back(self):
+        pk = {"point": ["35", "20", "10"], "margin": "5"}
+        st = solidcraft._renamed({"op": "offset_face", "body": "A", "face": pk, "d": "5"}, {"A": "a"})
+        self.assertEqual(solidcraft.command(st, ())[1]["body"], "a")
+        # a hole's new radius is checked as the face offset it becomes
+        st = solidcraft._renamed({"op": "resize_hole", "body": "A", "face": pk, "r": "8"}, {})
+        self.assertEqual(solidcraft.command(st, ())[0], "solid.offset_face")
+
+
 class _NsSanitizedWriter:
     """Stands in for the writer Fusion's MCP server puts round sys.stdout on every call."""
 

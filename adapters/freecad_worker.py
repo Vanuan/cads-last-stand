@@ -28,6 +28,9 @@ Where the Part workbench has no command for a step:
   fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
   chamfer_angle, full_round          unsupported (Part's makeChamfer takes two distances; no full round)
   edit                               unsupported: the worker builds Part shapes, which keep no history
+  constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
+                                     solved by Sketcher's solve() (anything but 0 is a refusal)
+  resize_hole, configurations        unsupported (no Part command)
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
@@ -258,6 +261,19 @@ def profile(pl, prof):
     if kind == "polygon":
         pts = [on(fr, p) for p in prof["points"]]
         return Part.makePolygon(pts + [pts[0]])
+    if kind == "constrained":
+        return constrained(fr, prof)
+    if kind == "offset":
+        # Part's makeOffset2D of the polygon's face, join 2 (sides extended to meet: sharp corners)
+        face = Part.Face(profile(pl, prof["of"]))
+        try:
+            off = face.makeOffset2D(F(prof["d"]), 2)
+        except Part.OCCError as e:
+            raise Refused("makeOffset2D failed: %s" % e)
+        faces = off.Faces
+        if len(faces) != 1 or faces[0].Area < 1e-9:
+            raise Refused("makeOffset2D gave %d faces" % len(faces))
+        return faces[0].OuterWire
     c, r = on(fr, prof["center"]), F(prof["r"])
     if kind == "circle":
         return Part.Wire([Part.Circle(c, fr[3], r).toShape()])
@@ -265,6 +281,44 @@ def profile(pl, prof):
         a, m, b = c - fr[2] * r, c + fr[1] * r, c + fr[2] * r
         return Part.Wire([Part.Arc(a, m, b).toShape(), Part.makeLine(b, a)])
     raise Unsupported("a %s profile" % kind)
+
+
+def constrained(fr, prof):
+    """A Sketcher sketch of the rough polygon (side i from point i to i + 1, its ends held
+    coincident), the recipe's constraints added (Distance, Equal, Perpendicular,
+    Parallel) and solved by Sketcher's solver; its wire, placed in the recipe's plane."""
+    import Sketcher
+    doc = App.newDocument("constrained")
+    try:
+        sk = doc.addObject("Sketcher::SketchObject", "Profile")
+        pts = [App.Vector(F(u), F(v), 0) for u, v in prof["points"]]
+        n = len(pts)
+        for i in range(n):
+            sk.addGeometry(Part.LineSegment(pts[i], pts[(i + 1) % n]), False)
+        for i in range(n):
+            sk.addConstraint(Sketcher.Constraint("Coincident", i, 2, (i + 1) % n, 1))
+        for c in prof["constraints"]:
+            if c["type"] == "length":
+                sk.addConstraint(Sketcher.Constraint("Distance", c["line"], F(c["value"])))
+            elif c["type"] in ("equal", "perpendicular", "parallel"):
+                a, b = c["lines"]
+                sk.addConstraint(Sketcher.Constraint(c["type"].capitalize(), a, b))
+            else:
+                raise Unsupported("a sketch constraint of type %r" % c["type"])
+        got = sk.solve()
+        if got != 0:
+            raise Refused("Sketcher's solver did not solve the sketch (solve() = %d)" % got)
+        doc.recompute()
+        wires = sk.Shape.Wires
+        if len(wires) != 1 or not wires[0].isClosed():
+            raise Refused("the solved sketch is not one closed wire")
+        m = App.Matrix(fr[1].x, fr[2].x, fr[3].x, fr[0].x, fr[1].y, fr[2].y, fr[3].y, fr[0].y,
+                       fr[1].z, fr[2].z, fr[3].z, fr[0].z, 0, 0, 0, 1)
+        w = wires[0].copy()
+        w.transformShape(m)
+        return w
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def chain_edges(pl, chain):
@@ -613,6 +667,20 @@ def measure(bodies, st):
     sols = [s for b in bodies.values() for s in b.Solids]
     got = {}
     for what in st["what"]:
+        if what == "mesh":
+            # MeshPart's mesher at the chord asked (LinearDeflection, absolute), written as STL
+            # for the adapter to measure with cadexact.mesh
+            import Mesh
+            import MeshPart
+            if st.get("format") != "stl":
+                raise Unsupported("a %s mesh" % st.get("format"))
+            mesh = Mesh.Mesh()
+            for s in sols:
+                mesh.addMesh(MeshPart.meshFromShape(Shape=s, LinearDeflection=F(st["chord"]), Relative=False))
+            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "asked.stl")
+            mesh.write(path)
+            got["_stl"] = path
+            continue
         if what == "inertia":
             if len(sols) != 1:
                 raise Refused("the inertia of %d solids" % len(sols))
@@ -740,15 +808,22 @@ def run(build):
             bodies[st["body"]] = draft(bodies[st["body"]], st)
         elif op in ("pattern_linear", "pattern_circular"):
             mode, target, tool = feats[st["feature"]]
-            for k in range(1, int(st["count"])):
-                t = tool.copy()
-                if op == "pattern_linear":
-                    d = P(st["dir"])
-                    d.normalize()
-                    t.translate(d * (F(st["pitch"]) * k))
-                else:
-                    t.rotate(P(st["axis"]["point"]), P(st["axis"]["dir"]), 360.0 * k / int(st["count"]))
-                combine(bodies, mode, target, t)
+            # a second direction (dir2, count2, pitch2) repeats every copy of the first
+            second = range(int(st.get("count2", 1))) if op == "pattern_linear" else [0]
+            for k2 in second:
+                for k in range(1 if k2 == 0 else 0, int(st["count"])):
+                    t = tool.copy()
+                    if op == "pattern_linear":
+                        d = P(st["dir"])
+                        d.normalize()
+                        t.translate(d * (F(st["pitch"]) * k))
+                        if k2:
+                            e = P(st["dir2"])
+                            e.normalize()
+                            t.translate(e * (F(st["pitch2"]) * k2))
+                    else:
+                        t.rotate(P(st["axis"]["point"]), P(st["axis"]["dir"]), 360.0 * k / int(st["count"]))
+                    combine(bodies, mode, target, t)
         elif op == "mirror":
             b = bodies[st["body"]]
             m = b.mirror(P(st["plane"]["point"]), P(st["plane"]["normal"]))
@@ -792,15 +867,27 @@ def run(build):
         elif op == "measure":
             asked.update(measure(bodies, st))
         elif op == "roundtrip":
-            if st["format"] != "step":
-                raise Unsupported("a %s file" % st["format"])
-            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed.step")
-            Part.makeCompound(list(bodies.values())).exportStep(path)
+            if st.get("unit", "mm") != "mm" or st["format"] not in ("step", "iges"):
+                raise Unsupported("a %s file in %s (Part's exportStep and exportIges take no length unit)"
+                                  % (st["format"], st.get("unit", "mm")))
+            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed." + st["format"])
+            comp = Part.makeCompound(list(bodies.values()))
+            if st["format"] == "iges":
+                # the preference "write solids and shells as solids (BREP)" (Part/IGES BrepMode 1):
+                # the default writes trimmed surfaces only, which come back as faces
+                App.ParamGet("User parameter:BaseApp/Preferences/Mod/Part/IGES").SetInt("BrepMode", 1)
+                comp.exportIges(path)
+            else:
+                comp.exportStep(path)
             back = Part.read(path)
             if back.isNull() or not back.Solids:
-                raise Refused("the STEP file read back holds no solid")
+                raise Refused("the %s file read back holds no solid" % st["format"].upper())
+            was = list(bodies)
             bodies.clear()
-            bodies["filed"] = back
+            if len(was) == 1 and len(back.Solids) == 1:
+                bodies[was[0]] = back.Solids[0]     # later steps name the body as before the round trip
+            else:
+                bodies["filed"] = back
         elif op == "move":
             r, t = st["rotation"], [F(x) for x in st["translation"]]
             m = App.Matrix(F(r[0][0]), F(r[0][1]), F(r[0][2]), t[0],

@@ -44,7 +44,7 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `shell` | `body`, `open`, `t` | hollow to wall thickness `t`, inward; `open` lists the faces removed (may be empty: a sealed void) |
 | `offset_face` | `body`, `face`, `d` | move one face along its outward normal by `d` (negative: inward) |
 | `draft` | `body`, `faces`, `slope`, `neutral` {`point`, `normal`} | tilt the faces inward by `slope` (the tangent of the draft angle) per unit of distance along `normal` from the neutral plane, which stays fixed |
-| `pattern_linear` | `feature`, `dir`, `count`, `pitch` | `count` copies in all (the original included) of the named earlier step |
+| `pattern_linear` | `feature`, `dir`, `count`, `pitch`; optional `dir2`, `count2`, `pitch2` | `count` copies in all (the original included) of the named earlier step; with a second direction, `count` x `count2` copies on a grid |
 | `pattern_circular` | `feature`, `axis` {`point`, `dir`}, `count` | `count` copies in all, evenly around the axis |
 | `mirror` | `body`, `plane` {`point`, `normal`}, `join` | mirror the body; `join` says whether to unite the copy with the original |
 | `split` | `body`, `plane` | cut the body in two along the plane, keeping both pieces |
@@ -62,8 +62,15 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `full_round` | `body`, `middle` (a face pick), `sides` (two face picks) | replace the middle face by a round tangent to both side faces: the radius is the program's to find, not given |
 | `chamfer_angle` | `body`, `edges`, `d`, `tan`, `d_face` (a face pick) | bevel the edges by a setback `d` on `d_face` and an angle from `d_face` whose tangent is `tan` (an adapter passes atan(tan) in its program's angle unit) |
 | `edit` | `step` (an earlier step's `name`), `set` {field: value} | change the named step's fields (in the recipe's own terms: a box's `size`, a cylinder's `r` or `h`) with the program's own history edit and rebuild everything after it. Picks are not given again: each later feature keeps what it was given when it was built, as the program carries it through the edit. A rebuild in which a later feature fails is a refusal. A program without a history edit is `unsupported` (never rebuilt from scratch with the new value) |
+| `configurations` | `rows` [{`name`, `set` {step: {field: value}}}], `activate` [row names] | give the model a table of configurations with the program's own table command: one row per entry, each setting the named earlier steps' fields (a box's `size`, a cylinder's `r` or `h`, in the recipe's terms); every row sets every field the table sets. Then make the rows in `activate` active, in order, and rebuild; the part is the last one's. Picks are carried as for `edit`; a row whose rebuild fails is a refusal. A program without configurations is `unsupported` (never rebuilt from scratch with the row's values) |
+| `sheet_base` | `name`, `plane`, `profile`, `t`, `R`, `k` | a flat sheet-metal body of thickness `t` filling the profile, on the side of the plane its normal points to, with the sheet's rule: inner bend radius `R` and K-factor `k` (the neutral sheet lies `k t` from the inside of a bend) |
+| `sheet_flange` | `body`, `edge` (a pick on an edge of the sheet's face on the normal's side), `tan_half`, `H` | bend a flange up (toward the normal's side) from the picked edge through the bend angle a with tan(a/2) = `tan_half` (90 degrees is 1), round the rule's radius. Its outer virtual sharp lies on the edge (the folded part's outer faces, continued, meet in it: the bend is set back inside the sheet's outline), and `H` is measured from that sharp along the flange's outer face to its far edge. A flange too short to leave a flat part is refused |
+| `undo` | `count` | undo the last `count` recipe steps with the program's own undo |
+| `redo` | `count` | redo `count` undone steps with the program's own redo |
+| `save_reopen` | | save the model in the program's own file format, close it, and open the file again |
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
-| `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later measure is of what came back |
+| `roundtrip` | `format` (`step` or `iges`), `unit` (`mm`, the default, or `inch`) | write every body to one file in that format, its lengths in that unit, discard the model, read the file back; every later step and measure acts on what came back. The bodies keep the names they had before it: a program that renames them on import maps each recipe name to the body read back (where one body went in and one came back, that one) |
+| `resize_hole` | `body`, `face` (a pick), `r` | give the picked cylindrical face (a hole's wall) the radius `r` about the same axis, the faces at its ends following. The program's own hole edit counts; so does its face offset of the wall by the old radius less `r`, the old radius read with the program's own measure of the face (SolidCraft `solid.offset_face`, MitCad `offset_face`, Fusion Offset Faces) |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |
 | `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
 | `sheet_revolve` | `name`, `plane`, `curve`, `axis` {`point`, `dir`}, `angle` | a sheet: the curve turned about the axis, as `revolve` turns a profile |
@@ -80,11 +87,20 @@ A sketch **plane** is `{"point", "x", "normal"}`: sketch coordinates (u, v) are 
 `point + u x + v y`, with `y = normal × x`. A **profile** is `{"kind": "polygon", "points"}`
 (counter-clockwise seen from the normal's side), `{"kind": "circle", "center", "r"}`, or
 `{"kind": "halfdisc", "center", "r"}`: the half of that disc on the +u side of its
-diameter parallel to v. A sweep's **path** starts at `start` in its plane and is a list of
+diameter parallel to v. A profile may instead be given by constraints:
+`{"kind": "constrained", "points", "constraints"}`, a rough closed polygon (side i runs from
+point i to point i + 1, the last back to the first) and what its sides must satisfy:
+`{"type": "length", "line": i, "value"}`, and `{"type": "equal" | "perpendicular" |
+"parallel", "lines": [i, j]}`. The program's own sketch solver moves the points from where
+they are drawn until every constraint holds; a set of constraints it cannot satisfy is a
+refusal, never a profile extruded unsolved. A sweep's **path** starts at `start` in its plane and is a list of
 `{"kind": "line", "to"}` and `{"kind": "arc", "center", "to", "turn"}` (`left` is
 counter-clockwise seen from the normal's side); consecutive pieces meet tangent. Its
 **section** is `{"kind": "disc", "r"}`, `{"kind": "ring", "r", "t"}` (outer radius and
 wall) or `{"kind": "rect", "w", "h"}` (`w` in the path's plane, `h` along its normal).
+`{"kind": "offset", "of", "d"}` is the polygon profile `of` offset by `d` in its plane
+(`d` > 0 outward), every side moved along its normal and neighbours extended or trimmed
+to meet in sharp corners; `of` itself is not part of the profile.
 
 A **sheet** is a surface body with no inside: it has area and no volume. Sheets are not
 counted in `bodies`, which counts solids only, and they add nothing to `volume`, `area`,
@@ -99,7 +115,8 @@ and a direction, not by the sheet's own normal: which way a program turns a shee
 is the program's business, and the adapter asks it at the point.
 
 `roundtrip` and `measure` come after `move`: they act on the bodies where they finally
-are. `measure` asks for:
+are. Steps may follow a `roundtrip` (face edits of the body read back, with no history);
+`measure` is always last. `measure` asks for:
 
 - `inertia` of the body named: `ixx`, `iyy`, `izz`, the moments about the axes through its
   centre of mass parallel to the world axes, and `pxy`, `pyz`, `pzx`, the integrals of
@@ -117,6 +134,13 @@ are. `measure` asks for:
 - `section`, with `plane` {`point`, `normal`}: the area of the part of the plane inside
   the body (every piece together).
 - `edge_length`, with `edge` (a pick): the length of the picked edge.
+- `mesh`, with `format` (`stl`) and `chord`: export every body as one mesh file in that
+  format, no point of a facet more than `chord` from the body's faces, with the program's
+  own export; the adapter measures the file with `cadexact.mesh` and reports
+  `mesh_volume` and `watertight` (1 when every edge is shared by exactly two triangles,
+  else 0).
+- `flat_area`: the area of the body's flat pattern (every bend developed at the rule's
+  K-factor), from the program's own flat pattern command.
 
 - `topology` (of every body): `solids`, the number of solid bodies; `voids`, the number of
   sealed cavities (inner shells); `genus`, the number of handles of the bodies' boundary

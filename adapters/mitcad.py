@@ -82,7 +82,11 @@ import _run  # noqa: E402
 AXES = {"+x": [1.0, 0.0, 0.0], "+y": [0.0, 1.0, 0.0], "+z": [0.0, 0.0, 1.0]}
 PROBE = 0.0001          # half the side of the cube a pick is measured against
 NO_COMMAND = {"fillet_variable": "the adapter does not name the start vertex a variable fillet needs",
-              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances"}
+              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances",
+              "sheet_base": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
+                            "panel's generated curve, which a pick by a point does not reach)",
+              "sheet_flange": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
+                              "panel's generated curve, which a pick by a point does not reach)"}
 # what a version says about a type, a value, a field, a command or a query it does not know
 UNKNOWN = ("unknown variant `", "unknown field `", "unknown command ", "unknown query ", "unknown argument ")
 
@@ -446,10 +450,12 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
         return i
 
     kind = prof["kind"]
-    if kind == "polygon":
+    sides = []
+    if kind in ("polygon", "constrained"):
         pts = [point(F(u), F(v)) for u, v in prof["points"]]
         for k in range(len(pts)):
-            ents.append({"id": nid("c"), "type": "line", "start": pts[k], "end": pts[(k + 1) % len(pts)]})
+            sides.append(nid("c"))
+            ents.append({"id": sides[-1], "type": "line", "start": pts[k], "end": pts[(k + 1) % len(pts)]})
     elif kind == "circle":
         c = point(F(prof["center"][0]), F(prof["center"][1]))
         ents.append({"id": nid("c"), "type": "circle", "center": c, "radius": F(prof["r"])})
@@ -458,10 +464,26 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
         c, a, b = point(cu, cv), point(cu, cv - r), point(cu, cv + r)
         ents.append({"id": nid("c"), "type": "arc", "center": c, "start": a, "end": b})
         ents.append({"id": nid("c"), "type": "line", "start": b, "end": a})
+    elif kind == "offset":
+        raise Unsupported("an offset profile (the adapter does not drive MitCad's sketch.offset: its corner "
+                          "options are not stated in the part of its reference read)")
     else:
         raise Unsupported("a %s profile" % kind)
     uid = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y},
                    "entities": ents})
+    if kind == "constrained":
+        # each constraint with the sketch's own commands, as a user adds them: the rough
+        # polygon is solved after each, and one that conflicts is refused
+        for c in prof["constraints"]:
+            if c["type"] == "length":
+                doc.cmd({"cmd": "sketch.add_dimension", "sketch": uid, "dimension": {"type": "length", "line": sides[c["line"]]},
+                         "value": "%r mm" % F(c["value"])})
+            elif c["type"] in ("equal", "perpendicular", "parallel"):
+                a, b = c["lines"]
+                doc.cmd({"cmd": "sketch.add_constraint", "sketch": uid,
+                         "constraint": {"type": c["type"], "a": sides[a], "b": sides[b]}})
+            else:
+                raise Unsupported("a sketch constraint of type %r" % c["type"])
     if curves is not None:
         curves.extend(e["id"] for e in ents if e["type"] != "point")
     regs = doc.q({"query": "profiles", "sketch": uid})
@@ -555,7 +577,58 @@ def _primitive(doc, st, names):
     else:
         d = {"type": "torus", "plane": _fixed_plane(V(st["center"]), _axis(st["axis"])), "center": [0, 0],
              "diameter": 2 * F(st["R"]), "section_diameter": 2 * F(st["r"]), "position": "on_center"}
+    for key, (p, _) in getattr(doc, "configured", {}).get(st["name"], {}).items():
+        d[key] = p                      # a size a configuration table sets: the parameter's name
     return doc.add(_operation(st, names, d))
+
+
+# A configuration table drives sizes through user parameters: each (step, field) a row sets
+# becomes a parameter named after the step and MitCad's own field (a radius is set as the
+# diameter MitCad takes), and the step is built with the parameter's name in place of its number.
+CONFIG_FIELDS = {("box", "size"): (("length", 1), ("width", 1), ("height", 1)), ("cylinder", "r"): (("diameter", 2),),
+                 ("cylinder", "h"): (("height", 1),)}
+
+
+def configured(build):
+    """{step name: {MitCad field: (parameter, first value)}} for the steps a
+    `configurations` step's rows set."""
+    ops = {st.get("name"): st for st in build if st.get("name")}
+    out = {}
+    for st in build:
+        if st["op"] != "configurations":
+            continue
+        for row in st["rows"]:
+            for step, fields in row["set"].items():
+                src = ops.get(step)
+                for f in fields:
+                    keys = CONFIG_FIELDS.get((src and src["op"], f))
+                    if keys is None:
+                        raise Unsupported("a configuration of %r of a %s" % (f, src and src["op"]))
+                    first = V(src[f]) if f == "size" else [F(src[f])]
+                    for (key, k), v in zip(keys, first):
+                        out.setdefault(step, {})[key] = ("%s_%s" % (step, key), k * v)
+    return out
+
+
+def _configurations(doc, st, names):
+    """set_configurations with an option per parameter and a row per recipe row, then
+    apply_configuration of each row named, in order."""
+    conf = doc.configured
+    ops = {}
+    rows = []
+    for row in st["rows"]:
+        values = {}
+        for step, fields in row["set"].items():
+            for f, v in fields.items():
+                vals = V(v) if isinstance(v, list) else [F(v)]
+                keys = {"size": (("length", 1), ("width", 1), ("height", 1)), "r": (("diameter", 2),),
+                        "h": (("height", 1),)}[f]
+                values.update({conf[step][key][0]: "%r mm" % (k * x) for (key, k), x in zip(keys, vals)})
+        rows.append({"name": row["name"], "values": values})
+    opts = [p for fields in conf.values() for p, _ in fields.values()]
+    doc.cmd({"cmd": "set_configurations", "configurations": {"options": opts, "rows": rows}})
+    for name in st["activate"]:
+        doc.cmd({"cmd": "apply_configuration", "name": name})
 
 
 def _helix(doc, st, names):
@@ -851,6 +924,23 @@ def step(doc, st, names, feats):
         return
     """One recipe step as one MitCad feature (a sketched one also adds its sketch)."""
     op = st["op"]
+    if op == "configurations":
+        _configurations(doc, st, names)
+        return
+    if op in ("undo", "redo"):
+        # MitCad's undo and redo, once per recipe step (each step here is one feature)
+        for _ in range(int(st["count"])):
+            doc.cmd({"cmd": op})
+        return
+    if op == "save_reopen":
+        # saved in MitCad's own format, closed, and opened again; bodies keep their uids
+        try:
+            doc.srv.tool("document_save", doc.deadline, document=doc.D, path="saved.mitcad", overwrite=True)
+            doc.srv.tool("document_close", doc.deadline, document=doc.D, discard=True)
+            doc.D = doc.srv.tool("document_open", doc.deadline, path="saved.mitcad")["document"]
+        except MCPError as e:
+            raise Refused("the design was not saved and opened again: %s" % e)
+        return
     if op in NO_COMMAND:
         raise Unsupported(NO_COMMAND[op])
     if op in SHEET_STEPS:
@@ -922,6 +1012,15 @@ def step(doc, st, names, feats):
         doc.add({"type": "draft", "body": b, "faces": faces, "plane": _fixed_plane(V(nu["point"]), V(nu["normal"])),
                  "angle": math.atan(F(st["slope"])), "tangent_chain": False})
         return
+    if op == "resize_hole":
+        # a hole's wall offset by its radius (the faces query) less the new one
+        b = _ref(st, names)
+        f = doc.picks("face", b, [st["face"]])[0]
+        rows = [x for x in doc.q({"query": "faces", "body": b, "geometry": True}) if f in x.get("names", [])]
+        if not rows or rows[0].get("radius") is None:
+            raise Refused("the picked face has no radius")
+        doc.add({"type": "offset_face", "body": b, "faces": [f], "distance": rows[0]["radius"] - F(st["r"])})
+        return
     if op == "delete_face":
         b = _ref(st, names)
         doc.add({"type": "delete_face", "body": b, "faces": doc.picks("face", b, st["faces"])})
@@ -933,9 +1032,13 @@ def step(doc, st, names, feats):
                  "transform": {"type": "translate_xyz", "x": by[0], "y": by[1], "z": by[2]}})
         return
     if op == "pattern_linear":
-        doc.add({"type": "rectangular_pattern", "objects": {"type": "features", "features": [feats[st["feature"]]]},
-                 "direction1": {"axis": {"origin": [0, 0, 0], "direction": V(st["dir"])}, "quantity": int(st["count"]),
-                                "distance": F(st["pitch"])}, "distance_type": "spacing"})
+        f = {"type": "rectangular_pattern", "objects": {"type": "features", "features": [feats[st["feature"]]]},
+             "direction1": {"axis": {"origin": [0, 0, 0], "direction": V(st["dir"])}, "quantity": int(st["count"]),
+                            "distance": F(st["pitch"])}, "distance_type": "spacing"}
+        if "dir2" in st:
+            f["direction2"] = {"axis": {"origin": [0, 0, 0], "direction": V(st["dir2"])},
+                               "quantity": int(st["count2"]), "distance": F(st["pitch2"])}
+        doc.add(f)
         return
     if op == "pattern_circular":
         doc.add({"type": "circular_pattern", "objects": {"type": "features", "features": [feats[st["feature"]]]},
@@ -1092,6 +1195,26 @@ def query_body(doc, body, st, what):
     raise Unsupported("MitCad has no query for %r" % what)
 
 
+def cli_export(cli, srv, doc, ws, out, extra):
+    """Save the design and write it to `out` (in the workspace) with mitcad-cli export."""
+    try:
+        srv.tool("document_save", doc.deadline, document=doc.D, path="saved.mitcad", overwrite=True)
+    except MCPError as e:
+        raise Refused("the design was not saved: %s" % e)
+    left = doc.deadline - time.perf_counter()
+    if left <= 0:
+        raise Late()
+    try:
+        p = subprocess.run([cli, "export", os.path.join(ws, "saved.mitcad"), os.path.join(ws, out)] + extra,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        raise Late()
+    if p.returncode != 0 or not os.path.exists(os.path.join(ws, out)):
+        text = (p.stderr + p.stdout).strip().splitlines() or ["exit %d" % p.returncode]
+        raise Refused("%s was not written: %s" % (out, text[0][:400]))
+
+
 def read_back(cli, tmp, step_path, deadline):
     """Another process reads the STEP file and saves what came back as a design."""
     out = os.path.join(os.path.dirname(step_path), "back.mitcad")
@@ -1141,9 +1264,22 @@ def _observe(cli, version, item, opts, workdir):
     build = item["build"]
     if isinstance(build, str):
         build = json.loads(build)
-    filed = bool(build) and build[-1]["op"] == "roundtrip"
     asked = build[-1] if build and build[-1]["op"] == "measure" else None
-    steps = build[:-1] if filed or asked else build
+    steps = build[:-1] if asked else build
+    # a round trip may be followed by steps that act on what came back
+    rt = next((k for k, st in enumerate(steps) if st["op"] == "roundtrip"), None)
+    filed = rt is not None
+    after = steps[rt + 1:] if filed else []
+    if filed:
+        fmt, unit = steps[rt].get("format", "step"), steps[rt].get("unit", "mm")
+        if fmt not in ("step", "iges") or unit not in ("mm", "inch"):
+            obs.update(status="unsupported", message="a round trip through %s in %s" % (fmt, unit))
+            return obs
+        steps = steps[:rt]
+    for st in after:
+        if st["op"] in NO_COMMAND:
+            obs.update(status="unsupported", message=NO_COMMAND[st["op"]])
+            return obs
     for st in steps:
         if st["op"] in NO_COMMAND:
             obs.update(status="unsupported", message=NO_COMMAND[st["op"]])
@@ -1163,6 +1299,10 @@ def _observe(cli, version, item, opts, workdir):
         deadline = t0 + opts.timeout
         srv.start(deadline)
         doc = Doc(srv, deadline)
+        doc.configured = configured(steps)
+        for fields in doc.configured.values():
+            for p, v in fields.values():
+                doc.cmd({"cmd": "add_parameter", "name": p, "value": "%r mm" % v})
         names, feats = {}, {}
         stage = "build"
         for st in steps:
@@ -1171,23 +1311,51 @@ def _observe(cli, version, item, opts, workdir):
             # the file is written by this process and read back by another
             stage = "file"
             doc.deadline = time.perf_counter() + opts.timeout
-            try:
-                srv.tool("model_export", doc.deadline, document=doc.D, path="filed.step", format="step", overwrite=True)
-            except MCPError as e:
-                raise Refused("the STEP file was not written: %s" % e)
+            ext = {"step": "step", "iges": "igs"}[fmt]
+            if unit == "mm":
+                try:
+                    srv.tool("model_export", doc.deadline, document=doc.D, path="filed." + ext, format=fmt,
+                             overwrite=True)
+                except MCPError as e:
+                    raise Refused("the %s file was not written: %s" % (fmt.upper(), e))
+            else:
+                # the design saved, then written in inches by mitcad-cli export --unit in
+                cli_export(cli, srv, doc, ws, "filed." + ext, ["--unit", "in"])
             srv.tool("document_close", doc.deadline, document=doc.D, discard=True)
-            back = read_back(cli, tmp, os.path.join(ws, "filed.step"), doc.deadline)
+            back = read_back(cli, tmp, os.path.join(ws, "filed." + ext), doc.deadline)
             try:
                 opened = srv.tool("document_open", doc.deadline, path=back)["document"]
             except MCPError as e:
                 raise Refused("the design read back from the STEP file did not open: %s" % e)
             doc = Doc(srv, doc.deadline, opened)
+            if after:
+                # the bodies read back: a single body takes the recipe's single name
+                stage = "edit"
+                back_uids = doc.uids()
+                wanted = {st["body"] for st in after if "body" in st}
+                if len(back_uids) != 1 or len(wanted) != 1:
+                    raise Refused("the file came back as %d bodies" % len(back_uids))
+                names = {wanted.pop(): back_uids[0]}
+                feats = {}
+                for st in after:
+                    step(doc, st, names, feats)
         stage = "measure"
         obs.update(measure(doc, any(st["op"] in SHEET_OPS for st in steps)))
         if asked:
             stage = "ask"
             doc.deadline = time.perf_counter() + opts.timeout
             for w in asked["what"]:
+                if w == "mesh":
+                    # the design saved, then written as STL by mitcad-cli export with the chord
+                    # asked as its deviation (and 45 degrees as its angle), measured by cadexact.mesh
+                    if asked.get("format") != "stl":
+                        raise Unsupported("a %s mesh" % asked.get("format"))
+                    cli_export(cli, srv, doc, ws, "asked.stl", ["--deviation", repr(F(asked["chord"])), "--angle", "45"])
+                    m = _run.measure_mesh(os.path.join(ws, "asked.stl"))
+                    if m.get("volume") is None:
+                        raise Refused(str(m.get("error")))
+                    got.update(mesh_volume=m["volume"], watertight=1 if m.get("watertight") else 0)
+                    continue
                 if w == "inertia":
                     got.update(inertia(doc, names[asked["body"]]))
                 elif w in ("interference", "clearance") and "interference" not in got:
