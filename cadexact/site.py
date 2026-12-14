@@ -1,4 +1,4 @@
-"""Build the static site: results over time for each program, and the item viewer.
+"""Build the static site: the newest results, each program's history, and the item viewer.
 
     python -m cadexact.site [--out _site] [results/*.jsonl ...]
 
@@ -7,7 +7,8 @@ Every results file is judged with today's corpus, so the numbers on the site are
 
 The site is plain files:
 
-    index.html                 the results page (site/index.html)
+    index.html                 one table: the newest version of each program (site/index.html)
+    program.html?p=<program>   one program's versions over time (site/program.html)
     data/summary.json          one row per program and version (cadexact.metrics), the paired
                                changes between versions, and the programs side by side on
                                the items all of them were asked
@@ -150,7 +151,8 @@ def build(paths, out_dir):
     os.makedirs(os.path.join(out_dir, "corpus"), exist_ok=True)
     _dump(os.path.join(out_dir, "data", "summary.json"), summary)
     _dump(os.path.join(out_dir, "data", "item-results.json"), {"runs": labels, "verdicts": verdicts, "items": per_item})
-    shutil.copyfile(os.path.join(ROOT, "site", "index.html"), os.path.join(out_dir, "index.html"))
+    for name in ("index.html", "program.html"):
+        shutil.copyfile(os.path.join(ROOT, "site", name), os.path.join(out_dir, name))
     shutil.copyfile(os.path.join(ROOT, "viewer", "index.html"), os.path.join(out_dir, "viewer", "index.html"))
     for name in ("items.jsonl", "manifest.json"):
         shutil.copyfile(os.path.join(ROOT, "corpus", name), os.path.join(out_dir, "corpus", name))

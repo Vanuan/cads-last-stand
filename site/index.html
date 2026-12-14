@@ -9,14 +9,14 @@
     --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7;
     --exact:#2a78d6; --gap:#eda100; --defect:#e34948; --snapped:#1baf7a; --split:#6250d6; --none:#a9a8a0;
     --shade:42,120,214; --link:#1c5cab;
-    --p1:#6250d6; --p2:#1baf7a; --p3:#eb6834; --p4:#e87ba4; --p5:#008300;
+    --p1:#6250d6; --p2:#1baf7a; --p3:#eb6834; --p4:#e87ba4; --p5:#008300; --p6:#8a5a2b;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
       --exact:#3987e5; --gap:#c98500; --defect:#d03b3b; --snapped:#199e70; --split:#9085e9; --none:#6f6e69;
       --shade:57,135,229; --link:#86b6ef;
-      --p1:#9085e9; --p2:#199e70; --p3:#d95926; --p4:#d55181; --p5:#0ca30c;
+      --p1:#9085e9; --p2:#199e70; --p3:#d95926; --p4:#d55181; --p5:#0ca30c; --p6:#c99a5b;
     }
   }
   * { box-sizing:border-box; }
@@ -40,6 +40,8 @@
   .tile .k { color:var(--ink2); font-size:12.5px; }
   .tile .v { font-size:28px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
   .tile .n { color:var(--ink2); font-size:12.5px; }
+  a.tile { display:block; text-decoration:none; color:var(--ink); border-top-color:var(--exact); }
+  a.tile:hover { border-color:var(--exact); }
   .card { background:var(--surface); border:1px solid var(--grid); border-radius:10px; padding:14px 16px; margin:12px 0; }
   .card > p.sub { font-size:13px; margin:0 0 8px; }
   .groups { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; margin:14px 0; }
@@ -97,7 +99,6 @@
   <a href="#compare">Side by side</a>
   <a href="#scoring">How it is scored</a>
   <a href="#report">Each program</a>
-  <a href="#history">History</a>
   <a href="viewer/">Shapes</a>
   <a href="https://github.com/theironchef/cads-last-stand">Repository</a>
 </div></header>
@@ -122,12 +123,8 @@
   <p class="note">So there is no single pass rate: "built exactly", "gaps" and "defects" are reported apart. <a href="#reading">More on reading the numbers</a>.</p>
 
   <h2 id="report">Each program</h2>
-  <p class="sub">The newest version of each, on every scored item its adapter can express.</p>
-  <div id="report-body"></div>
-
-  <h2 id="history">History</h2>
-  <p class="sub">Every version of each program, judged again with today's corpus, so a line moves only when the program does.</p>
-  <div id="history-body"></div>
+  <p class="sub">Each program has its own page: its newest version in detail, and every earlier version.</p>
+  <div id="report-body" class="tiles"></div>
 
   <h2 id="reading">Reading the numbers</h2>
   <p class="note"><b>This is not a ranking.</b> Each program is driven by its own adapter, the adapters do not exercise the same commands, and all of them were written by the corpus's author, so a weak adapter can look like a weak program. Programs are compared only on the items every one of them was asked.</p>
@@ -146,8 +143,6 @@ const f2 = x => x.toFixed(2) + "%";
 const num = n => n.toLocaleString("en-US");
 const COLOR = { exact: "var(--exact)", gap: "var(--gap)", gaps: "var(--gap)", refused: "var(--gap)", defect: "var(--defect)", defects: "var(--defect)",
   snapped: "var(--snapped)", split: "var(--split)", empty: "var(--none)", unaccepted: "var(--defect)" };
-const CLASS_NAME = { subtol: "Thinner than the tolerance", nonmanifold: "Contact along a line or at a point", empty: "The result is nothing" };
-const CHOICE_NAME = { exact: "built exactly", snapped: "sliver merged away", split: "split into bodies", empty: "returned nothing", refused: "refused", unaccepted: "not an accepted answer", defects: "defect" };
 
 function tile(parent, k, v, n, color) {
   const t = el("div", { class: "tile" });
@@ -176,7 +171,6 @@ function stacked(grid, name, sub, parts, total, unit) {
   grid.append(el("div"), key, el("div"));
 }
 const buildParts = b => [["exact", "built exactly", b.exact], ["gap", "gaps", b.gaps], ["defect", "defects", b.defects]];
-const latParts = x => ["exact", "snapped", "split", "empty", "refused", "unaccepted", "defects"].map(k => [k, CHOICE_NAME[k], x[k]]);
 
 function numbersTable(rows) {
   const t = el("table"), head = el("tr");
@@ -186,111 +180,6 @@ function numbersTable(rows) {
     const b = r.build, tr = el("tr");
     [r.label, num(b.n), num(b.exact) + "  " + f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps) + "  " + f1(pct(b.gaps, b.n)), num(b.defects) + "  " + f1(pct(b.defects, b.n)),
      r.refuse.refused + " of " + r.refuse.n, num(r.defects) + " of " + num(r.asked), f2(pct(r.defects, r.asked)), r.skipped].forEach(c => tr.append(el("td", {}, String(c))));
-    t.append(tr);
-  });
-  const d = el("div", { class: "scroll" }); d.append(t); return d;
-}
-
-// A small line chart: series = [{name, color, y[], dash}], one shared y axis in percent.
-function lineChart(runs, series, opts) {
-  const W = 520, H = 230, L = 40, R = 16, T = 26, B = 30;
-  const all = series.flatMap(s => s.y);
-  const step = opts.step, lo = Math.max(0, Math.floor((Math.min(...all) - step * 0.3) / step) * step);
-  const hi = Math.min(100, Math.max(lo + step, Math.ceil((Math.max(...all) + step * 0.3) / step) * step));
-  const fmt = opts.fmt || f1;
-  const x = i => runs.length === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (runs.length - 1);
-  const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
-  const wrap = el("div", { class: "plot" });
-  const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opts.title + " by version; the table below has the same numbers" });
-  for (let v = lo; v <= hi + 1e-9; v += step) {
-    svg.append(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v - lo) < 1e-9 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
-    svg.append(sv("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, (step < 1 ? v.toFixed(1) : v.toFixed(0)) + "%"));
-  }
-  const every = Math.ceil(runs.length / 6);
-  runs.forEach((r, i) => { if ((runs.length - 1 - i) % every === 0) svg.append(sv("text", { x: x(i), y: H - 10, "text-anchor": "middle" }, r.version)); });
-  const cross = sv("line", { y1: T, y2: H - B, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
-  svg.append(cross);
-  series.forEach(s => {
-    const attrs = { points: s.y.map((v, i) => x(i) + "," + y(v)).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" };
-    if (s.dash) attrs["stroke-dasharray"] = "5 4";
-    svg.append(sv("polyline", attrs));
-    if (!s.dash) s.y.forEach((v, i) => svg.append(sv("circle", { cx: x(i), cy: y(v), r: 3.5, fill: s.color, stroke: "var(--surface)", "stroke-width": 2 })));
-  });
-  const main = series[0], n = runs.length - 1;
-  svg.append(sv("text", { x: W - R, y: 14, "text-anchor": "end", class: "val" }, runs[n].version + ": " + fmt(main.y[n])));
-  svg.append(sv("text", { x: L, y: 14, class: "lab" }, runs[0].version + ": " + fmt(main.y[0])));
-  const tip = el("div", { class: "tip" });
-  const hit = sv("rect", { x: L - 10, y: T, width: W - L - R + 20, height: H - T - B, fill: "transparent" });
-  svg.append(hit);
-  const move = ev => {
-    const box = svg.getBoundingClientRect(), px = (ev.clientX - box.left) * W / box.width;
-    let i = 0; runs.forEach((_, k) => { if (Math.abs(x(k) - px) < Math.abs(x(i) - px)) i = k; });
-    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
-    tip.textContent = "";
-    const r = runs[i];
-    tip.append(el("b", {}, r.version), document.createTextNode(r.released ? "  " + r.released.slice(0, 10) : ""));
-    series.forEach(s => { const row = el("div"); const dot = el("i", { class: "chip" }); dot.style.background = s.color; row.append(dot, document.createTextNode(s.name + ": " + fmt(s.y[i]) + (s.detail ? "  (" + s.detail(r) + ")" : ""))); tip.append(row); });
-    tip.style.display = "block";
-    const left = x(i) * box.width / W;
-    tip.style.left = Math.max(0, Math.min(left + 12, box.width - tip.offsetWidth - 4)) + "px";
-    tip.style.top = "26px";
-  };
-  hit.addEventListener("pointermove", move);
-  hit.addEventListener("pointerdown", move);
-  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
-  wrap.append(svg, tip);
-  const card = el("div", { class: "card" });
-  card.append(el("h3", {}, opts.title), el("p", { class: "sub" }, opts.sub));
-  if (series.length > 1) card.append(legend(series.map(s => [s.name, s.color, true])));
-  card.append(wrap);
-  return card;
-}
-
-function versionsTable(runs) {
-  const t = el("table"), head = el("tr");
-  ["Version", "Released", "Must build", "Built exactly", "", "Families weighing the same", "Gaps", "", "Must refuse: refused", "Defects, all asked", "", "wrong", "invalid", "mismeasured", "no answer", "crash", "Skipped"].forEach(h => head.append(el("th", {}, h)));
-  t.append(head);
-  [...runs].reverse().forEach(r => {
-    const b = r.build, tr = el("tr");
-    [r.version + (r.prerelease ? " (pre)" : ""), r.released ? r.released.slice(0, 10) : "", num(b.n), num(b.exact), f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps), f1(pct(b.gaps, b.n)),
-     r.refuse.refused + " of " + r.refuse.n, r.defects, f2(pct(r.defects, r.asked)), r.kinds.wrong, r.kinds["invalid-body"], r.kinds.mismeasured, r.kinds.hang, r.kinds.crash, r.skipped]
-      .forEach(c => tr.append(el("td", {}, String(c))));
-    t.append(tr);
-  });
-  const d = el("div", { class: "scroll" }); d.append(t); return d;
-}
-
-function changesTable(runs) {
-  const t = el("table"), head = el("tr");
-  ["From", "To", "Items both were asked", "Exact gained", "Exact lost", "Defects fixed", "New defects"].forEach(h => head.append(el("th", {}, h)));
-  t.append(head);
-  for (let i = runs.length - 1; i > 0; i--) {
-    const c = runs[i].changes; if (!c) continue;
-    const tr = el("tr");
-    tr.append(el("td", {}, runs[i - 1].version), el("td", {}, runs[i].version), el("td", {}, num(c.both)),
-      el("td", c.exact_gained ? { class: "up" } : {}, c.exact_gained ? "+" + c.exact_gained : "0"), el("td", c.exact_lost ? { class: "down" } : {}, c.exact_lost ? "−" + c.exact_lost : "0"),
-      el("td", c.defects_fixed ? { class: "up" } : {}, c.defects_fixed ? "−" + c.defects_fixed : "0"), el("td", c.defects_new ? { class: "down" } : {}, c.defects_new ? "+" + c.defects_new : "0"));
-    t.append(tr);
-  }
-  const d = el("div", { class: "scroll" }); d.append(t); return d;
-}
-
-function heat(runs, key, names) {
-  const t = el("table", { class: "heat" }), head = el("tr");
-  head.append(el("th", {}, key === "subsystems" ? "Subsystem" : "Family"));
-  runs.forEach(r => head.append(el("th", {}, r.version)));
-  head.append(el("th", {}, "Must-build items"));
-  t.append(head);
-  names.forEach(n => {
-    if (!runs.some(r => r[key][n])) return;
-    const tr = el("tr"); tr.append(el("td", {}, n));
-    let last = 0;
-    runs.forEach(r => {
-      const c = r[key][n], td = el("td", {}, c ? Math.round(pct(c[0], c[1])) + "%" : "");
-      if (c) { td.style.background = "rgba(var(--shade)," + (0.05 + 0.5 * Math.pow(Math.max(0, (c[0] / c[1] - 0.4) / 0.6), 1.5)).toFixed(3) + ")"; td.title = c[0] + " of " + c[1] + " built exactly"; last = c[1]; }
-      tr.append(td);
-    });
-    tr.append(el("td", { class: "pre" }, last ? num(last) : ""));
     t.append(tr);
   });
   const d = el("div", { class: "scroll" }); d.append(t); return d;
@@ -368,7 +257,7 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
   const rep = document.getElementById("report-body");
   if (data.compare) {
     const cmp = data.compare, rows = cmp.rows;
-    const colorOf = {}; data.programs.forEach((p, i) => { colorOf[p.name] = "var(--p" + (i % 5 + 1) + ")"; });
+    const colorOf = {}; data.programs.forEach((p, i) => { colorOf[p.name] = "var(--p" + (i % 6 + 1) + ")"; });
     const colors = rows.map(r => colorOf[r.name]);
     cmpBody.append(el("p", { class: "sub" }, rows.map(r => r.name + " " + r.version).join(", ") + ", counted only on the " + num(cmp.items) + " scored items every one of them was asked."));
     const shared = key => Object.keys(rows[0][key]).filter(nm => rows.every(r => r[key][nm] && r[key][nm][1] > 0));
@@ -402,50 +291,10 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
   }
   data.programs.forEach(p => {
     const runs = p.runs, last = runs[runs.length - 1], b = last.build;
-    rep.append(el("h4", {}, p.name + " " + last.version));
-    rep.append(el("p", { class: "sub" }, "Every scored item its adapter can express: " + num(last.asked) + " asked, " + last.skipped + " skipped." + (last.released ? " Released " + last.released.slice(0, 10) + "." : "")));
-    const tiles = el("div", { class: "tiles" });
-    tile(tiles, "Built exactly, must-build items", f1(pct(b.exact, b.n)), num(b.exact) + " of " + num(b.n) + "; " + f1(last.exact_by_family) + " with families weighing the same", "var(--exact)");
-    tile(tiles, "Gaps, must-build items", f1(pct(b.gaps, b.n)), num(b.gaps) + " valid requests refused or not built", "var(--gap)");
-    tile(tiles, "Defects, all items asked", f2(pct(last.defects, last.asked)), num(last.defects) + " of " + num(last.asked) + ": " + last.kinds.wrong + " wrong, " + last.kinds["invalid-body"] + " invalid, " + last.kinds.mismeasured + " mismeasured, " + (last.kinds.hang + last.kinds.crash) + " no answer or crash", "var(--defect)");
-    tile(tiles, "Must-refuse items refused", last.refuse.refused + " of " + last.refuse.n, last.refuse.defects ? last.refuse.defects + " built something from a request with no answer" : "none built from a request with no answer", "var(--none)");
-    rep.append(tiles);
-    const c1 = el("div", { class: "card" });
-    c1.append(el("h3", {}, "Must-build items: how each one ended"));
-    const g1 = el("div", { class: "bars" }); stacked(g1, "Must build", "regular and degenerate", buildParts(b), b.n, "items"); c1.append(g1); rep.append(c1);
-    const c2 = el("div", { class: "card" });
-    c2.append(el("h3", {}, "Where more than one answer is right: what it chose"), el("p", { class: "sub" }, "Shown, not scored. Every colour except red is an accepted answer, so a long amber bar here is a choice, not a failure."));
-    const g2 = el("div", { class: "bars" });
-    Object.keys(CLASS_NAME).forEach(k => { const x = last.latitude[k]; if (x && x.n) stacked(g2, CLASS_NAME[k], k, latParts(x), x.n, "items"); });
-    c2.append(g2); rep.append(c2);
-  });
-
-  // ---- History
-  const hist = document.getElementById("history-body");
-  data.programs.forEach(p => {
-    const runs = p.runs, last = runs[runs.length - 1];
-    hist.append(el("h4", {}, p.name));
-    hist.append(el("p", { class: "sub" }, runs.length === 1 ? "One version run so far: " + last.version + "." : runs.length + " versions, " + runs[0].version + " to " + last.version + "."));
-    if (runs.length > 1) {
-      const trio = el("div", { class: "trio" });
-      trio.append(lineChart(runs, [
-        { name: "Built exactly", color: "var(--exact)", y: runs.map(r => pct(r.build.exact, r.build.n)), detail: r => num(r.build.exact) + " of " + num(r.build.n) },
-        { name: "Families weighing the same", color: "var(--split)", dash: true, y: runs.map(r => r.exact_by_family) },
-      ], { title: "Built exactly", sub: "Must-build items. Higher is better.", step: 5 }));
-      trio.append(lineChart(runs, [
-        { name: "Gaps", color: "var(--gap)", y: runs.map(r => pct(r.build.gaps, r.build.n)), detail: r => num(r.build.gaps) + " of " + num(r.build.n) },
-      ], { title: "Gaps", sub: "Must-build items refused or not built. Lower is better.", step: 5 }));
-      trio.append(lineChart(runs, [
-        { name: "Defects", color: "var(--defect)", y: runs.map(r => pct(r.defects, r.asked)), detail: r => r.defects + " of " + num(r.asked) },
-      ], { title: "Defects", sub: "All scored items asked. Lower is better.", step: 0.5, fmt: f2 }));
-      hist.append(trio);
-      hist.append(el("p", { class: "note" }, "Three charts, three scales: each has its own axis, so read the numbers, not the slopes against each other."));
-      const ch = el("div", { class: "card" }); ch.append(el("h3", {}, "What changed from each version to the next"), el("p", { class: "sub" }, "Paired, on the items both versions were asked. Exact changes are on must-build items; defects are on all items."), changesTable(runs)); hist.append(ch);
-    }
-    const t1 = el("div", { class: "card" }); t1.append(el("h3", {}, "Every version"), versionsTable(runs)); hist.append(t1);
-    const t2 = el("div", { class: "card" }); t2.append(el("h3", {}, "Built exactly, by subsystem"), el("p", { class: "sub" }, "Must-build items only."), heat(runs, "subsystems", c.subsystems)); hist.append(t2);
-    const fams = Object.keys(c.family_subsystem).sort();
-    const det = el("details", { class: "card" }); det.append(el("summary", {}, "Built exactly, by family (" + fams.length + " families)"), heat(runs, "families", fams)); hist.append(det);
+    const a = el("a", { class: "tile", href: "program.html?p=" + encodeURIComponent(p.key) });
+    a.append(el("div", { class: "k" }, p.name + " " + last.version), el("div", { class: "v" }, f1(pct(b.exact, b.n))),
+      el("div", { class: "n" }, "built exactly; " + (runs.length > 1 ? runs.length + " versions" : "one version") + " run"));
+    rep.append(a);
   });
 }).catch(e => { document.getElementById("compare-body").textContent = "Could not load data/summary.json (" + e.message + "). Build the site with: python -m cadexact.site"; });
 </script>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History · CAD's last stand</title>
+<style>
+  :root {
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7;
+    --exact:#2a78d6; --gap:#eda100; --defect:#e34948; --snapped:#1baf7a; --split:#6250d6; --none:#a9a8a0;
+    --shade:42,120,214; --link:#1c5cab;
+    --p1:#6250d6; --p2:#1baf7a; --p3:#eb6834; --p4:#e87ba4; --p5:#008300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+      --exact:#3987e5; --gap:#c98500; --defect:#d03b3b; --snapped:#199e70; --split:#9085e9; --none:#6f6e69;
+      --shade:57,135,229; --link:#86b6ef;
+      --p1:#9085e9; --p2:#199e70; --p3:#d95926; --p4:#d55181; --p5:#0ca30c;
+    }
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header.top { position:sticky; top:0; z-index:5; background:var(--surface); border-bottom:1px solid var(--grid); }
+  header.top div { max-width:1080px; margin:0 auto; padding:9px 20px; display:flex; gap:22px; align-items:baseline; flex-wrap:wrap; }
+  header.top b { font-size:15px; }
+  header.top a { text-decoration:none; font-size:14px; }
+  header.top a:hover { text-decoration:underline; }
+  main { max-width:1080px; margin:0 auto; padding:22px 20px 60px; }
+  a { color:var(--link); }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:44px 0 4px; padding-top:8px; border-top:1px solid var(--grid); scroll-margin-top:52px; }
+  h3 { font-size:15px; margin:0 0 2px; }
+  h4 { font-size:17px; margin:26px 0 2px; }
+  p { margin:6px 0; }
+  .sub { color:var(--ink2); }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin:14px 0; }
+  .tile { background:var(--surface); border:1px solid var(--grid); border-radius:10px; padding:12px 14px; border-top:4px solid var(--grid); }
+  .tile .k { color:var(--ink2); font-size:12.5px; }
+  .tile .v { font-size:28px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .tile .n { color:var(--ink2); font-size:12.5px; }
+  .card { background:var(--surface); border:1px solid var(--grid); border-radius:10px; padding:14px 16px; margin:12px 0; }
+  .card > p.sub { font-size:13px; margin:0 0 8px; }
+  .groups { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; margin:14px 0; }
+  .groups .card { margin:0; }
+  .groups p { font-size:13.5px; color:var(--ink2); }
+  .legend { display:flex; gap:16px; font-size:12.5px; color:var(--ink2); margin:4px 0 8px; flex-wrap:wrap; }
+  .legend i, .chip { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:6px; }
+  .legend i.line { height:3px; width:16px; vertical-align:middle; }
+  .trio { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px; }
+  .trio .card { margin:0; }
+  .plot { position:relative; }
+  svg { display:block; width:100%; height:auto; overflow:visible; }
+  svg text { fill:var(--muted); font-size:11.5px; font-family:inherit; }
+  svg text.lab { fill:var(--ink2); font-size:12px; }
+  svg text.val { fill:var(--ink); font-size:12.5px; font-weight:600; }
+  .tip { position:absolute; pointer-events:none; background:var(--surface); border:1px solid var(--axis); border-radius:8px; padding:7px 10px; font-size:12.5px;
+         box-shadow:0 2px 10px rgba(0,0,0,.12); display:none; white-space:nowrap; z-index:2; }
+  .tip b { font-weight:600; }
+  .bars { display:grid; grid-template-columns:max-content 1fr max-content; gap:8px 12px; align-items:center; font-size:13px; }
+  .bars .name { color:var(--ink); font-weight:600; }
+  .bars .name small { display:block; color:var(--ink2); font-weight:400; }
+  .bars .n { color:var(--ink2); font-variant-numeric:tabular-nums; text-align:right; }
+  .bar { display:flex; height:26px; gap:2px; min-width:120px; }
+  .bar span { display:block; height:100%; min-width:2px; border-radius:3px; position:relative; }
+  .bar span:hover { outline:2px solid var(--ink); outline-offset:1px; }
+  .barkey { grid-column:2 / 3; font-size:12.5px; color:var(--ink2); margin:-4px 0 6px; display:flex; gap:14px; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+  .barkey b { color:var(--ink); font-weight:600; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; width:100%; }
+  th, td { padding:5px 8px; text-align:right; border-bottom:1px solid var(--grid); white-space:nowrap; }
+  th { color:var(--ink2); font-weight:600; font-size:12.5px; vertical-align:bottom; }
+  th:first-child, td:first-child { text-align:left; }
+  td.pre { color:var(--ink2); }
+  td.up { color:var(--exact); font-weight:600; } td.down { color:var(--defect); font-weight:600; }
+  .heat td { border-bottom:1px solid var(--surface); }
+  .note { color:var(--ink2); font-size:13.5px; }
+  code { font-family:ui-monospace, Consolas, monospace; font-size:13px; }
+  summary { cursor:pointer; font-weight:600; }
+  .duo { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:18px; align-items:center; }
+  @media (max-width: 820px) { .duo { grid-template-columns:1fr; } }
+  .score { display:grid; grid-template-columns:1fr; gap:10px; }
+  .score .row { border:1px solid var(--grid); border-left:5px solid var(--grid); border-radius:8px; padding:9px 12px; }
+  .score .row b.nm { font-size:15px; } .score .row small { color:var(--ink2); }
+  .score .big { font-size:30px; font-weight:600; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .score .rest { color:var(--ink2); font-size:13px; font-variant-numeric:tabular-nums; }
+  .lead { font-size:16.5px; max-width:760px; }
+  ol.how { margin:8px 0; padding-left:22px; max-width:760px; } ol.how li { margin:5px 0; }
+  details.more { margin:12px 0; } details.more > summary { color:var(--link); font-weight:400; }
+  #err { color:var(--ink2); }
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <b>CAD's last stand</b>
+  <a href="./">Latest results</a>
+  <a href="viewer/">Shapes</a>
+  <a href="https://github.com/theironchef/cads-last-stand">Repository</a>
+</div></header>
+<main>
+  <h1 id="title">History</h1>
+  <p class="sub" id="lead">Every version of this program, judged again with today's corpus, so a line moves only when the program does.</p>
+  <p id="others" class="note"></p>
+  <div id="report-body"><p id="err">Loading the results…</p></div>
+  <div id="history-body"></div>
+  <h2 id="reading">Reading the numbers</h2>
+  <p class="note"><b>Built exactly, gaps, defects.</b> A must-build item ends built exactly (right body count, volume inside its band), as a gap (a valid request refused), or as a defect: a bad answer handed over as good. Refusing is never a defect on a must-build item, and never a pass either.</p>
+  <p class="note"><b>Two exact rates.</b> "Built exactly" counts items. "Families weighing the same" is the mean of each family's exact rate, so a few large families do not decide it.</p>
+  <p class="note"><b>Changes between versions</b> are paired: they count the items both versions were asked, and give what was gained and what was lost separately, because a net change of zero can hide both.</p>
+  <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. <a href="data/summary.json">These numbers as JSON</a>.</p>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, text) => { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const sv = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const pct = (p, n) => n ? 100 * p / n : 0;
+const f1 = x => x.toFixed(1) + "%";
+const f2 = x => x.toFixed(2) + "%";
+const num = n => n.toLocaleString("en-US");
+const COLOR = { exact: "var(--exact)", gap: "var(--gap)", gaps: "var(--gap)", refused: "var(--gap)", defect: "var(--defect)", defects: "var(--defect)",
+  snapped: "var(--snapped)", split: "var(--split)", empty: "var(--none)", unaccepted: "var(--defect)" };
+const CLASS_NAME = { subtol: "Thinner than the tolerance", nonmanifold: "Contact along a line or at a point", empty: "The result is nothing" };
+const CHOICE_NAME = { exact: "built exactly", snapped: "sliver merged away", split: "split into bodies", empty: "returned nothing", refused: "refused", unaccepted: "not an accepted answer", defects: "defect" };
+
+function legend(entries) {
+  const d = el("div", { class: "legend" });
+  entries.forEach(([name, color, line]) => { const sp = el("span"); const sw = el("i", line ? { class: "line" } : {}); sw.style.background = color; sp.append(sw, document.createTextNode(name)); d.append(sp); });
+  return d;
+}
+
+// One 100% bar: parts = [[key, label, count]], with the counts written under it.
+function stacked(grid, name, sub, parts, total, unit) {
+  const nm = el("div", { class: "name" }, name); if (sub) nm.append(el("small", {}, sub));
+  const bar = el("div", { class: "bar", role: "img", "aria-label": name + ": " + parts.map(p => p[1] + " " + p[2]).join(", ") });
+  parts.filter(p => p[2] > 0).forEach(([key, label, n]) => {
+    const s = el("span", { title: label + ": " + num(n) + " of " + num(total) + " (" + f1(pct(n, total)) + ")" });
+    s.style.background = COLOR[key]; s.style.flex = n + " 0 0"; bar.append(s);
+  });
+  grid.append(nm, bar, el("div", { class: "n" }, num(total) + " " + unit));
+  const key = el("div", { class: "barkey" });
+  parts.filter(p => p[2] > 0).forEach(([k, label, n]) => { const sp = el("span"); const c = el("i", { class: "chip" }); c.style.background = COLOR[k]; sp.append(c, el("b", {}, f1(pct(n, total))), document.createTextNode(" " + label + " (" + num(n) + ")")); key.append(sp); });
+  grid.append(el("div"), key, el("div"));
+}
+const buildParts = b => [["exact", "built exactly", b.exact], ["gap", "gaps", b.gaps], ["defect", "defects", b.defects]];
+const latParts = x => ["exact", "snapped", "split", "empty", "refused", "unaccepted", "defects"].map(k => [k, CHOICE_NAME[k], x[k]]);
+
+// A small line chart: series = [{name, color, y[], dash}], one shared y axis in percent.
+function lineChart(runs, series, opts) {
+  const W = 520, H = 230, L = 40, R = 16, T = 26, B = 30;
+  const all = series.flatMap(s => s.y);
+  const step = opts.step, lo = Math.max(0, Math.floor((Math.min(...all) - step * 0.3) / step) * step);
+  const hi = Math.min(100, Math.max(lo + step, Math.ceil((Math.max(...all) + step * 0.3) / step) * step));
+  const fmt = opts.fmt || f1;
+  const x = i => runs.length === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (runs.length - 1);
+  const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+  const wrap = el("div", { class: "plot" });
+  const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opts.title + " by version; the table below has the same numbers" });
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    svg.append(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v - lo) < 1e-9 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.append(sv("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, (step < 1 ? v.toFixed(1) : v.toFixed(0)) + "%"));
+  }
+  const every = Math.ceil(runs.length / 6);
+  runs.forEach((r, i) => { if ((runs.length - 1 - i) % every === 0) svg.append(sv("text", { x: x(i), y: H - 10, "text-anchor": "middle" }, r.version)); });
+  const cross = sv("line", { y1: T, y2: H - B, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  svg.append(cross);
+  series.forEach(s => {
+    const attrs = { points: s.y.map((v, i) => x(i) + "," + y(v)).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" };
+    if (s.dash) attrs["stroke-dasharray"] = "5 4";
+    svg.append(sv("polyline", attrs));
+    if (!s.dash) s.y.forEach((v, i) => svg.append(sv("circle", { cx: x(i), cy: y(v), r: 3.5, fill: s.color, stroke: "var(--surface)", "stroke-width": 2 })));
+  });
+  const main = series[0], n = runs.length - 1;
+  svg.append(sv("text", { x: W - R, y: 14, "text-anchor": "end", class: "val" }, runs[n].version + ": " + fmt(main.y[n])));
+  svg.append(sv("text", { x: L, y: 14, class: "lab" }, runs[0].version + ": " + fmt(main.y[0])));
+  const tip = el("div", { class: "tip" });
+  const hit = sv("rect", { x: L - 10, y: T, width: W - L - R + 20, height: H - T - B, fill: "transparent" });
+  svg.append(hit);
+  const move = ev => {
+    const box = svg.getBoundingClientRect(), px = (ev.clientX - box.left) * W / box.width;
+    let i = 0; runs.forEach((_, k) => { if (Math.abs(x(k) - px) < Math.abs(x(i) - px)) i = k; });
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    tip.textContent = "";
+    const r = runs[i];
+    tip.append(el("b", {}, r.version), document.createTextNode(r.released ? "  " + r.released.slice(0, 10) : ""));
+    series.forEach(s => { const row = el("div"); const dot = el("i", { class: "chip" }); dot.style.background = s.color; row.append(dot, document.createTextNode(s.name + ": " + fmt(s.y[i]) + (s.detail ? "  (" + s.detail(r) + ")" : ""))); tip.append(row); });
+    tip.style.display = "block";
+    const left = x(i) * box.width / W;
+    tip.style.left = Math.max(0, Math.min(left + 12, box.width - tip.offsetWidth - 4)) + "px";
+    tip.style.top = "26px";
+  };
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerdown", move);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+  wrap.append(svg, tip);
+  const card = el("div", { class: "card" });
+  card.append(el("h3", {}, opts.title), el("p", { class: "sub" }, opts.sub));
+  if (series.length > 1) card.append(legend(series.map(s => [s.name, s.color, true])));
+  card.append(wrap);
+  return card;
+}
+
+function versionsTable(runs) {
+  const t = el("table"), head = el("tr");
+  ["Version", "Released", "Must build", "Built exactly", "", "Families weighing the same", "Gaps", "", "Must refuse: refused", "Defects, all asked", "", "wrong", "invalid", "mismeasured", "no answer", "crash", "Skipped"].forEach(h => head.append(el("th", {}, h)));
+  t.append(head);
+  [...runs].reverse().forEach(r => {
+    const b = r.build, tr = el("tr");
+    [r.version + (r.prerelease ? " (pre)" : ""), r.released ? r.released.slice(0, 10) : "", num(b.n), num(b.exact), f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps), f1(pct(b.gaps, b.n)),
+     r.refuse.refused + " of " + r.refuse.n, r.defects, f2(pct(r.defects, r.asked)), r.kinds.wrong, r.kinds["invalid-body"], r.kinds.mismeasured, r.kinds.hang, r.kinds.crash, r.skipped]
+      .forEach(c => tr.append(el("td", {}, String(c))));
+    t.append(tr);
+  });
+  const d = el("div", { class: "scroll" }); d.append(t); return d;
+}
+
+function changesTable(runs) {
+  const t = el("table"), head = el("tr");
+  ["From", "To", "Items both were asked", "Exact gained", "Exact lost", "Defects fixed", "New defects"].forEach(h => head.append(el("th", {}, h)));
+  t.append(head);
+  for (let i = runs.length - 1; i > 0; i--) {
+    const c = runs[i].changes; if (!c) continue;
+    const tr = el("tr");
+    tr.append(el("td", {}, runs[i - 1].version), el("td", {}, runs[i].version), el("td", {}, num(c.both)),
+      el("td", c.exact_gained ? { class: "up" } : {}, c.exact_gained ? "+" + c.exact_gained : "0"), el("td", c.exact_lost ? { class: "down" } : {}, c.exact_lost ? "−" + c.exact_lost : "0"),
+      el("td", c.defects_fixed ? { class: "up" } : {}, c.defects_fixed ? "−" + c.defects_fixed : "0"), el("td", c.defects_new ? { class: "down" } : {}, c.defects_new ? "+" + c.defects_new : "0"));
+    t.append(tr);
+  }
+  const d = el("div", { class: "scroll" }); d.append(t); return d;
+}
+
+function heat(runs, key, names) {
+  const t = el("table", { class: "heat" }), head = el("tr");
+  head.append(el("th", {}, key === "subsystems" ? "Subsystem" : "Family"));
+  runs.forEach(r => head.append(el("th", {}, r.version)));
+  head.append(el("th", {}, "Must-build items"));
+  t.append(head);
+  names.forEach(n => {
+    if (!runs.some(r => r[key][n])) return;
+    const tr = el("tr"); tr.append(el("td", {}, n));
+    let last = 0;
+    runs.forEach(r => {
+      const c = r[key][n], td = el("td", {}, c ? Math.round(pct(c[0], c[1])) + "%" : "");
+      if (c) { td.style.background = "rgba(var(--shade)," + (0.05 + 0.5 * Math.pow(Math.max(0, (c[0] / c[1] - 0.4) / 0.6), 1.5)).toFixed(3) + ")"; td.title = c[0] + " of " + c[1] + " built exactly"; last = c[1]; }
+      tr.append(td);
+    });
+    tr.append(el("td", { class: "pre" }, last ? num(last) : ""));
+    t.append(tr);
+  });
+  const d = el("div", { class: "scroll" }); d.append(t); return d;
+}
+
+fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+  const c = data.corpus, rep = document.getElementById("report-body"), hist = document.getElementById("history-body");
+  rep.textContent = "";
+  const want = new URLSearchParams(location.search).get("p");
+  const p = data.programs.find(q => q.key === want);
+  const others = document.getElementById("others");
+  others.append(document.createTextNode(p ? "Other programs: " : "Pick a program: "));
+  data.programs.filter(q => q !== p).forEach((q, i) => { if (i) others.append(document.createTextNode(", ")); others.append(el("a", { href: "program.html?p=" + encodeURIComponent(q.key) }, q.name)); });
+  if (!p) { document.getElementById("lead").textContent = "No program is named in the address."; return; }
+  const runs = p.runs, last = runs[runs.length - 1], b = last.build;
+  document.title = p.name + ": history · CAD's last stand";
+  document.getElementById("title").textContent = p.name;
+  document.getElementById("lead").textContent = (runs.length === 1 ? "One version run so far: " + last.version + "." : runs.length + " versions, " + runs[0].version + " to " + last.version + ", each judged again with today's corpus, so a line moves only when the program does.");
+
+  rep.append(el("h2", {}, "The newest version: " + last.version));
+  rep.append(el("p", { class: "sub" }, "Every scored item its adapter can express: " + num(last.asked) + " asked, " + last.skipped + " skipped." + (last.released ? " Released " + last.released.slice(0, 10) + "." : "")));
+  const c1 = el("div", { class: "card" });
+  c1.append(el("h3", {}, "Must-build items: how each one ended"));
+  const g1 = el("div", { class: "bars" }); stacked(g1, "Must build", "regular and degenerate", buildParts(b), b.n, "items"); c1.append(g1); rep.append(c1);
+  const c2 = el("div", { class: "card" });
+  c2.append(el("h3", {}, "Where more than one answer is right: what it chose"), el("p", { class: "sub" }, "Shown, not scored. Every colour except red is an accepted answer, so a long amber bar here is a choice, not a failure."));
+  const g2 = el("div", { class: "bars" });
+  Object.keys(CLASS_NAME).forEach(k => { const x = last.latitude[k]; if (x && x.n) stacked(g2, CLASS_NAME[k], k, latParts(x), x.n, "items"); });
+  c2.append(g2); rep.append(c2);
+
+  hist.append(el("h2", {}, "Every version"));
+  if (runs.length > 1) {
+    const trio = el("div", { class: "trio" });
+    trio.append(lineChart(runs, [
+      { name: "Built exactly", color: "var(--exact)", y: runs.map(r => pct(r.build.exact, r.build.n)), detail: r => num(r.build.exact) + " of " + num(r.build.n) },
+      { name: "Families weighing the same", color: "var(--split)", dash: true, y: runs.map(r => r.exact_by_family) },
+    ], { title: "Built exactly", sub: "Must-build items. Higher is better.", step: 5 }));
+    trio.append(lineChart(runs, [
+      { name: "Gaps", color: "var(--gap)", y: runs.map(r => pct(r.build.gaps, r.build.n)), detail: r => num(r.build.gaps) + " of " + num(r.build.n) },
+    ], { title: "Gaps", sub: "Must-build items refused or not built. Lower is better.", step: 5 }));
+    trio.append(lineChart(runs, [
+      { name: "Defects", color: "var(--defect)", y: runs.map(r => pct(r.defects, r.asked)), detail: r => r.defects + " of " + num(r.asked) },
+    ], { title: "Defects", sub: "All scored items asked. Lower is better.", step: 0.5, fmt: f2 }));
+    hist.append(trio);
+    hist.append(el("p", { class: "note" }, "Three charts, three scales: each has its own axis, so read the numbers, not the slopes against each other."));
+  }
+  const t1 = el("div", { class: "card" }); t1.append(el("h3", {}, "The numbers, version by version"), versionsTable(runs)); hist.append(t1);
+  if (runs.length > 1) { const ch = el("div", { class: "card" }); ch.append(el("h3", {}, "What changed from each version to the next"), el("p", { class: "sub" }, "Paired, on the items both versions were asked. Exact changes are on must-build items; defects are on all items."), changesTable(runs)); hist.append(ch); }
+  const t2 = el("div", { class: "card" }); t2.append(el("h3", {}, "Built exactly, by subsystem"), el("p", { class: "sub" }, "Must-build items only."), heat(runs, "subsystems", c.subsystems)); hist.append(t2);
+  const fams = Object.keys(c.family_subsystem).sort();
+  const det = el("details", { class: "card" }); det.append(el("summary", {}, "Built exactly, by family (" + fams.length + " families)"), heat(runs, "families", fams)); hist.append(det);
+}).catch(e => { document.getElementById("report-body").textContent = "Could not load data/summary.json (" + e.message + "). Build the site with: python -m cadexact.site"; });
+</script>
+</body>
+</html>
