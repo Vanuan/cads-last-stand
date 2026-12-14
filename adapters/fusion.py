@@ -20,12 +20,20 @@ One Fusion process runs the items one at a time. If an item gets no answer in --
 seconds, or Fusion's process ends, this file stops Fusion (and the error-report window
 of a Fusion that died, without sending a report), records the item as `timeout` or
 `crash`, starts Fusion again and goes on. By default it also starts Fusion again every
-1,000 items, and waits while the machine has less than 4 GB of memory free. Run it with
-no other Fusion work open.
+1,000 items, and waits while the machine has less than --pause-below MB of memory free
+(4,096), until it has --resume-above (the same by default). It stops only the Fusion
+processes it started itself, by their process ids, and will not start while another
+Fusion runs (it may hold someone's unsaved work): close that one first.
 
 Notes on what the rows test:
 - Direct modelling: each item's design is set to direct modelling (no timeline); a
-  parametric design gives the same bodies more slowly.
+  parametric design gives the same bodies more slowly. A recipe that needs a timeline
+  keeps Fusion's default, a design with history: an edit, a link, mates (assembly
+  constraints do not solve in direct modelling), a subdivision cage, sheet metal,
+  configurations, a pipe (Fusion's Pipe ends the Fusion process in direct modelling) and
+  a constrained sketch (only with history do a sketch's dimensions drive it). There a body or a
+  construction plane, axis or point given by its shape is made in a base feature of its
+  own, and a pattern's seed copy is kept and combined with its copies.
 - Primitives are the API's primitive bodies (TemporaryBRepManager: box, cylinder or cone,
   sphere, torus) added to the design; join, cut and intersect are Fusion's Combine.
   Fusion's own Box, Cylinder, Sphere and Torus features cannot be made from its API
@@ -61,17 +69,62 @@ Notes on what the rows test:
   process in direct modelling, on a plain box face as well. `vertex_chamfer` is
   unsupported: no Fusion feature cuts a corner off by a plane.
 - Sheets: Fusion's surface features (Extrude, Revolve, Loft and Sweep with `isSolid`
-  false, Patch, Thicken, Stitch at 1e-5 mm, Trim, Extend, Offset); the side of a thicken or
-  an offset is the face's normal at the recipe's point. Surface bodies are not counted,
-  measured nor checked. This part was written from the API reference and has not been run.
-- Round trip: Fusion's STEP export of the root component, the document closed, and the
-  file imported into a new document; what comes back is measured.
+  false, Patch, Thicken, Stitch at 1e-5 mm, Trim, Extend, Offset); an open chain of curves
+  is an open profile, or for a loft a path; the side of a thicken or an offset is the
+  face's normal at the recipe's point. Surface bodies are not counted, measured nor checked.
+- Corpus 0.6.0's steps: `fillet_variable` is Fusion's variable-radius fillet, its start
+  radius at the edge's end at `start`; `full_round` its full round fillet; `chamfer_angle`
+  its distance-and-angle chamfer, flipped as a two-distance chamfer is; a `constrained`
+  profile the sketch's own dimensions and constraints, a side not at its length after the
+  solve refused in the adapter's words; an `offset` profile the sketch's Offset, the
+  polygon's own lines made construction lines; `split_face` Split Face along a vector by
+  the sketched curves; `std_hole` the hole command with an ISO clearance hole (Fusion's
+  close, normal and loose fits for fine, medium and coarse) or an ISO metric tapped hole,
+  the thread not modelled; `pipe` Pipe along sketch lines with the sketch's fillets at the
+  bends; `mesh_solid` a mesh body of the recipe's triangles and Mesh Convert (faceted);
+  `sheet_base` and `sheet_flange` a sheet metal component whose rule has the recipe's
+  thickness, bend radius and K-factor, its base flange and edge flanges (height from the
+  outer faces, bend inside), `flat_area` the top face of its flat pattern; `edit` of a box
+  or a cylinder: it is Fusion's parametric one (a sketched rectangle or circle, fixed in
+  place, with driving dimensions, extruded) and the edit sets its parameters, a feature
+  that then fails being a refusal in Fusion's words; `link` another occurrence of the
+  linked part's own component (the part is built in one), `combine` Fusion's Combine with
+  the tools kept (a linked copy is the part's own component: a combine that used it up
+  would take it from the part too), the copy's occurrence then hidden and not counted;
+  `subdiv` Fusion's Form, the cage's faces added one at a time with Add Face next to those
+  already there, sharing their vertices, every edge creased, the form finished into a
+  solid; `mate` Fusion's assembly constraints (a preview in its API), each part built in
+  a component of its own, the fixed ones grounded, one constraint set per pair of parts
+  in the recipe's order: concentric an Align of the round faces (unflipped unless their
+  axes were built opposed), flush an Align of the planar faces (unflipped: the normals the
+  same way; the offset along the first face's normal), coincident the same Align flipped,
+  angle an Angle about a face of the second part square to the axis; `save_reopen`
+  Fusion's own archive (.f3d, a local file) imported into a new document, bodies found
+  again by name.
+- Unsupported, each with its reason in the row: `helix_sweep` (Fusion's Coil has no API),
+  `undo` and `redo` (no API undo; a command run from a script runs only after it), `frame`
+  and `mold_split` (no such command), `lattice` (in Fusion's UI only), `move_face` and
+  `vertex_chamfer` (below), a STEP file in inches (Fusion's export ignores the design's
+  units), a clearance hole (the API keeps its standard but cuts the input's diameter), and
+  the measures `section`, `draft_angle`, `min_thickness`, `undercut`, `cut_length`,
+  `compare` and `short_edges`. A command this Fusion user's licence does not allow (IGES
+  export, configurations) answers unsupported with Fusion's words.
+- Round trip: Fusion's STEP or IGES export of the root component, the document closed,
+  and the file imported into a new document; what comes back is measured.
 - Measures: the physical properties at Fusion's very high accuracy. Inertia: Fusion gives
   the moments about the world origin, in kg cm^2 for the body's material, with the
   products as tensor entries (the negatives of the integrals); they are moved to the
   centre of mass with Fusion's own mass and centre, and converted to density 1 in mm^5
   with the body's volume over its mass. Interference: the volume of the bodies Fusion's
   Interference finds, coincident faces left out. Clearance: Measure's minimum distance.
+  Contains: the body's point containment (inside, on, outside); distance: Measure's
+  minimum distance from the point; face_area and edge_length: the picked face's and edge's
+  own; volume_at: the volume of the one solid body Fusion classes the point inside;
+  curvature: the larger principal curvature of the picked face at the point (its
+  evaluator); topology: solids, voids (shells past the first) and genus from the
+  Euler-Poincare formula over shells, faces, loops, edges and vertices, a face with no
+  loop on a torus counted as the whole torus it is; mesh: Fusion's binary STL export in
+  mm with the chord asked as its surface deviation, measured here with cadexact.mesh.
 - `bodies` counts the lumps of the solid bodies (Fusion puts pieces that do not touch in
   bodies of their own, so this is also Fusion's body count). `valid` says every body is
   closed (`isSolid`): Fusion's API has no check of a body beyond that. Volume, area,
@@ -222,6 +275,36 @@ def _pids(image):
     return pids
 
 
+class _ProcessEntry(ctypes.Structure):
+    _fields_ = [("dwSize", ctypes.c_ulong), ("cntUsage", ctypes.c_ulong), ("th32ProcessID", ctypes.c_ulong),
+                ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", ctypes.c_ulong),
+                ("cntThreads", ctypes.c_ulong), ("th32ParentProcessID", ctypes.c_ulong),
+                ("pcPriClassBase", ctypes.c_long), ("dwFlags", ctypes.c_ulong), ("szExeFile", ctypes.c_wchar * 260)]
+
+
+def _children(image, parents):
+    """The processes named `image` whose parent is one of `parents`."""
+    k32 = ctypes.windll.kernel32
+    k32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    k32.Process32FirstW.argtypes = k32.Process32NextW.argtypes = [ctypes.c_void_p, ctypes.POINTER(_ProcessEntry)]
+    k32.CloseHandle.argtypes = [ctypes.c_void_p]
+    snap = k32.CreateToolhelp32Snapshot(0x00000002, 0)
+    if not snap or snap == ctypes.c_void_p(-1).value:
+        return []
+    out = []
+    try:
+        pe = _ProcessEntry()
+        pe.dwSize = ctypes.sizeof(_ProcessEntry)
+        ok = k32.Process32FirstW(snap, ctypes.byref(pe))
+        while ok:
+            if pe.szExeFile.lower() == image.lower() and pe.th32ParentProcessID in parents:
+                out.append(pe.th32ProcessID)
+            ok = k32.Process32NextW(snap, ctypes.byref(pe))
+    finally:
+        k32.CloseHandle(snap)
+    return out
+
+
 def _memory_mb(pid):
     out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/FO", "CSV", "/NH"], capture_output=True, text=True).stdout
     for line in out.splitlines():
@@ -275,21 +358,36 @@ class Fusion:
         self.exe, self.log = exe, log
         self.client, self.version, self.stamp = None, None, None
         self.ran = 0                    # items since Fusion was started
+        self.mine = set()               # the Fusion processes this adapter started: it stops no other
+        self.started = set()            # every one it ever started (whose error-report windows it closes)
+        self.reports_before = set(_pids("cer_dialog.exe"))     # error-report windows it never closes
         with open(os.path.join(HERE, "fusion_worker.py"), encoding="utf-8") as f:
             self.src = f.read()
+
+    def alive(self):
+        return set(_pids("Fusion360.exe")) & self.mine
 
     def up(self):
         if self.client is not None:
             return
-        if not _port_open():
+        others = set(_pids("Fusion360.exe")) - self.mine
+        if others:
+            # it may hold someone's unsaved work: neither used nor stopped
+            raise SystemExit("a Fusion this adapter did not start is running (process %s): close it and run again"
+                             % ", ".join(str(p) for p in sorted(others)))
+        if not self.alive():
             self.stop()
-            subprocess.Popen([self.exe], creationflags=0x00000008 | 0x00000200, close_fds=True)
+            p = subprocess.Popen([self.exe], creationflags=0x00000008 | 0x00000200, close_fds=True)
+            self.mine.add(p.pid)
             t0 = time.time()
             while not _port_open():
                 if time.time() - t0 > 600:
                     raise SystemExit("Fusion's MCP server did not open port %d in 600 s" % PORT)
                 time.sleep(2)
-            self.log("Fusion started (%d s)" % (time.time() - t0))
+            self.mine |= set(_pids("Fusion360.exe")) - others
+            self.started |= self.mine
+            self.log("Fusion started (%d s, process %s)"
+                     % (time.time() - t0, ", ".join(str(p) for p in sorted(self.mine))))
         for _ in range(90):
             try:
                 self.client = Client()
@@ -323,25 +421,32 @@ class Fusion:
         if "err" in box:
             e = box["err"]
             if isinstance(e, (ConnectionError, urllib.error.URLError, socket.timeout, Gone, OSError)) \
-                    or not _pids("Fusion360.exe"):
+                    or not self.alive():
                 raise Gone(str(e))
             raise e
         return box["out"]
 
     def stop(self):
-        """Stop Fusion and the error-report window of a Fusion that died (no report is sent)."""
-        for pid in _pids("Fusion360.exe"):
-            subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
-        for pid in _pids("cer_dialog.exe"):
+        """Stop the Fusion this adapter started, and the error-report window of one of them
+        that died (no report is sent); no other process."""
+        reports = set(_children("cer_dialog.exe", self.started))
+        if not set(_pids("Fusion360.exe")) - self.mine:
+            # a dead Fusion's report window comes from a short-lived helper, not from Fusion
+            # itself: one that opened since the adapter began, while no other Fusion runs, is
+            # one of its own Fusion's
+            reports |= set(_pids("cer_dialog.exe")) - self.reports_before
+        for pid in sorted(self.alive()) + sorted(reports):
             subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
         t0 = time.time()
-        while (_pids("Fusion360.exe") or _port_open()) and time.time() - t0 < 60:
+        while self.alive() and time.time() - t0 < 60:
             time.sleep(1)
+        while _port_open() and not (set(_pids("Fusion360.exe")) - self.mine) and time.time() - t0 < 60:
+            time.sleep(1)
+        self.mine = set(self.alive())
         self.client = None
 
     def memory_mb(self):
-        pids = _pids("Fusion360.exe")
-        return sum(_memory_mb(p) or 0 for p in pids)
+        return sum(_memory_mb(p) or 0 for p in self.alive())
 
 
 def scrub(msg, workdir):
@@ -351,9 +456,16 @@ def scrub(msg, workdir):
 
 
 def observe(fusion, item, opts, workdir, log):
-    while free_memory_mb() < opts.pause_below:
-        log("free memory %d MB: waiting" % free_memory_mb())
-        time.sleep(30)
+    if free_memory_mb() < opts.pause_below:
+        if fusion.client is not None:
+            # Fusion's own memory is part of what is short: stop it first (it starts again
+            # below), or the wait could be for memory Fusion itself holds
+            log("free memory %d MB: stopping Fusion (%d MB) before waiting" % (free_memory_mb(), fusion.memory_mb()))
+            fusion.stop()
+        # wait until there is --resume-above free again (by default the same as --pause-below)
+        while free_memory_mb() < max(opts.pause_below, opts.resume_above or 0):
+            log("free memory %d MB: waiting" % free_memory_mb())
+            time.sleep(30)
     if fusion.client is not None and (fusion.ran >= opts.restart_every or fusion.memory_mb() > opts.restart_above):
         log("restarting Fusion after %d items (%d MB)" % (fusion.ran, fusion.memory_mb()))
         fusion.stop()
@@ -413,6 +525,18 @@ def observe(fusion, item, opts, workdir, log):
     elif chord is not None and os.path.exists(mesh_path):
         obs["mesh"] = _run.measure_mesh(mesh_path)
         obs["mesh"]["chord"] = chord
+    asked = obs.pop("asked_mesh", None)
+    if asked:
+        # a `mesh` measure: the STL Fusion wrote at the chord asked, measured by cadexact.mesh
+        if obs.get("status") == "built":
+            m = _run.measure_mesh(asked) if os.path.exists(asked) else {"error": "no STL file"}
+            if m.get("volume") is None:
+                obs.update(status="refused", message="the measure failed: %s" % (m.get("error") or "an empty mesh"))
+            else:
+                obs.setdefault("measures", {}).update(mesh_volume=m["volume"],
+                                                      watertight=1 if m.get("watertight") else 0)
+        if os.path.exists(asked):
+            os.remove(asked)
     if isinstance(obs.get("message"), str):
         obs["message"] = scrub(obs["message"], workdir)
     return obs
@@ -431,6 +555,8 @@ def main():
                          "(results/README.md gives it); the published file does not use it")
     ap.add_argument("--workdir", help="where the STEP files of round trips are written (default: a new temporary folder)")
     ap.add_argument("--pause-below", type=int, default=4096, help="MiB of free memory below which items wait")
+    ap.add_argument("--resume-above", type=int, default=0,
+                    help="MiB of free memory items wait for once they wait (default: --pause-below)")
     ap.add_argument("--restart-every", type=int, default=1000, help="items after which Fusion is started again")
     ap.add_argument("--restart-above", type=int, default=12000, help="MiB of Fusion's memory above which it is started again")
     opts = ap.parse_args()
@@ -441,7 +567,15 @@ def main():
         print(time.strftime("%H:%M:%S"), msg, flush=True)
 
     fusion = Fusion(exe, log)
-    fusion.up()
+    log("free memory %d MB" % free_memory_mb())
+    while free_memory_mb() < max(opts.pause_below, opts.resume_above or 0):
+        log("free memory %d MB: waiting before starting Fusion" % free_memory_mb())
+        time.sleep(30)
+    try:
+        fusion.up()
+    except BaseException:
+        fusion.stop()
+        raise
     version = fusion.version
     with open(opts.items, encoding="utf-8") as f:
         items = [json.loads(l) for l in f]
@@ -458,12 +592,13 @@ def main():
         n[0] += 1
         counts[obs["status"]] = counts.get(obs["status"], 0) + 1
         if n[0] % 50 == 0:
-            log("%d done: %s" % (n[0], counts))
+            log("%d done: %s; free memory %d MB" % (n[0], counts, free_memory_mb()))
         return obs
 
     try:
         results, ran = _run.run(items, order, out, one, opts)
     finally:
+        fusion.stop()                   # the Fusion this run started, and nothing else
         if own:
             shutil.rmtree(workdir, ignore_errors=True)
     tally = {}
