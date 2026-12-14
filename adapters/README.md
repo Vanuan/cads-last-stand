@@ -58,6 +58,9 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `delete_face` | `body`, `faces` | delete the picked faces and close the gap by extending the faces around it |
 | `move_face` | `body`, `faces`, `by` [x,y,z] | move the picked faces by a vector, their neighbours following |
 | `helix_sweep` | `name`, `mode`, `axis` {`point`, `dir`}, `plane`, `profile`, `pitch`, `turns` | carry the profile round the axis `turns` times by the right-hand rule while it rises `pitch` per turn along `dir`; the profile lies in `plane`, which holds the axis (`plane.point` is `axis.point` and the plane's y is `axis.dir`), at u > 0; the solid ends in the profile's first and last places, half planes through the axis. Where turns overlap, the solid is the set swept |
+| `fillet_variable` | `body`, `edge` (one pick), `r0`, `r1`, `start` {`point`} | round one straight edge with a radius running linearly from `r0` at the end at `start` to `r1` at the other (the section's shape is the program's own: these items are `convention`) |
+| `full_round` | `body`, `middle` (a face pick), `sides` (two face picks) | replace the middle face by a round tangent to both side faces: the radius is the program's to find, not given |
+| `chamfer_angle` | `body`, `edges`, `d`, `tan`, `d_face` (a face pick) | bevel the edges by a setback `d` on `d_face` and an angle from `d_face` whose tangent is `tan` (an adapter passes atan(tan) in its program's angle unit) |
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
 | `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later measure is of what came back |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |

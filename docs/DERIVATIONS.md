@@ -785,6 +785,26 @@ t = 2πn; nothing is added or capped.
 tests/test_helix.py integrates the swept set directly (the union of the shifted
 sections over a grid in r and φ), for every helix item, to 0.2%.
 
+## Variable rounds, full rounds and angle chamfers
+
+- blend.fillet_variable: if the section square to the edge at s is a quarter circle of
+  radius r(s), the material taken from the edge is (1 − π/4) r(s)² per unit length, and
+  for r linear from r0 to r1 over L = 60 the integral of r² is L (r0² + r0 r1 + r1²)/3
+  (r 2 → 4: 560, so 60000 − 560 + 140π; r 1 → 5: 620, 60000 − 620 + 155π). A rolling
+  ball of changing radius is not that surface: its contact lines move toward the larger
+  end and its section square to the edge is not a circle, so it removes a little less.
+  Neither is forced by "a round from r0 to r1", so the items are `convention`.
+- blend.full_round: a 60 × 40 × t slab, end face x = 60 replaced by the half cylinder of
+  radius t/2 about the line x = 60 − t/2, z = t/2 (the only circle tangent to the top
+  and bottom faces that meets the end's place). Volume 2400t − (t/2 · t · 40 −
+  π (t/2)² · 20): t = 6, 13680 + 180π; t = 2, 4720 + 20π. Checked against the reference
+  solid by `verify`.
+- blend.chamfer_angle: the top front edge of the 60 × 40 × 25 block cut by the plane
+  through (y = d, z = 25) and (y = 0, z = 25 − d tan a): a triangular prism of legs d
+  and d tan a, 60 long, comes off (d = 4: tan 3/4 → 360, tan 12/5 → 1152), and the bevel
+  is √(d² + d² tan² a) wide, rational for these tangents (5 and 52/5). The trap is the
+  angle measured from the front face (setback d / tan a there).
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

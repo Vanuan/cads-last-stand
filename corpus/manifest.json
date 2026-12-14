@@ -1,12 +1,12 @@
 {
   "counts": {
     "class": {
-      "convention": 155,
-      "degenerate": 665,
+      "convention": 157,
+      "degenerate": 667,
       "empty": 71,
       "invalid": 33,
       "nonmanifold": 205,
-      "regular": 6773,
+      "regular": 6775,
       "subtol": 2422
     },
     "family": {
@@ -18,11 +18,14 @@
       "asm.rod_plate": 25,
       "asm.rods": 25,
       "asm.socket": 92,
+      "blend.chamfer_angle": 2,
       "blend.chamfer_edge": 44,
       "blend.chamfer_rim": 24,
       "blend.fillet_all": 107,
       "blend.fillet_edges": 170,
       "blend.fillet_rim": 65,
+      "blend.fillet_variable": 2,
+      "blend.full_round": 2,
       "bool.blind": 9,
       "bool.boss": 9,
       "bool.cap": 56,
@@ -136,12 +139,12 @@
     },
     "label": {
       "application": 387,
-      "kernel": 9523,
+      "kernel": 9529,
       "modeler": 414
     },
     "subsystem": {
       "assembly": 296,
-      "blend": 410,
+      "blend": 416,
       "boolean": 33,
       "chain": 2868,
       "contact": 967,
@@ -164,12 +167,12 @@
       "validation": 14
     }
   },
-  "items": 10324,
+  "items": 10330,
   "relative_allowance": "0.000000001",
-  "scored": 10169,
-  "sha256": "939a918f99a61ee8cc98d87e9fe713412cd7d3a55c8208243eda3e0e3a7dddc4",
+  "scored": 10173,
+  "sha256": "71ccc0c06250a9e1df196e5f499edaa49989ac17d5677f061be9fd86837ebbe2",
   "size_box_mm": "500000",
-  "tier_A": 7736,
+  "tier_A": 7742,
   "tier_B": 1365,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

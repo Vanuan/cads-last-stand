@@ -81,7 +81,8 @@ import _run  # noqa: E402
 
 AXES = {"+x": [1.0, 0.0, 0.0], "+y": [0.0, 1.0, 0.0], "+z": [0.0, 0.0, 1.0]}
 PROBE = 0.0001          # half the side of the cube a pick is measured against
-NO_COMMAND = {"vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances"}
+NO_COMMAND = {"fillet_variable": "the adapter does not name the start vertex a variable fillet needs",
+              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances"}
 # what a version says about a type, a value, a field, a command or a query it does not know
 UNKNOWN = ("unknown variant `", "unknown field `", "unknown command ", "unknown query ", "unknown argument ")
 
@@ -863,6 +864,29 @@ def step(doc, st, names, feats):
             s["size"] = {"type": "two_distances", "distance1": F(st["d1"]), "distance2": F(st["d2"])}
             s["reference_face"] = doc.picks("face", b, [st["d1_face"]])[0]
         doc.add({"type": "chamfer", "body": b, "sets": [s]})
+        return
+    if op == "chamfer_angle":
+        b = _ref(st, names)
+        edges = doc.picks("edge", b, st["edges"])
+        doc.add({"type": "chamfer", "body": b, "sets": [{
+            "edges": edges, "tangent_chain": False, "reference_face": doc.picks("face", b, [st["d_face"]])[0],
+            "size": {"type": "distance_angle", "distance": F(st["d"]), "angle": math.atan(F(st["tan"]))}}]})
+        return
+    if op == "full_round":
+        # MitCad's full round takes the middle face's two edges: those whose names hold the
+        # middle face and a side face
+        b = _ref(st, names)
+        mid = doc.picks("face", b, [st["middle"]])[0]
+        sides = doc.picks("face", b, st["sides"])
+        found = []
+        for e in doc.q({"query": "edges", "body": b}):
+            n = e["name"]
+            if mid in n and any(sd in n for sd in sides):
+                found.append(n)
+        if len(found) != 2:
+            raise Refused("%d edges between the middle face and the side faces" % len(found))
+        doc.add({"type": "fillet", "body": b, "sets": [{"edges": found, "size": {"type": "full_round"},
+                                                        "tangent_chain": False}]})
         return
     if op == "shell":
         b = _ref(st, names)

@@ -25,6 +25,8 @@ Where the Part workbench has no command for a step:
                                      the faces' Wires: Euler-Poincare gives the genus
   helix_sweep                        PartDesign's Additive Helix of a sketch of the profile (in a
                                      document of its own), joined or cut with Part's booleans
+  fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
+  chamfer_angle, full_round          unsupported (Part's makeChamfer takes two distances; no full round)
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
@@ -770,6 +772,18 @@ def run(build):
         elif op == "scale":
             for k in st["bodies"]:
                 bodies[k] = scale(bodies[k], st)
+        elif op == "fillet_variable":
+            b = bodies[st["body"]]
+            found = edges_at(b, st["edge"])
+            if len(found) != 1:
+                raise Refused("%d edges at the picked point" % len(found))
+            e = found[0]
+            # makeFillet(r1, r2, edges): r1 at the edge's first vertex, the radius linear between
+            first = e.Vertexes[0].Point
+            r0, r1 = F(st["r0"]), F(st["r1"])
+            if (first - P(st["start"]["point"])).Length > (e.Vertexes[-1].Point - P(st["start"]["point"])).Length:
+                r0, r1 = r1, r0
+            bodies[st["body"]] = checked(b.makeFillet(r0, r1, [e]), "the variable fillet")
         elif op == "delete_face":
             bodies[st["body"]] = delete_faces(bodies[st["body"]], st)
         elif op == "measure":

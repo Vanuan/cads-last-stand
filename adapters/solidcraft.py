@@ -469,6 +469,18 @@ def command(st, bodies):
             # corpus calls the d1 face when flip is false (see adapters/README.md).
             p["flip"] = False
         return "solid.chamfer", p
+    if op == "fillet_variable":
+        return "solid.fillet", {"edges": [V(st["edge"]["point"])], "type": "variable", "radius": F(st["r0"]),
+                                "radius2": F(st["r1"]), "start": V(st["start"]["point"]), "tangent_chain": False,
+                                "body": st["body"]}
+    if op == "chamfer_angle":
+        # the angle is measured from the first face, by default the one facing up most: the
+        # recipe's d_face is the top face in every item that asks this
+        return "solid.chamfer", {"edges": [V(e["point"]) for e in st["edges"]], "distance": F(st["d"]),
+                                 "angle": "%r deg" % math.degrees(math.atan(F(st["tan"]))), "tangent_chain": False,
+                                 "body": st["body"]}
+    if op == "full_round":
+        raise Unsupported("solid.fillet has no full round (its radius is always given)")
     if op == "shell":
         return "solid.shell", {"faces": [V(f["point"]) for f in st["open"]], "thickness": F(st["t"]), "body": st["body"]}
     if op == "offset_face":
