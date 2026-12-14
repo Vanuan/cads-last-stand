@@ -50,6 +50,12 @@
   .legend { display:flex; gap:16px; font-size:12.5px; color:var(--ink2); margin:4px 0 8px; flex-wrap:wrap; }
   .legend i, .chip { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:6px; }
   .legend i.line { height:3px; width:16px; vertical-align:middle; }
+  .toggles { gap:8px; }
+  .toggles button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--axis); border-radius:999px; padding:3px 11px; cursor:pointer; }
+  .toggles button:hover { border-color:var(--ink2); }
+  .toggles button[aria-pressed="false"] { color:var(--ink2); border-style:dashed; text-decoration:line-through; }
+  .toggles button[aria-pressed="false"] i { opacity:.25; }
+  p.hint { margin-top:-2px; }
   .trio { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px; }
   .trio .card { margin:0; }
   .plot { position:relative; }
@@ -214,10 +220,13 @@ function radar(rows, key, names, colors) {
     const c = Math.cos(ang(i)), sn = Math.sin(ang(i)), [x, y] = pt(i, R + 12);
     svg.append(sv("text", { x: x, y: y + 4 + 5 * sn, class: "lab", "text-anchor": Math.abs(c) < 0.2 ? "middle" : c > 0 ? "start" : "end" }, nm));
   });
-  rows.forEach((r, k) => {
+  const shown = rows.map(() => true);
+  const outlines = rows.map((r, k) => {
+    const g = sv("g"); svg.append(g);
     const pts = names.map((nm, i) => pt(i, rad(val(r, nm))));
-    svg.append(sv("polygon", { points: pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" "), fill: colors[k], "fill-opacity": 0.08, stroke: colors[k], "stroke-width": 2, "stroke-linejoin": "round" }));
-    pts.forEach(q => svg.append(sv("circle", { cx: q[0], cy: q[1], r: 3.5, fill: colors[k], stroke: "var(--surface)", "stroke-width": 1.5 })));
+    g.append(sv("polygon", { points: pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" "), fill: colors[k], "fill-opacity": 0.08, stroke: colors[k], "stroke-width": 2, "stroke-linejoin": "round" }));
+    pts.forEach(q => g.append(sv("circle", { cx: q[0], cy: q[1], r: 3.5, fill: colors[k], stroke: "var(--surface)", "stroke-width": 1.5 })));
+    return g;
   });
   [[LOW, 0], [60, rad(60)], [80, rad(80)], [100, R]].forEach(([v, d]) => {
     svg.append(sv("rect", { x: cx + 3, y: cy - d - 8, width: 34, height: 15, fill: "var(--surface)", "fill-opacity": 0.8, rx: 3 }));
@@ -232,7 +241,7 @@ function radar(rows, key, names, colors) {
     const i = Math.round(a / (2 * Math.PI / n)) % n, nm = names[i];
     spokes.forEach((l, k) => { l.setAttribute("stroke", k === i ? "var(--ink2)" : "var(--grid)"); l.setAttribute("stroke-width", k === i ? 1.5 : 1); });
     tip.textContent = ""; tip.append(el("b", {}, nm), document.createTextNode("  " + num(rows[0][key][nm][1]) + " must-build items"));
-    rows.forEach((r, k) => { const row = el("div"), dot = el("i", { class: "chip" }); dot.style.background = colors[k]; row.append(dot, document.createTextNode(r.name + ": " + f1(val(r, nm)) + "  (" + num(r[key][nm][0]) + ")")); tip.append(row); });
+    rows.forEach((r, k) => { if (!shown[k]) return; const row = el("div"), dot = el("i", { class: "chip" }); dot.style.background = colors[k]; row.append(dot, document.createTextNode(r.name + ": " + f1(val(r, nm)) + "  (" + num(r[key][nm][0]) + ")")); tip.append(row); });
     tip.style.display = "block";
     const [sx, sy] = pt(i, R * 0.55);
     tip.style.left = Math.max(0, Math.min(sx * box.width / W + 12, box.width - tip.offsetWidth - 4)) + "px";
@@ -241,6 +250,8 @@ function radar(rows, key, names, colors) {
   hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
   hit.addEventListener("pointerleave", () => { tip.style.display = "none"; spokes.forEach(l => { l.setAttribute("stroke", "var(--grid)"); l.setAttribute("stroke-width", 1); }); });
   wrap.append(svg, tip);
+  // Show or hide one program's outline (the legend's buttons call this).
+  wrap.show = (k, on) => { shown[k] = on; outlines[k].style.display = on ? "" : "none"; tip.style.display = "none"; };
   return wrap;
 }
 
@@ -300,7 +311,16 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
     const subs = shared("subsystems").sort((x, y) => mean("subsystems", y) - mean("subsystems", x));
     const card0 = el("div", { class: "card" });
     card0.append(el("h3", {}, "Built exactly, by kind of work"), el("p", { class: "sub" }, "One spoke for each of the corpus's " + subs.length + " subsystems with must-build items (the " + c.families + " families, grouped). Farther out is better: the rim is 100% built exactly, the centre " + 40 + "%. Spokes run clockwise from the strongest on average to the weakest."));
-    card0.append(legend(rows.map((r, k) => [r.name + " " + r.version, colors[k], true])));
+    const chart = radar(rows, "subsystems", subs, colors);
+    const keys = el("div", { class: "legend toggles", role: "group", "aria-label": "Programs shown on the chart" });
+    rows.forEach((r, k) => {
+      const b = el("button", { type: "button", "aria-pressed": "true", title: "Show or hide " + r.name + " on the chart" }), sw = el("i", { class: "line" });
+      sw.style.background = colors[k]; b.append(sw, document.createTextNode(r.name + " " + r.version));
+      b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); chart.show(k, on); });
+      keys.append(b);
+    });
+    card0.append(keys);
+    if (rows.length > 1) card0.append(el("p", { class: "sub hint" }, "Click a program to take it off the chart or put it back."));
     const duo = el("div", { class: "duo" }), score = el("div", { class: "score" });
     rows.forEach((r, k) => {
       const b = r.build, row = el("div", { class: "row" }); row.style.borderLeftColor = colors[k];
@@ -309,7 +329,7 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
         el("div", { class: "rest" }, f1(pct(b.gaps, b.n)) + " gaps (" + num(b.gaps) + ")  ·  " + f2(pct(r.defects, r.asked)) + " defects (" + num(r.defects) + " of all " + num(r.asked) + ")"));
       score.append(row);
     });
-    duo.append(radar(rows, "subsystems", subs, colors), score); card0.append(duo);
+    duo.append(chart, score); card0.append(duo);
     const d0 = el("details", { class: "more" }); d0.append(el("summary", {}, "The chart as a table"), cmpTable(rows, "subsystems", subs, "Subsystem")); card0.append(d0);
     cmpBody.append(card0);
     const card = el("div", { class: "card" });
