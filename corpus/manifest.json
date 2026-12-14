@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6815,
+      "regular": 6818,
       "subtol": 2422
     },
     "family": {
@@ -124,6 +124,7 @@
       "sketch.loft_top": 12,
       "sketch.offset": 5,
       "sketch.pocket_floor": 19,
+      "sketch.project": 3,
       "sketch.revolve": 41,
       "sketch.revolve_axis": 156,
       "sketch.sweep": 17,
@@ -152,7 +153,7 @@
     "label": {
       "application": 404,
       "kernel": 9537,
-      "modeler": 436
+      "modeler": 439
     },
     "subsystem": {
       "assembly": 301,
@@ -177,19 +178,19 @@
       "query": 45,
       "seam": 428,
       "sheet": 5,
-      "sketch": 541,
+      "sketch": 544,
       "state": 3,
       "surface": 261,
       "topology": 17,
       "validation": 14
     }
   },
-  "items": 10377,
+  "items": 10380,
   "relative_allowance": "0.000000001",
-  "scored": 10216,
-  "sha256": "0d62c134c28be7e8f0c4dd1274e1b8f21131c6ea062496c0a820dd23253414b3",
+  "scored": 10219,
+  "sha256": "fa9342f11365f4364788cd0c323bf00908acbf1740ec66977ea28a2a3878f641",
   "size_box_mm": "500000",
-  "tier_A": 7787,
+  "tier_A": 7790,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

@@ -501,6 +501,13 @@ def commands(st, bodies, k, signs=None):
         return [("edit." + op, {})] * int(st["count"])
     if op == "save_reopen":
         raise Unsupported("a save and reopen before the last step")
+    if op == "split_face":
+        # the profile sketched in its plane, then solid.split_face with that sketch swept
+        # along the recipe's direction onto the picked face
+        sk = "sk%d" % k
+        return _sketched(sk, st["plane"], st["profile"]) + [
+            ("solid.split_face", {"faces": [V(st["face"]["point"])], "body": st["body"], "sketch": sk,
+                                  "loops": True, "direction": V(st["dir"])})]
     if op == "mate":
         at = (signs or {}).get("mate") or [None] * len(st["rules"])
         return [("component.activate.parent", {})] + [_mate(r, p) for r, p in zip(st["rules"], at)]
@@ -939,6 +946,10 @@ def _ask_commands(step, names=None):
         elif w == "edge_length":
             cmds.append({"command": "inspect.measure", "params": {"items": [
                 {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "face_area":
+            for f in step["faces"]:
+                cmds.append({"command": "inspect.measure", "params": {"items": [
+                    {"type": "face", "body": step["body"], "point": V(f["point"])}]}})
         elif w == "flat_area":
             cmds.append({"command": "sheet.flat_pattern", "params": {"body": step["body"]}})
         elif w == "topology":
@@ -1030,6 +1041,14 @@ def measures(cli, tmp, scr, step, timeout):
         if a is None:
             return {}, "the flat pattern's outline is not one loop", secs
         return {"flat_area": a}, "", secs
+    if "face_area" in what:
+        got = {}
+        for k, r in enumerate(replies[-len(cmds):]):
+            items = r.get("items") or []
+            if len(items) != 1 or items[0].get("area_mm2") is None:
+                return {}, "no area for the face picked at %s" % step["faces"][k]["point"], secs
+            got["face_area.%d" % k] = items[0]["area_mm2"]
+        return got, "", secs
     if "edge_length" in what:
         items = replies[-1].get("items") or []
         if len(items) != 1 or items[0].get("length_mm") is None:

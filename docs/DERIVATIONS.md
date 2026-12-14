@@ -965,6 +965,24 @@ measures are then those of two primitives in known places.
 The interference band is that of two bodies (§ Two bodies) and the clearance band 2τ plus
 1e-9 of the pair's size.
 
+## Projection
+
+sketch.project: the split does not change the body (volume 60000 for the block; half a
+cylinder of radius 20 and height 60, 12000π, for the others); the pieces' areas are the
+test.
+- box_circle: projected square onto the top face, the circle is itself: 100π inside it,
+  2400 − 100π outside.
+- cyl_square, cyl_offset: the body is the half y ≥ 0 of the cylinder, so each line along
+  −Y meets the round face once. The line at x meets it at the angle φ = asin(x/20) from
+  +Y, and the face's area element is 20 dφ dz. A rectangle from x0 to x1 and z0 to z1
+  gives 20 (asin(x1/20) − asin(x0/20)) (z1 − z0): x from −10 to 10 and z from 20 to 40,
+  20 · (π/3) · 20 = 400π/3; x from 0 to 12 and z from 10 to 50, 20 · asin(3/5) · 40 =
+  800 asin(3/5) = 800 (π/2 − atan(4/3)). The rest of the round face (1200π in all) is
+  1200π less these. The points picked lie on the circle x² + y² = 400: (0, 20), (5.6,
+  19.2), (16, 12), (−12, 16).
+The band on a piece's area is τ times its boundary's length (the dividing curve moved by
+τ) and 1e-5.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value
