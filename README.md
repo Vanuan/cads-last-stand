@@ -19,9 +19,10 @@ items all five were asked:
 | SOLIDWORKS 2027 SP0.0 | 94.7% | 1.6% | 4.32% |
 
 The first two columns are over the 7,077 items that must build; defects (a wrong body, an
-invalid one, a wrong number, no answer) are over all 9,696. This is not a ranking: each
-program runs through its own adapter, and all five adapters were written by the corpus's
-author.
+invalid one, a wrong number, no answer) are over all 9,696. All of them are items of
+corpus 0.5.0: so far only SolidCraft 0.64.0 has been run on the 421 items that 0.6.0
+added ([results/README.md](results/README.md)). This is not a ranking: each program runs
+through its own adapter, and all five adapters were written by the corpus's author.
 
 ## Use
 

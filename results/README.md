@@ -10,7 +10,11 @@ python -m cadexact.history results/mitcad-*.jsonl
 python -m cadexact.history results/freecad-*.jsonl
 ```
 
-The numbers below are those commands' output on corpus 0.5.0 (9,992 items, 9,853 scored).
+The numbers below are those commands' output on corpus 0.6.0 (10,413 items, 10,252
+scored). Only SolidCraft 0.64.0 has been run on the 421 items that 0.6.0 added; the other
+programs' files hold the 9,992 items of corpus 0.5.0. So the comparisons below are all on
+items of corpus 0.5.0, and SolidCraft 0.64.0 on the whole of corpus 0.6.0 has a section
+of its own ([SolidCraft 0.64.0 on corpus 0.6.0](#solidcraft-0640-on-corpus-060)).
 
 ### What is reported, and why there is no pass rate
 
@@ -34,7 +38,7 @@ Its rate is over every scored item the program was asked.
 ### The five programs on the same items
 
 Only these figures compare like with like: the five programs, on the 9,696 scored items
-that all five adapters can express.
+that all five adapters can express, every one of them an item of corpus 0.5.0.
 
 | | SolidCraft 0.64.0 | FreeCAD 26.3 | MitCad 0.85.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
@@ -72,7 +76,10 @@ Where more than one answer is right, on the same items:
 | `empty` | Fusion 2707.1.23 | 63 | 0 | 0 | 0 | 63 | 0 | 0 | 0 |
 | `empty` | SOLIDWORKS 2027 SP0.0 | 63 | 0 | 0 | 0 | 0 | 63 | 0 | 0 |
 
-### Each program on everything its adapter can express
+### Each program on everything its adapter can express, among the items of corpus 0.5.0
+
+These are not over the same items: each program is counted on the items of corpus 0.5.0
+that its adapter can express.
 
 | | SolidCraft 0.64.0 | FreeCAD 26.3 | MitCad 0.85.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
@@ -110,10 +117,11 @@ FreeCAD 26.3's meshes, like Fusion's, were made only for items first judged wron
 none of their exact results has one. The MitCad and SOLIDWORKS adapters export none:
 their wrong bodies are judged by the volume the program reports.
 
-Of SolidCraft's 1,360 refusals, 557 are gaps (valid must-build requests), 32 are the
-right answer to a request with no solid, 741 are accepted choices where more than one
-answer is right (665 of features thinner than the tolerance, 36 of contacts along a line
-or at a point, 40 of results that are empty), and 30 are on unscored convention items.
+On those items, of SolidCraft's 1,360 refusals, 557 are gaps (valid must-build requests),
+32 are the right answer to a request with no solid, 741 are accepted choices where more
+than one answer is right (665 of features thinner than the tolerance, 36 of contacts along
+a line or at a point, 40 of results that are empty), and 30 are on unscored convention
+items.
 Of MitCad 0.85.0's 636, 297 are gaps, 30 are the right answer to a request with no solid,
 198 are accepted choices (155 thinner than the tolerance, 3 contacts along a line or at a
 point, 40 empty results), and 111 are on unscored convention items. Of Fusion
@@ -124,14 +132,87 @@ answer to a request with no solid, 701 are accepted choices (524 thinner than th
 tolerance, 111 contacts along a line or at a point, 66 empty results), and 43 are on
 unscored convention items.
 
+### SolidCraft 0.64.0 on corpus 0.6.0
+
+Corpus 0.6.0 adds 421 items in 52 new families: sheets made into solids, questions asked
+of a finished body, topology counts, helical sweeps, parts placed by mates, history and
+direct edits, configurations, sheet metal, file exchange and more. SolidCraft 0.64.0 is
+the only program run on them so far, so they are in none of the comparisons above. Over
+the whole corpus, and over the new items alone:
+
+| | the whole corpus | the 421 new items |
+|---|---|---|
+| must-build items asked | 7,487 | 313 |
+| **built exactly** | 6,895 (92.1%) | 294 (93.9%) |
+| the same, every family weighing the same | 92.5% | 93.5% |
+| **gaps**: valid request refused, or nothing usable built | 567 (7.6%) | 10 (3.2%) |
+| defects among them | 25 (0.3%) | 9 (2.9%) |
+| must-refuse items refused | 36 of 36 | 4 of 4 |
+| **defects**, over all scored items asked | 37 of 10,221 (0.36%) | 9 of 368 (2.45%) |
+| a wrong body | 1 | 0 |
+| the right body with a wrong number reported for it | 32 | 8 |
+| a body the program's own check rejects, or that it cannot measure | 0 | 0 |
+| no answer in 120 s | 4 | 1 |
+| skipped: no command for the step or the question | 31 | 31 |
+| designs right in every pose and scale | 1,084 of 1,230 (88.1%) | 162 of 177 (91.5%) |
+| area agrees, on exact results | 5,444 of 5,450 | 270 of 272 |
+| centre of mass agrees | 1,678 of 1,683 | 106 of 107 |
+| bounding box agrees | 2,850 of 2,856 | 52 of 52 |
+
+Where more than one answer is right, the new items add 46 `subtol` items (30 built
+exactly, 16 refused) and 5 `empty` ones (all 5 returned no body); none is a defect. Of the
+22 unscored `convention` items, 14 are refused (a cylinder's wall thickened past its
+axis, 7, or offset to it or past it, 7) and 6 are skipped (lofts that close at a point,
+which `surface.loft` does not take as a section). Of the two variable rounds, the one
+from radius 2 to 4 is inside the band of the value the convention records and the one
+from 1 to 5 is 0.19 above it, twice the band: a rolling ball takes a little less than the
+quarter-circle sections that value counts (docs/DERIVATIONS.md).
+
+- **Defects (9).** Six points 0.00002 from the block's face, the hole's wall or the
+  ball's skin are called on the boundary by `inspect.classify_points`
+  (`query.contains`): it answers "on" up to 0.00002 from each of the three surfaces and
+  the right side from 0.0000201. Where a projected outline splits a cylinder's round
+  face, the face that is left comes back 2.39 and 2.83 mm² short (0.07% and 0.09%) while
+  the pieces split off are exact (`sketch.project`, 2). A plate with 1,000 holes cut one
+  step at a time (`many.features`) gets no answer in 120 s; built alone with no limit it
+  takes 512 s and is exact.
+- **Gaps (10)**, all in the surface families: a cylinder's wall thickened to its axis
+  (`surface.thicken_axis`, g = 0, 3 `degenerate` items: "the offset ... collapses"); the
+  same wall thickened or offset to 0.00002 from its axis, at size 1 (2: SMLib's check calls
+  the inner wall, of radius 0.00002, a zero-area face) and at size 1000 (2: "not a closed
+  solid" and an empty offset, at the origin as well); a cone lofted up to a circle of
+  radius 0.00002 and thickened outward, at size 1000 far from the origin
+  (`surface.loft_tip`: the offset is "not proved regular"; built at the origin, it is
+  exact); half a ball's skin of radius 0.2 offset outward far from the origin
+  (`surface.offset`: SMLib's check fails the offset sphere's parameterization; exact at
+  the origin); and a square trimmed by a circle that reaches 0.00002 past its sides, at
+  size 1000, then thickened (`surface.trim_reach`: "not a closed solid").
+- **No command (31 scored items)**: in the kernel, the distance from a point to a body
+  (6), a plane section's area (6), a full round (2), a strut lattice (2), a subdivision
+  cage (2) and the faces in undercut (1); in the application, IGES (2) and a STEP file in
+  inches (2), a linked copy of a body (2), a mold's core and cavity (2) and a face's
+  draft angle (1), a frame's cut list (1) and a model's short edges (2).
+- The other 294 new must-build items are built and measured exactly, among them 198 of
+  the 208 surface items, all 13 topology counts, the 10 helical sweeps, 5 assemblies
+  placed by mates, 5 direct edits after a STEP round trip, 4 history edits, 3
+  configuration tables, 4 sheet-metal flanges with their flat areas, 4 standard holes, 3
+  pipes, 3 frames of members, 3 meshes made solid, 3 geometry compares and the undo,
+  redo, save and reopen items. All 4 must-refuse items are refused.
+
 ## Nineteen SolidCraft releases
 
 Every results file is judged with today's corpus, so a row changes only when the program
-does.
+does, or when a release is run on items that the ones before it were not. The 0.64.0 row
+is over corpus 0.6.0: it counts the 421 items added in 0.6.0, which no earlier release was
+asked (313 must-build items asked, 4 must-refuse, 51 with more than one right answer, 31
+skipped for want of a command and 22 unscored conventions). On the items of
+corpus 0.5.0 alone, 0.64.0 reads 7,174 must build, 6,601 exact (92.0%; 92.1% by family),
+557 gaps (7.8%), 16 defects there, 32 of 32 refused, 28 defects of all asked (0.28%: 1
+wrong, 24 mismeasured, 3 hangs), none skipped, as it did before the corpus grew.
 
 | version | must build | exact | | by family | gaps | | defects there | must refuse | defects, all asked | | wrong | invalid-body | mismeasured | hang | crash | skipped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.64.0 | 7,174 | 6,601 | 92.0% | 92.1% | 557 | 7.8% | 16 | 32 of 32 | 28 | 0.28% | 1 | 0 | 24 | 3 | 0 | 0 |
+| 0.64.0 | 7,487 | 6,895 | 92.1% | 92.5% | 567 | 7.6% | 25 | 36 of 36 | 37 | 0.36% | 1 | 0 | 32 | 4 | 0 | 31 |
 | 0.63.0 | 7,174 | 6,554 | 91.4% | 91.8% | 605 | 8.4% | 15 | 32 of 32 | 26 | 0.26% | 1 | 0 | 22 | 3 | 0 | 0 |
 | 0.62.0 | 7,174 | 6,505 | 90.7% | 91.0% | 618 | 8.6% | 51 | 32 of 32 | 64 | 0.65% | 1 | 33 | 27 | 3 | 0 | 0 |
 | 0.61.0 | 7,174 | 6,408 | 89.3% | 90.3% | 706 | 9.8% | 60 | 32 of 32 | 76 | 0.77% | 4 | 42 | 27 | 3 | 0 | 0 |
@@ -156,24 +237,47 @@ the same items. Must-build items built exactly, by subsystem:
 
 | subsystem | 0.50.0 | 0.51.0 | 0.51.1 | 0.51.2 | 0.52.0 | 0.53.0 | 0.54.0 | 0.54.1 | 0.55.0 | 0.56.0 | 0.57.0 | 0.58.0 | 0.58.3 | 0.59.0 | 0.60.0 | 0.61.0 | 0.62.0 | 0.63.0 | 0.64.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| assembly | 141/200 | 153/200 | 153/200 | 154/200 | 156/200 | 153/200 | 156/200 | 156/200 | 156/200 | 156/200 | 156/200 | 164/200 | 164/200 | 164/200 | 164/200 | 164/200 | 168/200 | 172/200 | 171/200 |
-| blend | 271/316 | 276/316 | 276/316 | 276/316 | 276/316 | 277/316 | 277/316 | 277/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 299/316 | 299/316 | 301/316 | 301/316 |
+| assembly | 141/200 | 153/200 | 153/200 | 154/200 | 156/200 | 153/200 | 156/200 | 156/200 | 156/200 | 156/200 | 156/200 | 164/200 | 164/200 | 164/200 | 164/200 | 164/200 | 168/200 | 172/200 | 176/205 |
+| blend | 271/316 | 276/316 | 276/316 | 276/316 | 276/316 | 277/316 | 277/316 | 277/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 299/316 | 299/316 | 301/316 | 303/318 |
 | boolean | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 33/33 | 33/33 |
 | chain | 1611/2220 | 1740/2220 | 1740/2220 | 1740/2220 | 1740/2220 | 1768/2220 | 1830/2220 | 1830/2220 | 1830/2220 | 1830/2220 | 1830/2220 | 1855/2220 | 1853/2220 | 1852/2220 | 1855/2220 | 1896/2220 | 1956/2220 | 1975/2220 | 1994/2220 |
+| check |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| compare |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 |
+| configuration |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 |
 | contact | 417/502 | 431/502 | 431/502 | 439/502 | 440/502 | 443/502 | 433/502 | 433/502 | 431/502 | 431/502 | 433/502 | 438/502 | 438/502 | 438/502 | 438/502 | 438/502 | 438/502 | 445/502 | 446/502 |
 | draft | 28/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 50/64 | 50/64 | 50/64 |
-| edit | 150/157 | 153/156 | 153/156 | 153/156 | 173/188 | 173/188 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 186/201 | 186/201 | 186/201 | 186/201 |
-| exchange | 80/91 | 84/91 | 84/91 | 85/91 | 85/91 | 83/91 | 83/91 | 83/91 | 82/91 | 84/91 | 84/91 | 84/91 | 85/91 | 85/91 | 85/91 | 88/91 | 88/91 | 88/91 | 88/91 |
-| feature | 41/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 |
+| edit | 150/157 | 153/156 | 153/156 | 153/156 | 173/188 | 173/188 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 186/201 | 186/201 | 186/201 | 191/206 |
+| exchange | 80/91 | 84/91 | 84/91 | 85/91 | 85/91 | 83/91 | 83/91 | 83/91 | 82/91 | 84/91 | 84/91 | 84/91 | 85/91 | 85/91 | 85/91 | 88/91 | 88/91 | 88/91 | 93/96 |
+| feature | 41/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 46/52 |
+| frame |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 |
+| helix |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 10/10 |
+| history |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4/4 |
 | interaction | 629/800 | 680/800 | 680/800 | 680/800 | 692/800 | 700/800 | 717/800 | 717/800 | 717/800 | 718/800 | 719/800 | 720/800 | 720/800 | 720/800 | 720/800 | 727/800 | 730/800 | 730/800 | 730/800 |
 | intersection | 1049/1369 | 1097/1369 | 1097/1369 | 1113/1369 | 1115/1369 | 1196/1369 | 1196/1369 | 1196/1369 | 1184/1369 | 1184/1369 | 1184/1369 | 1189/1369 | 1189/1369 | 1260/1369 | 1260/1369 | 1293/1369 | 1308/1369 | 1309/1369 | 1327/1369 |
+| lattice |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| link |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| many |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2/3 |
 | mass | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 |
+| mold |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | offset | 144/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 178/192 | 178/192 | 178/192 | 178/192 | 178/192 | 178/192 | 179/192 | 179/192 |
 | pattern | 148/188 | 159/188 | 159/188 | 168/188 | 168/188 | 168/188 | 169/188 | 169/188 | 169/188 | 169/188 | 169/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 |
+| pipe |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 |
 | primitive | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 |
+| query |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 19/25 |
 | seam | 368/428 | 372/428 | 372/428 | 372/428 | 376/428 | 376/428 | 376/428 | 376/428 | 376/428 | 376/428 | 376/428 | 380/428 | 380/428 | 380/428 | 380/428 | 380/428 | 382/428 | 387/428 | 388/428 |
-| sketch | 264/365 | 263/365 | 263/365 | 264/365 | 264/365 | 267/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 313/365 | 315/365 | 324/365 | 333/365 |
+| sheet |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4/4 |
+| sketch | 264/365 | 263/365 | 263/365 | 264/365 | 264/365 | 267/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 313/365 | 315/365 | 324/365 | 341/375 |
+| state |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 |
+| subdivision |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| surface |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 198/208 |
+| topology |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 13/13 |
 | validation |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+In the 0.64.0 column the subsystems that only corpus 0.6.0 has are new, and six that were
+there before also count new items: assembly 176/205 (171/200 on the items of corpus 0.5.0),
+blend 303/318 (301/316), edit 191/206 (186/201), exchange 93/96 (88/91), feature 46/52
+(42/48) and sketch 341/375 (333/365). The check, lattice, link, mold and subdivision
+items are all skipped: the adapter has no command for them.
 
 Paired changes from one release to the next, on the items both were asked. Exact changes
 are on must-build items, defects on all items; gained and lost are given apart because a
@@ -300,8 +404,10 @@ run three at a time throughout; its 3 timeouts, the same three items, timed out 
 short of memory, two at a time (one at a time for two minutes); its 3 timeouts, the same
 three items, timed out again. 0.64.0 was run four at a time throughout; of its 5
 timeouts, the same three items timed out again, and the other two were refused in 46 s
-and 10 s, with the message 0.63.0 gave for them. The hang column counts the scored items
-that were left.
+and 10 s, with the message 0.63.0 gave for them. Its 421 items of corpus 0.6.0 were run
+later, two at a time; the one with no answer in 120 s, the plate with 1,000 holes cut one
+step at a time, was run again and timed out again. The hang column counts the scored
+items that were left.
 
 ## Ten MitCad releases
 
@@ -516,8 +622,9 @@ the adapters) record the time of that run.
   SolidCraft and MitCad give the expected answer on all 7, and the Viviani and
   Villarceau volumes and the two spheres' are closed forms, so these stand too.
 - **Area and centre of mass.** These closed forms are derived by hand and not otherwise
-  cross-checked (DESIGN.md §11). SolidCraft reproduces the area on all but 4 of 5,178
-  exact results and the centre of mass on all but 4 of 1,576; FreeCAD reproduces the area
+  cross-checked (DESIGN.md §11). SolidCraft reproduces the area on all but 6 of 5,450
+  exact results and the centre of mass on all but 5 of 1,683 (on the items of corpus
+  0.5.0, all but 4 of 5,178 and all but 4 of 1,576); FreeCAD reproduces the area
   on all 4,683; MitCad the area on all but 4 of 5,242 and the centre of mass on all but 2
   of 1,660; Fusion the area on all but 15 of 5,290 and the centre of mass on all but 57 of
   1,509, most of those 57 small bodies whose centre Fusion gives as the origin (see
@@ -552,12 +659,25 @@ the adapters) record the time of that run.
   difference is inside the check's tolerance; on the two with R = 0.1 and g = -0.01 it is
   0.0005, and all five programs give 0.0994987 where the corpus says 0.1 (FreeCAD
   0.0995113). The box decides no verdict, and the corpus is not changed here.
+- **An area in corpus 0.6.0.** `blend.chamfer_angle` gives the block's area less the
+  strips the chamfer takes from the top and front faces (60 d and 60 d tan a) plus the
+  bevel (60 √(d² + d² tan² a)) (`cadexact/fam_round.py`). The chamfer also cuts a right
+  triangle of legs d and d tan a from each end face, x = 0 and x = 60, and the area leaves
+  those two out: it is d² tan a too large, 12 for tan a = 3/4 and 38.4 for 12/5.
+  SolidCraft gives 9668 and 9569.6, the block's area less the triangles as well, where the
+  corpus says 9680 and 9608; these are two of its six area misses. The volumes are right,
+  the area decides no verdict, and the corpus is not changed here. One of the five
+  centre-of-mass misses is a `subtol` item, `surface.stitch_gap` with its top disc
+  0.00001 above the wall: SolidCraft stitches across the gap, and the volume and centre
+  of mass it reports are a cylinder's 0.30001 tall (its area and box, one's 0.3 tall), so
+  the centre is 0.000005 above the expected one, the 0.3 cylinder's. The area is not
+  compared on `subtol` items; the centre of mass is.
 
 ## What they say about the programs
 
 Families are named as in `corpus/manifest.json`.
 
-**SolidCraft 0.64.0**
+**SolidCraft 0.64.0**, on the items of corpus 0.5.0 and then on those 0.6.0 added
 
 - **Moments of inertia: 88 of 88**, where 0.57.0 had 13. Every moment and product of
   inertia is inside its band, in the far placements too, and no moment is negative.
@@ -575,6 +695,12 @@ Families are named as in `corpus/manifest.json`.
   apex just inside a block (21); Viviani's curve (18); `chain.cup` (18).
 - Every non-manifold contact (205), every empty result (66), every request with no solid
   answer (32), every primitive (69) and all but 12 of 2,376 sub-tolerance items pass.
+- **The 421 items of corpus 0.6.0**: 294 of 313 must-build items built exactly; 10 gaps,
+  all in the surface families; 9 defects: six points 0.00002 from a surface classed as on
+  it (`query.contains`), two face areas 0.07% and 0.09% short (`sketch.project`) and the
+  plate with 1,000 holes, with no answer in 120 s (`many.features`); 31 items with no
+  command in the adapter; every must-refuse, `subtol` and `empty` item passes. See
+  [SolidCraft 0.64.0 on corpus 0.6.0](#solidcraft-0640-on-corpus-060).
 
 **FreeCAD 26.3**
 
@@ -861,6 +987,34 @@ Families are named as in `corpus/manifest.json`.
   run again on each release's tool, exits with that error and nothing else. Two 0.55.0
   items recorded as refused, whose message is the report itself, are now built and not
   valid, which is what the adapter records when they are run again.
+
+  The steps and questions corpus 0.6.0 added are SolidCraft's own commands: sheets are
+  `surface.extrude`, `surface.revolve`, `surface.loft`, `surface.sweep` or
+  `surface.patch` of a sketch, then `surface.trim`, `surface.extend`, `surface.offset`,
+  `surface.stitch` (tolerance 1e-5) and `surface.thicken`; which way a thicken or an
+  offset goes is read from the sheet's normal at the recipe's point
+  (`inspect.classify_points`), and a point the program does not class as on the sheet is
+  a refusal. Parts placed by mates are components with `assembly.constraint.create`
+  between them, each pick on a part an earlier rule moved carried by that part's
+  placement (`occurrence.properties`); a configuration table is user parameters with
+  `config.configure`, `config.row` and `config.activate`; a history edit is
+  `timeline.edit`; undo and redo are `edit.undo` and `edit.redo`; a save and reopen is
+  `run --save` and `eval` of the design. A standard hole is `solid.hole` with its own
+  clearance (ISO 273) and tap-drill (ISO 2306) tables, a pipe `solid.pipe` along sketch
+  lines filleted at the bend radius, a frame `frame.member`, a projected outline
+  `solid.split_face`, a mesh `file.insert_mesh` and `mesh.convert`, a sheet-metal part
+  `sheet.manage_rules` and `sheet.flange`, a helical sweep `solid.coil`, a variable round
+  and an angle chamfer `solid.fillet` and `solid.chamfer`. After a STEP round trip the
+  file is read into a new design (`file.insert_step`) and the steps that follow act on
+  it; a hole's new radius is a face offset of its wall by the radius `inspect.measure`
+  reads less the new one. The questions are `inspect.classify_points`, `inspect.measure`
+  (an edge's length, a face's area), `inspect.compare` (the regions it finds, each
+  measured by an exact cut, summed by side), `inspect.thickness`, `inspect.minimum_radius`,
+  `sheet.flat_pattern` (the outline's area by the shoelace formula on the program's own
+  points), an STL at the chord asked (`run --out`), and for the topology counts the
+  kernel's counts of each body with each face's loops (`inspect.face_kernel_info`), from
+  which Euler–Poincaré gives the genus (adapters/README.md). A step or question with no
+  command is unsupported, and the item is skipped.
 - `adapters/freecad.py` runs `freecadcmd`, one process per item, on the Part module and
   PartDesign's Draft. Where the Part module has no command for a step the adapter
   composes it, and those rows test the commands named here, not a feature of their own:
@@ -1059,8 +1213,14 @@ Families are named as in `corpus/manifest.json`.
   alone (296).
 - Each file up to SolidCraft 0.56.0, and FreeCAD 1.1.4's, joins two runs of one program:
   the items kept from corpus 0.4.0, and the feature chains added in 0.5.0. SolidCraft
-  0.57.0 and later, FreeCAD 26.3, every MitCad release, Fusion and SOLIDWORKS were run on
-  the whole corpus at once. All were run on Windows 11 with a limit of 120 s per item, on
+  0.57.0 to 0.63.0, FreeCAD 26.3, every MitCad release, Fusion and SOLIDWORKS were run on
+  the whole corpus at once. SolidCraft 0.64.0's file joins two runs again: the 9,992 items
+  of corpus 0.5.0, and the 421 that 0.6.0 added, run later on the same release with the
+  adapter as 0.6.0 left it. That adapter writes, for every item of 0.5.0, the same
+  commands as the one the first run used (all 9,992 scripts compared), and 899 of those
+  items run again with it, every item of the eleven families whose steps go through code
+  it changed and four of each other family, gave every verdict and every number as
+  recorded. All were run on Windows 11 with a limit of 120 s per item, on
   a machine that other work shared: SolidCraft, FreeCAD and MitCad several processes at a
   time, Fusion one item at a time in one Fusion process, started again every 1,000 items
   and after any item that got no answer, and SOLIDWORKS one item at a time in one
