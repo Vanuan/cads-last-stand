@@ -56,8 +56,23 @@ class Site(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(out, rel)), rel)
             with open(os.path.join(out, "data", "item-results.json"), encoding="utf-8") as f:
                 per_item = json.load(f)
+            with open(os.path.join(out, "data", "summary-0.5.0.json"), encoding="utf-8") as f:
+                history = json.load(f)
+            with open(os.path.join(out, "history.html"), encoding="utf-8") as f:
+                history_page = 'const HISTORY = "0.5.0";' in f.read()
 
         self.assertEqual(summary["corpus"]["items"], len(ITEMS))
+        # the demo runs hold only prim.box items, which corpus 0.5.0 already had: they are
+        # not runs of today's corpus, so the front page has none and the history has both
+        self.assertEqual(summary["programs"], [])
+        self.assertEqual(summary["not_run"], ["demo"])
+        self.assertEqual(summary["corpus"]["previous"], "0.5.0")
+        self.assertIsNone(summary["compare"])
+        self.assertTrue(history_page)
+        self.assertEqual(history["corpus"]["version"], "0.5.0")
+        self.assertEqual(history["corpus"]["current"], summary["corpus"]["version"])
+        self.assertLess(history["corpus"]["items"], len(ITEMS))
+        summary = history
         (program,) = summary["programs"]
         self.assertEqual([r["version"] for r in program["runs"]], ["1.9.0", "1.10.0"])
         old, new = program["runs"]
@@ -69,7 +84,8 @@ class Site(unittest.TestCase):
                                           "defects_fixed": 1, "defects_new": 0})
         self.assertEqual(old["families"]["prim.box"], [1, 2])
         self.assertEqual(new["subsystems"][good["subsystem"]], [2, 2])
-        self.assertIsNone(summary["compare"])               # one program: nothing to put side by side
+        self.assertEqual(summary["compare"]["items"], 2)    # one program: its own tally
+        self.assertEqual(summary["compare"]["rows"][0]["build"]["exact"], 2)
 
         self.assertEqual(per_item["runs"], ["demo 1.9.0", "demo 1.10.0"])
         verdict = lambda iid, k: per_item["verdicts"][int(per_item["items"][iid][k], 36)]
@@ -79,6 +95,27 @@ class Site(unittest.TestCase):
         untouched = next(i for i in ITEMS if i not in (good["id"], bad["id"]))
         self.assertEqual(per_item["items"][untouched], "--")
 
+
+    def test_a_run_of_todays_corpus_is_on_the_front_page(self):
+        """A run with a row in a family this corpus version added is a run of today's corpus."""
+        with open(os.path.join(judge.ROOT, "corpus", "history.json"), encoding="utf-8") as f:
+            new_family = json.load(f)["0.6.0"]["new_families"][0]
+        new = next(it for it in ITEMS.values() if it["family"] == new_family)
+        (old,) = scored("prim.box", 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "demo-2.0.0.jsonl")
+            with open(p, "w", encoding="utf-8") as f:
+                for it in (old, new):
+                    f.write(json.dumps({"id": it["id"], "status": "refused"}) + "\n")
+            summary = site.build([p], os.path.join(tmp, "out"))
+            with open(os.path.join(tmp, "out", "data", "summary-0.5.0.json"), encoding="utf-8") as f:
+                history = json.load(f)
+        self.assertEqual([q["key"] for q in summary["programs"]], ["demo"])
+        self.assertEqual(summary["not_run"], [])
+        self.assertEqual(summary["programs"][0]["runs"][0]["build"]["n"] + summary["programs"][0]["runs"][0]["refuse"]["n"]
+                         + sum(g["n"] for g in summary["programs"][0]["runs"][0]["latitude"].values()),
+                         sum(1 for it in (old, new) if it.get("scored")))
+        self.assertEqual(history["programs"][0]["runs"][0]["asked"], 1)   # the old item only
 
     def test_groups(self):
         """A refusal is a gap on a must-build item, the right answer on a must-refuse item,

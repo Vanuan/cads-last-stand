@@ -1,0 +1,85 @@
+{
+ "0.6.0": {
+  "after": "0.5.0",
+  "new_families": [
+   "asm.mate",
+   "blend.chamfer_angle",
+   "blend.fillet_variable",
+   "blend.full_round",
+   "check.short_edges",
+   "compare.feature",
+   "config.table",
+   "direct.after_import",
+   "feature.std_hole",
+   "frame.members",
+   "helix.pitch",
+   "helix.spring",
+   "helix.thread",
+   "history.edit",
+   "io.iges",
+   "io.mesh",
+   "io.step_inch",
+   "lattice.cubic",
+   "link.follow",
+   "many.features",
+   "mesh.solid",
+   "mold.split",
+   "pipe.route",
+   "query.analysis",
+   "query.contains",
+   "query.distance",
+   "query.edge_length",
+   "query.section",
+   "sheet.flange",
+   "sketch.constrained",
+   "sketch.offset",
+   "sketch.project",
+   "state.undo",
+   "subdiv.creased",
+   "surface.extend",
+   "surface.loft",
+   "surface.loft_tip",
+   "surface.offset",
+   "surface.offset_axis",
+   "surface.stitch",
+   "surface.stitch_gap",
+   "surface.sweep",
+   "surface.sweep_bend",
+   "surface.thicken",
+   "surface.thicken_axis",
+   "surface.trim",
+   "surface.trim_reach",
+   "topo.cross_holes",
+   "topo.holes",
+   "topo.membrane",
+   "topo.torus",
+   "topo.void"
+  ],
+  "changes": [
+   [
+    "Surfaces",
+    "261 items in 13 families: sheets lofted, swept, extended, trimmed, offset, thickened and stitched into solids, with the cases where an offset or a thickening reaches the axis."
+   ],
+   [
+    "Questions about a finished body",
+    "67 items: is a point inside it, how far apart are two bodies, the area of a section, an edge's length, and how many faces, holes and voids it has."
+   ],
+   [
+    "Modelling beyond one feature",
+    "Helices and threads, variable and full-round fillets, a chamfer by angle, constrained and projected sketches, an edit of an earlier feature and the rebuild, configurations, undo, an edit after import, and a plate with up to 1,000 holes."
+   ],
+   [
+    "Application tools",
+    "Sheet-metal flanges, mates, frame members, pipe routes, standard holes, mold splits, lattices, subdivision bodies, mesh to solid, and exchange through IGES, inch-unit STEP and a mesh. A program without the tool is recorded as not attempting the item, not as failing it."
+   ],
+   [
+    "Scoring",
+    "A design score is new: a design (one part, moved and scaled) counts only when every pose and scale of it is right. Each item is labelled kernel, modeler or application, and the items a program cannot attempt are counted by that label."
+   ],
+   [
+    "Unchanged",
+    "Every item of corpus 0.5.0 is still here under the same id with the same expected volume, so results on those items carry over; they are on the corpus 0.5.0 page."
+   ]
+  ]
+ }
+}

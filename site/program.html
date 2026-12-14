@@ -94,7 +94,7 @@
 <body>
 <header class="top"><div>
   <b>CAD's last stand</b>
-  <a href="./">Latest results</a>
+  <a id="nav-home" href="./">Latest results</a>
   <a href="viewer/">Shapes</a>
   <a href="https://github.com/theironchef/cads-last-stand">Repository</a>
 </div></header>
@@ -108,7 +108,7 @@
   <p class="note"><b>Built exactly, gaps, defects.</b> A must-build item ends built exactly (right body count, volume inside its band), as a gap (a valid request refused), or as a defect: a bad answer handed over as good. Refusing is never a defect on a must-build item, and never a pass either.</p>
   <p class="note"><b>Two exact rates.</b> "Built exactly" counts items. "Families weighing the same" is the mean of each family's exact rate, so a few large families do not decide it.</p>
   <p class="note"><b>Changes between versions</b> are paired: they count the items both versions were asked, and give what was gained and what was lost separately, because a net change of zero can hide both.</p>
-  <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. <a href="data/summary.json">These numbers as JSON</a>.</p>
+  <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. <a id="json" href="data/summary.json">These numbers as JSON</a>.</p>
 </main>
 <script>
 const NS = "http://www.w3.org/2000/svg";
@@ -250,19 +250,36 @@ function heat(runs, key, names) {
   const d = el("div", { class: "scroll" }); d.append(t); return d;
 }
 
-fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+// ?c=<version> shows the program on an earlier corpus version's items (data/summary-<version>.json)
+const QUERY = new URLSearchParams(location.search);
+const HISTORY = /^[0-9][0-9.]*$/.test(QUERY.get("c") || "") ? QUERY.get("c") : null;
+const SUMMARY = HISTORY ? "data/summary-" + HISTORY + ".json" : "data/summary.json";
+const PROGRAM = (key, c) => "program.html?p=" + encodeURIComponent(key) + (c ? "&c=" + encodeURIComponent(c) : "");
+fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   const c = data.corpus, rep = document.getElementById("report-body"), hist = document.getElementById("history-body");
   rep.textContent = "";
-  const want = new URLSearchParams(location.search).get("p");
+  document.getElementById("json").href = SUMMARY;
+  const want = QUERY.get("p");
+  if (HISTORY) { const home = document.getElementById("nav-home"); home.textContent = "Corpus " + HISTORY + " results"; home.href = "history.html"; }
   const p = data.programs.find(q => q.key === want);
   const others = document.getElementById("others");
-  others.append(document.createTextNode(p ? "Other programs: " : "Pick a program: "));
-  data.programs.filter(q => q !== p).forEach((q, i) => { if (i) others.append(document.createTextNode(", ")); others.append(el("a", { href: "program.html?p=" + encodeURIComponent(q.key) }, q.name)); });
-  if (!p) { document.getElementById("lead").textContent = "No program is named in the address."; return; }
+  if (data.programs.some(q => q !== p)) others.append(document.createTextNode(p ? "Other programs: " : "Pick a program: "));
+  data.programs.filter(q => q !== p).forEach((q, i) => { if (i) others.append(document.createTextNode(", ")); others.append(el("a", { href: PROGRAM(q.key, HISTORY) }, q.name)); });
+  if (!p) {
+    const lead = document.getElementById("lead");
+    if (want && !HISTORY && c.previous) { lead.textContent = "This program has not been run on corpus " + c.version + " yet. "; lead.append(el("a", { href: PROGRAM(want, c.previous) }, "Its results on corpus " + c.previous), document.createTextNode(".")); }
+    else lead.textContent = "No program is named in the address.";
+    return;
+  }
   const runs = p.runs, last = runs[runs.length - 1], b = last.build;
   document.title = p.name + ": history · CAD's last stand";
   document.getElementById("title").textContent = p.name;
-  document.getElementById("lead").textContent = (runs.length === 1 ? "One version run so far: " + last.version + "." : runs.length + " versions, " + runs[0].version + " to " + last.version + ", each judged again with today's corpus, so a line moves only when the program does.");
+  {
+    const lead = document.getElementById("lead"), on = HISTORY ? " on the items of corpus " + HISTORY : c.previous ? " on corpus " + c.version : "";
+    lead.textContent = (runs.length === 1 ? "One version run" + on + " so far: " + last.version + ". " : runs.length + " versions" + on + ", " + runs[0].version + " to " + last.version + ", each judged again with today's expected values over the same items, so a line moves only when the program does. ");
+    if (HISTORY) lead.append(el("a", { href: PROGRAM(p.key, null) }, "Its results on corpus " + c.current), document.createTextNode(" (the versions that were asked all of it)."));
+    else if (c.previous) lead.append(el("a", { href: PROGRAM(p.key, c.previous) }, "Every version, on corpus " + c.previous), document.createTextNode("."));
+  }
 
   rep.append(el("h2", {}, "The newest version: " + last.version));
   rep.append(el("p", { class: "sub" }, "Every scored item its adapter can express: " + num(last.asked) + " asked, " + last.skipped + " skipped." + (last.released ? " Released " + last.released.slice(0, 10) + "." : "")));
@@ -301,7 +318,7 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
   const t2 = el("div", { class: "card" }); t2.append(el("h3", {}, "Built exactly, by subsystem"), el("p", { class: "sub" }, "Must-build items only."), heat(runs, "subsystems", c.subsystems)); hist.append(t2);
   const fams = Object.keys(c.family_subsystem).sort();
   const det = el("details", { class: "card" }); det.append(el("summary", {}, "Built exactly, by family (" + fams.length + " families)"), heat(runs, "families", fams)); hist.append(det);
-}).catch(e => { document.getElementById("report-body").textContent = "Could not load data/summary.json (" + e.message + "). Build the site with: python -m cadexact.site"; });
+}).catch(e => { document.getElementById("report-body").textContent = "Could not load " + SUMMARY + " (" + e.message + "). Build the site with: python -m cadexact.site"; });
 </script>
 </body>
 </html>

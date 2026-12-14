@@ -88,7 +88,7 @@
   .score .big { font-size:30px; font-weight:600; line-height:1.15; font-variant-numeric:tabular-nums; }
   .score .rest { color:var(--ink2); font-size:13px; font-variant-numeric:tabular-nums; }
   .lead { font-size:16.5px; max-width:760px; }
-  ol.how { margin:8px 0; padding-left:22px; max-width:760px; } ol.how li { margin:5px 0; }
+  ol.how, ul.how { margin:8px 0; padding-left:22px; max-width:760px; } ol.how li, ul.how li { margin:5px 0; }
   details.more { margin:12px 0; } details.more > summary { color:var(--link); font-weight:400; }
   #err { color:var(--ink2); }
 </style>
@@ -96,16 +96,25 @@
 <body>
 <header class="top"><div>
   <b>CAD's last stand</b>
+  <a id="nav-changed" href="#changed" hidden>What changed</a>
   <a href="#compare">Side by side</a>
   <a href="#scoring">How it is scored</a>
   <a href="#report">Each program</a>
   <a href="viewer/">Shapes</a>
+  <a id="nav-other" href="history.html" hidden></a>
   <a href="https://github.com/theironchef/cads-last-stand">Repository</a>
 </div></header>
 <main>
   <h1>CAD's last stand</h1>
   <p class="lead">Each item asks a CAD program to build one shape whose volume is known exactly from mathematics. The program either builds it right, refuses, or hands over something wrong.</p>
+  <p class="note" id="which" hidden></p>
   <div id="corpus" class="tiles"></div>
+
+  <section id="changed" hidden>
+    <h2 id="changed-title"></h2>
+    <p class="sub" id="changed-counts"></p>
+    <ul class="how" id="changed-list"></ul>
+  </section>
 
   <h2 id="compare">The newest releases, side by side</h2>
   <div id="compare-body"><p id="err">Loading the results…</p></div>
@@ -131,9 +140,14 @@
   <p class="note"><b>Two exact rates.</b> "Built exactly" counts items. The corpus holds many variants of some families and few of others, so that figure follows the corpus's own mix. "Families weighing the same" is the mean of each family's exact rate, which does not. Where the two differ a lot, a few large families are deciding the first one.</p>
   <p class="note"><b>The tolerance.</b> An item is in the "more than one right answer" group when a gap, overlap or feature in it is no larger than 1e-5 mm, the corpus's reference tolerance. A program with a finer tolerance may build those exactly and one with a coarser tolerance may refuse items just above it. That is why those items are shown and not scored.</p>
   <p class="note"><b>Changes between versions</b> are paired: they count the items both versions were asked, and give what was gained and what was lost separately, because a net change of zero can hide both.</p>
-  <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. Nothing in the corpus was produced by a CAD program, and no expected value is ever changed to match one. To reproduce a row: <code>python adapters/solidcraft.py --cli PATH --out results/solidcraft-VERSION.jsonl</code>, then <code>python -m cadexact.judge results/solidcraft-VERSION.jsonl</code>. <a href="data/summary.json">These numbers as JSON</a>.</p>
+  <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. Nothing in the corpus was produced by a CAD program, and no expected value is ever changed to match one. To reproduce a row: <code>python adapters/solidcraft.py --cli PATH --out results/solidcraft-VERSION.jsonl</code>, then <code>python -m cadexact.judge results/solidcraft-VERSION.jsonl</code>. <a id="json" href="data/summary.json">These numbers as JSON</a>.</p>
 </main>
 <script>
+// null on the front page. The site builder writes history.html from this file with the
+// earlier corpus version here; that page reads the summary counted on that version's items.
+const HISTORY = null;
+const SUMMARY = HISTORY ? "data/summary-" + HISTORY + ".json" : "data/summary.json";
+const PROGRAM = key => "program.html?p=" + encodeURIComponent(key) + (HISTORY ? "&c=" + encodeURIComponent(HISTORY) : "");
 const NS = "http://www.w3.org/2000/svg";
 const el = (tag, attrs, text) => { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
 const sv = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
@@ -245,8 +259,28 @@ function cmpTable(rows, key, names, first) {
   const d = el("div", { class: "scroll" }); d.append(t); return d;
 }
 
-fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   const c = data.corpus, top = document.getElementById("corpus");
+  document.getElementById("json").href = SUMMARY;
+  const which = document.getElementById("which"), other = document.getElementById("nav-other");
+  if (HISTORY) {
+    document.title = "CAD's last stand: results on corpus " + HISTORY;
+    document.querySelector("h1").textContent = "CAD's last stand: results on corpus " + HISTORY;
+    which.append(el("b", {}, "An earlier corpus. "), document.createTextNode("Every run, counted only on the " + num(c.items) + " items of corpus " + HISTORY + ". The corpus is now " + c.current + "; "), el("a", { href: "./" }, "the results on corpus " + c.current), document.createTextNode(" are on the front page."));
+    which.hidden = false; other.textContent = "Corpus " + c.current + " results"; other.href = "./"; other.hidden = false;
+  } else if (c.previous) {
+    const missing = data.not_run || [];
+    which.append(document.createTextNode("Only runs that were asked all of corpus " + c.version + " are on this page. " + (missing.length ? "Not yet run on it: " + missing.join(", ") + ". " : "")), el("a", { href: "history.html" }, "Every program and version on corpus " + c.previous), document.createTextNode("."));
+    which.hidden = false; other.textContent = "Corpus " + c.previous + " results"; other.hidden = false;
+    const was = c.since_previous;
+    if (was && was.changes.length) {
+      document.getElementById("changed-title").textContent = "What changed from corpus " + c.previous + " to " + c.version;
+      document.getElementById("changed-counts").textContent = num(c.items - was.items) + " new items in " + (c.families - was.families) + " new families: " + num(was.items) + " items became " + num(c.items) + ", " + was.families + " families " + c.families + ", and " + was.subsystems + " subsystems " + c.subsystems.length + ".";
+      const list = document.getElementById("changed-list");
+      was.changes.forEach(([head, text]) => { const li = el("li"); li.append(el("b", {}, head + ". "), document.createTextNode(text)); list.append(li); });
+      document.getElementById("changed").hidden = false; document.getElementById("nav-changed").hidden = false;
+    }
+  }
   tile(top, "Corpus version", c.version || "");
   tile(top, "Items", num(c.items), num(c.scored) + " scored");
   tile(top, "Families", String(c.families), c.subsystems.length + " subsystems");
@@ -259,7 +293,8 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
     const cmp = data.compare, rows = cmp.rows;
     const colorOf = {}; data.programs.forEach((p, i) => { colorOf[p.name] = "var(--p" + (i % 6 + 1) + ")"; });
     const colors = rows.map(r => colorOf[r.name]);
-    cmpBody.append(el("p", { class: "sub" }, rows.map(r => r.name + " " + r.version).join(", ") + ", counted only on the " + num(cmp.items) + " scored items every one of them was asked."));
+    cmpBody.append(el("p", { class: "sub" }, rows.length > 1 ? rows.map(r => r.name + " " + r.version).join(", ") + ", counted only on the " + num(cmp.items) + " scored items every one of them was asked."
+      : "Only " + rows[0].name + " " + rows[0].version + " has been run on this corpus so far, on " + num(cmp.items) + " scored items; the others join it here as they are run."));
     const shared = key => Object.keys(rows[0][key]).filter(nm => rows.every(r => r[key][nm] && r[key][nm][1] > 0));
     const mean = (key, nm) => rows.reduce((a, r) => a + r[key][nm][0] / r[key][nm][1], 0) / rows.length;
     const subs = shared("subsystems").sort((x, y) => mean("subsystems", y) - mean("subsystems", x));
@@ -296,16 +331,16 @@ fetch("data/summary.json").then(r => { if (!r.ok) throw new Error(r.status); ret
     const tf = el("details", { class: "card" }); tf.append(el("summary", {}, "Built exactly, family by family (" + fams.length + " families)"), cmpTable(rows, "families", fams, "Family")); cmpBody.append(tf);
     cmpBody.append(el("p", { class: "note" }, "This is not a ranking. Each program is driven by its own adapter, and all the adapters were written by the corpus's author, so a weak adapter can look like a weak program."));
   } else {
-    cmpBody.append(el("p", { class: "sub" }, "Only one program has been run so far."));
+    cmpBody.append(el("p", { class: "sub" }, "No program has been run on this corpus yet."));
   }
   data.programs.forEach(p => {
     const runs = p.runs, last = runs[runs.length - 1], b = last.build;
-    const a = el("a", { class: "tile", href: "program.html?p=" + encodeURIComponent(p.key) });
+    const a = el("a", { class: "tile", href: PROGRAM(p.key) });
     a.append(el("div", { class: "k" }, p.name + " " + last.version), el("div", { class: "v" }, f1(pct(b.exact, b.n))),
       el("div", { class: "n" }, "built exactly; " + (runs.length > 1 ? runs.length + " versions" : "one version") + " run"));
     rep.append(a);
   });
-}).catch(e => { document.getElementById("compare-body").textContent = "Could not load data/summary.json (" + e.message + "). Build the site with: python -m cadexact.site"; });
+}).catch(e => { document.getElementById("compare-body").textContent = "Could not load " + SUMMARY + " (" + e.message + "). Build the site with: python -m cadexact.site"; });
 </script>
 </body>
 </html>

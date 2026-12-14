@@ -7,11 +7,16 @@ Every results file is judged with today's corpus, so the numbers on the site are
 
 The site is plain files:
 
-    index.html                 one table: the newest version of each program (site/index.html)
-    program.html?p=<program>   one program's versions over time (site/program.html)
+    index.html                 the newest version of each program that was asked today's
+                               corpus (site/index.html)
+    history.html               every program on the earlier corpus version's items (the same
+                               page, reading data/summary-<version>.json)
+    program.html?p=<program>   one program's versions over time (site/program.html); with
+                               &c=<version>, on the earlier corpus version's items
     data/summary.json          one row per program and version (cadexact.metrics), the paired
                                changes between versions, and the programs side by side on
                                the items all of them were asked
+    data/summary-<version>.json  the same over the earlier corpus version's items, all runs
     data/item-results.json     what each program did on each item, for the viewer
     viewer/index.html          the item viewer (viewer/index.html)
     corpus/items.jsonl         the corpus, which the viewer reads
@@ -61,9 +66,10 @@ def tally(rows, only=None):
 
 def compare(programs):
     """The newest version of each program, tallied on the scored items every one of them
-    was asked, so the rates are over the same items."""
+    was asked, so the rates are over the same items. With one program it is that program's
+    own tally, so the page can still draw it; None with no program."""
     newest = [(name, version, rows) for name, (version, rows) in programs]
-    if len(newest) < 2:
+    if not newest:
         return None
     common = None
     for _, _, rows in newest:
@@ -84,7 +90,62 @@ def item_label(item, j):
     return v
 
 
+def previous_corpus(items, version):
+    """(earlier version, ids of the items it had, what changed), from corpus/history.json,
+    or (None, None, None).
+
+    The file names the families each corpus version added, and says in a few lines what
+    changed; an item belongs to the earlier version when its family is not one of them."""
+    path = os.path.join(ROOT, "corpus", "history.json")
+    if not os.path.exists(path):
+        return None, None, None
+    with open(path, encoding="utf-8") as f:
+        step = json.load(f).get(version)
+    if not step:
+        return None, None, None
+    new = set(step["new_families"])
+    return step["after"], {iid for iid, it in items.items() if it["family"] not in new}, step.get("changes", [])
+
+
+def summarize(programs, items, version, meta):
+    """The summary of some runs over some items: ({...}, labels, columns)."""
+    summary = {
+        "corpus": {
+            "version": version,
+            "items": len(items),
+            "scored": sum(1 for i in items.values() if i.get("scored")),
+            "families": len({i["family"] for i in items.values()}),
+            "subsystems": sorted({i["subsystem"] for i in items.values()}),
+            "family_subsystem": {i["family"]: i["subsystem"] for i in items.values()},
+        },
+        "programs": [],
+    }
+    labels, columns, newest = [], [], []
+    for program in sorted(programs):
+        info = meta.get(program, {})
+        runs = sorted(programs[program], key=lambda r: _key(r[0]))
+        entry = {"key": program, "name": info.get("name", program), "url": info.get("url"), "runs": []}
+        for version_, rows in runs:
+            row = {"version": version_}
+            row.update(info.get("versions", {}).get(version_, {}))
+            row.update(tally(rows))
+            if entry["runs"]:
+                ch = metrics.changes(runs[len(entry["runs"]) - 1][1], rows)
+                row["changes"] = {k: (v if k == "both" else len(v)) for k, v in ch.items()}
+            entry["runs"].append(row)
+            labels.append("%s %s" % (entry["name"], version_))
+            columns.append(rows)
+        summary["programs"].append(entry)
+        newest.append((entry["name"], runs[-1]))
+    summary["compare"] = compare(newest)
+    return summary, labels, columns
+
+
 def build(paths, out_dir):
+    """Write the site. The front page and data/summary.json hold only the runs that were
+    asked today's corpus: a run counts when it has a row in a family this corpus version
+    added. Every run, counted on the earlier version's items only, goes to history.html
+    and data/summary-<earlier version>.json. Returns the front page's summary."""
     items = load_items()
     with open(os.path.join(ROOT, "corpus", "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
@@ -101,35 +162,29 @@ def build(paths, out_dir):
         if rows:
             programs.setdefault(program, []).append((version, rows))
 
-    summary = {
-        "corpus": {
-            "version": manifest.get("version"),
-            "items": len(items),
-            "scored": sum(1 for i in items.values() if i.get("scored")),
-            "families": len({i["family"] for i in items.values()}),
-            "subsystems": sorted({i["subsystem"] for i in items.values()}),
-            "family_subsystem": {i["family"]: i["subsystem"] for i in items.values()},
-        },
-        "programs": [],
-    }
-    labels, columns, newest = [], [], []
-    for program in sorted(programs):
-        info = meta.get(program, {})
-        runs = sorted(programs[program], key=lambda r: _key(r[0]))
-        entry = {"key": program, "name": info.get("name", program), "url": info.get("url"), "runs": []}
-        for version, rows in runs:
-            row = {"version": version}
-            row.update(info.get("versions", {}).get(version, {}))
-            row.update(tally(rows))
-            if entry["runs"]:
-                ch = metrics.changes(runs[len(entry["runs"]) - 1][1], rows)
-                row["changes"] = {k: (v if k == "both" else len(v)) for k, v in ch.items()}
-            entry["runs"].append(row)
-            labels.append("%s %s" % (entry["name"], version))
-            columns.append(rows)
-        summary["programs"].append(entry)
-        newest.append((entry["name"], runs[-1]))
-    summary["compare"] = compare(newest)
+    earlier, old_ids, changes = previous_corpus(items, manifest.get("version"))
+    if earlier is None:
+        current = programs
+    else:
+        current = {}
+        for program, runs in programs.items():
+            kept = [(v, rows) for v, rows in runs if any(i not in old_ids for i in rows)]
+            if kept:
+                current[program] = kept
+    summary, _, _ = summarize(current, items, manifest.get("version"), meta)
+    _, labels, columns = summarize(programs, items, manifest.get("version"), meta)
+    history = None
+    if earlier is not None:
+        old_items = {i: it for i, it in items.items() if i in old_ids}
+        old_programs = {p: [(v, {i: r for i, r in rows.items() if i in old_ids}) for v, rows in runs]
+                        for p, runs in programs.items()}
+        history, _, _ = summarize(old_programs, old_items, earlier, meta)
+        history["corpus"]["current"] = manifest.get("version")
+        summary["corpus"]["previous"] = earlier
+        summary["corpus"]["since_previous"] = {
+            "items": history["corpus"]["items"], "families": history["corpus"]["families"],
+            "subsystems": len(history["corpus"]["subsystems"]), "changes": changes}
+        summary["not_run"] = [meta.get(p, {}).get("name", p) for p in sorted(programs) if p not in current]
 
     verdicts = ["exact"]
     per_item = {}
@@ -153,6 +208,15 @@ def build(paths, out_dir):
     _dump(os.path.join(out_dir, "data", "item-results.json"), {"runs": labels, "verdicts": verdicts, "items": per_item})
     for name in ("index.html", "program.html"):
         shutil.copyfile(os.path.join(ROOT, "site", name), os.path.join(out_dir, name))
+    if history is not None:
+        _dump(os.path.join(out_dir, "data", "summary-%s.json" % earlier), history)
+        with open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        marker = "const HISTORY = null;"
+        if marker not in page:
+            raise RuntimeError("site/index.html has no '%s' line" % marker)
+        with open(os.path.join(out_dir, "history.html"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(page.replace(marker, "const HISTORY = %s;" % json.dumps(earlier)))
     shutil.copyfile(os.path.join(ROOT, "viewer", "index.html"), os.path.join(out_dir, "viewer", "index.html"))
     for name in ("items.jsonl", "manifest.json"):
         shutil.copyfile(os.path.join(ROOT, "corpus", name), os.path.join(out_dir, "corpus", name))
@@ -176,6 +240,7 @@ def main(argv):
         print("no results files")
         return 2
     summary = build(paths, out_dir)
+    print("on corpus %s:" % summary["corpus"]["version"])
     for p in summary["programs"]:
         for r in p["runs"]:
             b = r["build"]
