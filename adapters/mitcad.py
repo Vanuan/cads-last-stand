@@ -922,6 +922,15 @@ def step(doc, st, names, feats):
         doc.add({"type": "draft", "body": b, "faces": faces, "plane": _fixed_plane(V(nu["point"]), V(nu["normal"])),
                  "angle": math.atan(F(st["slope"])), "tangent_chain": False})
         return
+    if op == "resize_hole":
+        # a hole's wall offset by its radius (the faces query) less the new one
+        b = _ref(st, names)
+        f = doc.picks("face", b, [st["face"]])[0]
+        rows = [x for x in doc.q({"query": "faces", "body": b, "geometry": True}) if f in x.get("names", [])]
+        if not rows or rows[0].get("radius") is None:
+            raise Refused("the picked face has no radius")
+        doc.add({"type": "offset_face", "body": b, "faces": [f], "distance": rows[0]["radius"] - F(st["r"])})
+        return
     if op == "delete_face":
         b = _ref(st, names)
         doc.add({"type": "delete_face", "body": b, "faces": doc.picks("face", b, st["faces"])})
@@ -1141,9 +1150,22 @@ def _observe(cli, version, item, opts, workdir):
     build = item["build"]
     if isinstance(build, str):
         build = json.loads(build)
-    filed = bool(build) and build[-1]["op"] == "roundtrip"
     asked = build[-1] if build and build[-1]["op"] == "measure" else None
-    steps = build[:-1] if filed or asked else build
+    steps = build[:-1] if asked else build
+    # a round trip may be followed by steps that act on what came back
+    rt = next((k for k, st in enumerate(steps) if st["op"] == "roundtrip"), None)
+    filed = rt is not None
+    after = steps[rt + 1:] if filed else []
+    if filed:
+        if steps[rt].get("format", "step") != "step" or steps[rt].get("unit", "mm") != "mm":
+            obs.update(status="unsupported", message="a round trip through %s in %s" % (
+                steps[rt].get("format", "step"), steps[rt].get("unit", "mm")))
+            return obs
+        steps = steps[:rt]
+    for st in after:
+        if st["op"] in NO_COMMAND:
+            obs.update(status="unsupported", message=NO_COMMAND[st["op"]])
+            return obs
     for st in steps:
         if st["op"] in NO_COMMAND:
             obs.update(status="unsupported", message=NO_COMMAND[st["op"]])
@@ -1182,6 +1204,17 @@ def _observe(cli, version, item, opts, workdir):
             except MCPError as e:
                 raise Refused("the design read back from the STEP file did not open: %s" % e)
             doc = Doc(srv, doc.deadline, opened)
+            if after:
+                # the bodies read back: a single body takes the recipe's single name
+                stage = "edit"
+                back_uids = doc.uids()
+                wanted = {st["body"] for st in after if "body" in st}
+                if len(back_uids) != 1 or len(wanted) != 1:
+                    raise Refused("the file came back as %d bodies" % len(back_uids))
+                names = {wanted.pop(): back_uids[0]}
+                feats = {}
+                for st in after:
+                    step(doc, st, names, feats)
         stage = "measure"
         obs.update(measure(doc, any(st["op"] in SHEET_OPS for st in steps)))
         if asked:

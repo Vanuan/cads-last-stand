@@ -812,6 +812,19 @@ class Build:
         df.add(ins)
         self.claim(name)
 
+    def op_resize_hole(self, st):
+        """A hole's wall offset (Offset Faces) by its radius, read from the face's
+        cylinder, less the new one."""
+        name = st["body"]
+        face = self.picks("face", name, [st["face"]])[0]
+        geo = face.geometry
+        if not isinstance(geo, adsk.core.Cylinder):
+            raise Refused("the picked face is not a cylinder")
+        r0 = geo.radius * 10                    # cm to mm
+        of = self.feats.offsetFacesFeatures
+        of.add(of.createInput([face], adsk.core.ValueInput.createByString(repr(r0 - float(D(st["r"]))) + " mm")))
+        self.claim(name)
+
     def op_delete_face(self, st):
         name = st["body"]
         faces = self.picks("face", name, st["faces"])
@@ -937,8 +950,9 @@ class Build:
         mf.add(ins)
 
     def op_roundtrip(self, st):
-        if st["format"] != "step":
-            raise Unsupported("a %s file" % st["format"])
+        if st["format"] != "step" or st.get("unit", "mm") != "mm":
+            raise Unsupported("a %s file in %s" % (st["format"], st.get("unit", "mm")))
+        was = [k for k, bs in self.names.items() if any(b.isValid for b in bs)]
         path = os.path.join(self.tmp, "filed.step")
         if os.path.exists(path):
             os.remove(path)
@@ -956,6 +970,9 @@ class Build:
         self.root = self.design.rootComponent
         self.feats = self.root.features
         self.names = {}
+        back = items(self.root.bRepBodies)
+        if len(was) == 1 and len(back) == 1:
+            self.names[was[0]] = back          # later steps name the body as before the round trip
         self.filed = True
         try:
             os.remove(path)

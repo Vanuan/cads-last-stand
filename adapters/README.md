@@ -63,7 +63,8 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `chamfer_angle` | `body`, `edges`, `d`, `tan`, `d_face` (a face pick) | bevel the edges by a setback `d` on `d_face` and an angle from `d_face` whose tangent is `tan` (an adapter passes atan(tan) in its program's angle unit) |
 | `edit` | `step` (an earlier step's `name`), `set` {field: value} | change the named step's fields (in the recipe's own terms: a box's `size`, a cylinder's `r` or `h`) with the program's own history edit and rebuild everything after it. Picks are not given again: each later feature keeps what it was given when it was built, as the program carries it through the edit. A rebuild in which a later feature fails is a refusal. A program without a history edit is `unsupported` (never rebuilt from scratch with the new value) |
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
-| `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later measure is of what came back |
+| `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later step and measure acts on what came back. The bodies keep the names they had before it: a program that renames them on import maps each recipe name to the body read back (where one body went in and one came back, that one) |
+| `resize_hole` | `body`, `face` (a pick), `r` | give the picked cylindrical face (a hole's wall) the radius `r` about the same axis, the faces at its ends following. The program's own hole edit counts; so does its face offset of the wall by the old radius less `r`, the old radius read with the program's own measure of the face (SolidCraft `solid.offset_face`, MitCad `offset_face`, Fusion Offset Faces) |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |
 | `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
 | `sheet_revolve` | `name`, `plane`, `curve`, `axis` {`point`, `dir`}, `angle` | a sheet: the curve turned about the axis, as `revolve` turns a profile |
@@ -99,7 +100,8 @@ and a direction, not by the sheet's own normal: which way a program turns a shee
 is the program's business, and the adapter asks it at the point.
 
 `roundtrip` and `measure` come after `move`: they act on the bodies where they finally
-are. `measure` asks for:
+are. Steps may follow a `roundtrip` (face edits of the body read back, with no history);
+`measure` is always last. `measure` asks for:
 
 - `inertia` of the body named: `ixx`, `iyy`, `izz`, the moments about the axes through its
   centre of mass parallel to the world axes, and `pxy`, `pyz`, `pzx`, the integrals of

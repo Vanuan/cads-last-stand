@@ -766,15 +766,19 @@ def run(build):
         elif op == "measure":
             asked.update(measure(bodies, st))
         elif op == "roundtrip":
-            if st["format"] != "step":
-                raise Unsupported("a %s file" % st["format"])
+            if st["format"] != "step" or st.get("unit", "mm") != "mm":
+                raise Unsupported("a %s file in %s" % (st["format"], st.get("unit", "mm")))
             path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed.step")
             Part.makeCompound(list(bodies.values())).exportStep(path)
             back = read_step(path)
             if back.isNull() or not back.Solids:
                 raise Refused("the STEP file read back holds no solid")
+            was = list(bodies)
             bodies.clear()
-            bodies["filed"] = back
+            if len(was) == 1 and len(back.Solids) == 1:
+                bodies[was[0]] = back.Solids[0]     # later steps name the body as before the round trip
+            else:
+                bodies["filed"] = back
         elif op == "move":
             r, t = st["rotation"], [F(x) for x in st["translation"]]
             m = App.Matrix(F(r[0][0]), F(r[0][1]), F(r[0][2]), t[0],

@@ -622,6 +622,80 @@ def write_step(cli, tmp, scr, timeout):
     return out, "", time.perf_counter() - t0
 
 
+def _renamed(st, names):
+    """A step on an imported body, with the recipe's body name replaced by the name the
+    import gave it. resize_hole is checked as the face offset it becomes."""
+    st = dict(st)
+    if "body" in st:
+        st["body"] = names.get(st["body"], st["body"])
+    if st["op"] == "resize_hole":
+        return {"op": "offset_face", "body": st["body"], "face": st["face"], "d": "0"}
+    return st
+
+
+def _results(cli, tmp, name, scr, timeout):
+    """(replies, message, seconds) of a script run with --results."""
+    path = os.path.join(tmp, name + ".json")
+    out = os.path.join(tmp, name + ".out.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(scr, f)
+    t0 = time.perf_counter()
+    try:
+        p = subprocess.run([cli, "run", path, "--results", "--json-out", out, "--quiet"], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None, "no answer in %d s" % timeout, time.perf_counter() - t0
+    secs = time.perf_counter() - t0
+    try:
+        with open(out, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = None
+    replies = data.get("results", data) if isinstance(data, dict) else data
+    if p.returncode != 0 or not isinstance(replies, list):
+        return None, first_error(p.stderr + p.stdout) or "exit %d" % p.returncode, secs
+    return replies, "", secs
+
+
+def edit_imported(cli, tmp, step_file, after, timeout):
+    """Read the STEP file into a new design (file.insert_step, every solid a body of its
+    own) and run the steps that follow the round trip on what came back: (status,
+    message, measurement, seconds, script). The bodies keep the recipe's names where the
+    file gave them back; a single body takes the recipe's single name. A hole's new
+    radius is a face offset of its wall by the old radius (inspect.measure of the face)
+    less the new one."""
+    cmds = [{"command": "file.insert_step", "params": {"path": step_file.replace(os.sep, "/"), "flatten": True}}]
+    replies, msg, secs = _results(cli, tmp, "names", {"commands": cmds}, timeout)
+    if replies is None:
+        return "refused", msg, None, secs, None
+    got = replies[0].get("bodies") or []
+    wanted = {st["body"] for st in after if "body" in st}
+    if wanted <= set(got):
+        names = {}
+    elif len(got) == 1 and len(wanted) == 1:
+        names = {wanted.pop(): got[0]}
+    else:
+        return "refused", "the file came back as bodies %s" % got, None, secs, None
+    for st in after:
+        new = _renamed(st, names)
+        if st["op"] == "resize_hole":
+            ask = {"commands": cmds + [{"command": "inspect.measure", "params": {"items": [
+                {"type": "face", "body": new["body"], "point": V(st["face"]["point"])}]}}]}
+            replies, msg, s = _results(cli, tmp, "radius", ask, timeout)
+            secs += s
+            r0 = (replies or [{}])[-1].get("radius")
+            if r0 is None:
+                return "refused", msg or "the picked face has no radius", None, secs, None
+            cmds.append({"command": "solid.offset_face", "params": {"faces": [V(st["face"]["point"])],
+                                                                    "distance": r0 - F(st["r"]), "body": new["body"]}})
+        else:
+            name, params = command(new, ())
+            cmds.append({"command": name, "params": params})
+    scr = {"commands": cmds}
+    status, msg, data, s = run(cli, tmp, "edited", scr, timeout)
+    return status, msg, data, secs + s, scr
+
+
 ASKS = {"inertia": ("assembly.mass_properties", {}), "interference": ("inspect.interference", {}),
         "clearance": ("inspect.clearance", {"clearance": 1000000})}
 
@@ -784,9 +858,24 @@ def _observe(cli, version, item, opts, workdir):
     obs = {"id": item["id"], "adapter": "solidcraft", "version": version}
     try:
         build = item["build"]
-        filed = build and build[-1]["op"] == "roundtrip"
         asked = build[-1] if build and build[-1]["op"] == "measure" else None
-        steps = build[:-1] if filed or asked else build
+        steps = build[:-1] if asked else build
+        # a round trip may be followed by steps that act on what came back
+        rt = next((k for k, st in enumerate(steps) if st["op"] == "roundtrip"), None)
+        filed = rt is not None
+        after = steps[rt + 1:] if filed else []
+        if filed:
+            fmt = steps[rt].get("format", "step")
+            if fmt != "step" or steps[rt].get("unit", "mm") != "mm":
+                obs.update(status="unsupported", message="a round trip through %s in %s" % (fmt, steps[rt].get("unit", "mm")))
+                return obs
+            steps = steps[:rt]
+            try:
+                for st in after:
+                    command(_renamed(st, {}), ())     # a step this tool has no command for: unsupported
+            except Unsupported as e:
+                obs.update(status="unsupported", message=str(e))
+                return obs
         moved = steps and steps[-1]["op"] == "move"
         sheets = any(st["op"] in SHEET_OPS for st in steps)
         signs = {}
@@ -821,6 +910,10 @@ def _observe(cli, version, item, opts, workdir):
             total += secs
             if step_file is None:
                 status = "refused"
+            elif after:
+                status, msg, data, secs, scr = edit_imported(cli, tmp, step_file, after, opts.timeout)
+                total += secs
+                step_file = None
             else:
                 status, msg, data, secs = run(cli, tmp, "back", step_file, opts.timeout)
                 total += secs

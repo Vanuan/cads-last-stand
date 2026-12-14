@@ -5,6 +5,22 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `6690000000`, first used by `surface.extend.4c442d38d8`. -/
+theorem v_fc02e23c640c : Encloses (6690000000) (6690000000) (6690000000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `71000`, first used by `surface.extend.87d5ba615f`. -/
+theorem v_fc256052fe27 : Encloses (71000) (71000) (71000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `117000 - 1728*pi`, first used by `chain.pocket.ba85e78de0`. -/
+theorem v_fc2ee4e79f32 : Encloses (111571327894596837 / 1000000000000) (55785663947298419 / 500000000000) (117000) (-(1728)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `90000000*pi`, first used by `prim.cone.c114035624`. -/
+theorem v_fc33ccce8bc1 : Encloses (282743338823081391 / 1000000000) (17671458676442587 / 62500000) (0) (90000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `18/125 - 6/3125*pi`, first used by `chain.pocket.8e857c31d1`. -/
 theorem v_fc4f58c08865 : Encloses (34492035526276899 / 250000000000000000) (137968142105107597 / 1000000000000000000) (18 / 125) (-(6 / 3125)) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -55,6 +71,10 @@ theorem v_fd07bb79dccb : Encloses (136094905109351049 / 10000000) (2721898102187
 
 /-- `-24999973/125`, first used by `offset.face.44b1d9bd06`. -/
 theorem v_fd08fabdd95d : Encloses (-(24999973 / 125)) (-(24999973 / 125)) (-(24999973 / 125)) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `10800 + 250*pi`, first used by `direct.after_import.e8ffaddb68`. -/
+theorem v_fd0aac4f875a : Encloses (115853981633974483 / 10000000000000) (28963495408493621 / 2500000000000) (10800) (250) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 /-- `5001249999/100000`, first used by `offset.face.8d621afe45`. -/

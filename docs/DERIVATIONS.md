@@ -814,6 +814,18 @@ deep, 96000 − 625π). A 80 × 40 × 25 block shelled 3 with its top open: 8000
 22 = 24648. A 100 × 40 × 25 block with three holes of radius 5 through it: 100000 −
 1875π. A shell 3 thick of a block 5 wide has no inner face (5 < 2 × 3): refused.
 
+## Direct edits after a round trip
+
+direct.after_import: the body read back from the STEP file is edited by its faces, and
+the expected part is the one built directly in its edited form. A 60 × 40 × 25 block with
+a hole of radius 5 through it: its end face moved 15 out gives a 75 × 40 × 25 block with
+the same hole, 75000 − 625π; its top face offset 5 out gives a 60 × 40 × 30 block, the
+hole's wall running on to the new top, 72000 − 750π (the trap: the hole left 25 deep,
+72000 − 625π); its wall deleted and healed, the whole block, 60000; its wall given radius
+8, 60000 − 1600π. A block with one edge rounded 5 (58500 + 375π) whose round face is
+deleted and healed is the sharp block again, 60000: the two faces beside the round are
+planes, extended until they meet in the old edge. Every trap is the body unedited.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

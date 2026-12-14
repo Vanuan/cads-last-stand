@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 34,
       "nonmanifold": 205,
-      "regular": 6779,
+      "regular": 6784,
       "subtol": 2422
     },
     "family": {
@@ -62,6 +62,7 @@
       "contact.torus_stack": 55,
       "contact.void": 72,
       "contact.wall": 92,
+      "direct.after_import": 5,
       "draft.box": 77,
       "edit.delete_face": 85,
       "edit.move_face": 72,
@@ -140,7 +141,7 @@
     },
     "label": {
       "application": 387,
-      "kernel": 9529,
+      "kernel": 9534,
       "modeler": 419
     },
     "subsystem": {
@@ -150,7 +151,7 @@
       "chain": 2868,
       "contact": 967,
       "draft": 77,
-      "edit": 246,
+      "edit": 251,
       "exchange": 91,
       "feature": 62,
       "helix": 12,
@@ -169,12 +170,12 @@
       "validation": 14
     }
   },
-  "items": 10335,
+  "items": 10340,
   "relative_allowance": "0.000000001",
-  "scored": 10178,
-  "sha256": "97546a25c08e8684fb40169f0289cb29bf72acd5ded0d112ce426f80e25e43d4",
+  "scored": 10183,
+  "sha256": "e641c207e0a83d4e2e9cfa3219adee3f0d900ff3c39f95f043f3bbaf0168f21e",
   "size_box_mm": "500000",
-  "tier_A": 7746,
+  "tier_A": 7751,
   "tier_B": 1365,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
