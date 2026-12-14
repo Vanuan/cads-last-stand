@@ -1077,6 +1077,10 @@ def _observe(cli, version, item, opts, workdir):
         if st["op"] in NO_COMMAND:
             obs.update(status="unsupported", message=NO_COMMAND[st["op"]])
             return obs
+    if asked and "topology" in asked["what"]:
+        obs.update(status="unsupported", message="MitCad reports no shells, vertices or face loops of a body "
+                                                 "(the bodies query counts faces and edges only)")
+        return obs
     tmp = tempfile.mkdtemp(prefix="item-", dir=workdir)
     ws = os.path.join(tmp, "ws")
     os.makedirs(ws)

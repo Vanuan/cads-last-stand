@@ -113,6 +113,14 @@ are. `measure` asks for:
   the body (every piece together).
 - `edge_length`, with `edge` (a pick): the length of the picked edge.
 
+- `topology` (of every body): `solids`, the number of solid bodies; `voids`, the number of
+  sealed cavities (inner shells); `genus`, the number of handles of the bodies' boundary
+  surfaces taken together (a block with n separate through holes: n). Where a program
+  reports its own topology counts but no genus, the adapter may compute it by
+  Euler-Poincaré from the program's counts, per solid V − E + F − (L − F) = 2 (S − G)
+  (vertices, edges without degenerate ones, faces, the faces' loops, shells), and must say
+  so in its notes; it may not count faces of its own making.
+
 Each is asked of the program's own command for it (a point classifier, a distance
 measure, a section analysis, an edge measure). An adapter whose program has none reports
 the item `unsupported`; it does not cut the body with a plane and measure the cut face,

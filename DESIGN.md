@@ -262,6 +262,7 @@ is shown to be wrong, never to match a program.
 | surface | surface.loft, loft_tip, sweep, sweep_bend | lofted and swept sheets thickened; a loft whose top circle shrinks to an apex; a swept tube's wall bent until the thickened bend closes on the bend's centre |
 | surface | surface.trim, trim_reach, extend, offset, offset_axis | sheets cut by other sheets' surfaces and closed; a cylinder cutting a square through its sides, at them and inside them; sheets continued as themselves past an edge; sheets offset and closed with rings, down to an offset that reaches the axis |
 | query | query.contains, distance, section, edge_length | questions asked of a finished body: a point inside, on or outside it (and moved through a face, a hole's wall and a ball within the tolerance), a point's distance from it, a plane section's area, an edge's length |
+| topology | topo.holes, void, torus, cross_holes, membrane | the counts no face split changes: solid bodies, sealed voids, genus; a block with 1 to 3 holes, sealed voids, a torus, two holes that cross (genus 3) or pass (genus 2), a membrane between two blind holes thinned through zero until they open |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry

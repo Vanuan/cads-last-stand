@@ -2,12 +2,12 @@
   "counts": {
     "class": {
       "convention": 155,
-      "degenerate": 663,
+      "degenerate": 664,
       "empty": 71,
       "invalid": 33,
       "nonmanifold": 205,
-      "regular": 6752,
-      "subtol": 2416
+      "regular": 6764,
+      "subtol": 2420
     },
     "family": {
       "asm.ball_plate": 25,
@@ -124,11 +124,16 @@
       "surface.thicken": 52,
       "surface.thicken_axis": 16,
       "surface.trim": 15,
-      "surface.trim_reach": 24
+      "surface.trim_reach": 24,
+      "topo.cross_holes": 2,
+      "topo.holes": 3,
+      "topo.membrane": 9,
+      "topo.torus": 1,
+      "topo.void": 2
     },
     "label": {
       "application": 387,
-      "kernel": 9506,
+      "kernel": 9523,
       "modeler": 402
     },
     "subsystem": {
@@ -151,15 +156,16 @@
       "seam": 428,
       "sketch": 532,
       "surface": 258,
+      "topology": 17,
       "validation": 14
     }
   },
-  "items": 10295,
+  "items": 10312,
   "relative_allowance": "0.000000001",
-  "scored": 10140,
-  "sha256": "5326792f61e5f5907b2ebf472e9f4ad77b8e69630eff8e25715050a768501560",
+  "scored": 10157,
+  "sha256": "85d83be588f423bfb6b3bbdfbb87ef19cdf38cd14b15e84d3d61e30cb517a99c",
   "size_box_mm": "500000",
-  "tier_A": 7707,
+  "tier_A": 7724,
   "tier_B": 1365,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

@@ -716,6 +716,41 @@ bored to 6, h 30 (1920π, 1088π), a ball r 20 and a torus R 20 r 5 (1000π², 4
   round came back as two edges of 9.58 and 6.13), and one piece's length says nothing
   about the body.
 
+## Topology counts
+
+Every topo.* body is one solid. Voids: the hollowed block (shell, nothing removed) has
+one closed inner shell; the block with two balls cut wholly inside it has two.
+
+The genus of a compact orientable surface is fixed by its Euler characteristic,
+χ = 2 − 2G, and a solid's boundary surfaces together satisfy Σ χ = 2 (S − G) with S the
+number of shells and G the total genus. A solid that is a ball with tunnels drilled along
+a properly embedded tree T (edges unknotted, every leaf on the outer surface) is a
+handlebody: removing a regular neighbourhood of a tree with k leaves on the boundary
+sphere removes k discs from the sphere and adds a tube for each edge of T. The
+neighbourhood of T is a ball, glued to the outside along k discs, so the complement is a
+ball with k − 1 handles: G = k − 1. (By Euler characteristic: the complement's
+boundary is the sphere less k discs, χ = 2 − k, joined along k circles to the boundary of
+T's neighbourhood less the same k discs, a sphere less k discs, χ = 2 − k; circles add
+nothing, so χ = 4 − 2k = 2 − 2G and G = k − 1.)
+
+- topo.holes: n separate straight holes are n trees with two leaves each; the
+  neighbourhoods are disjoint, so the genera add: G = n.
+- topo.torus: the boundary is a torus, G = 1 (χ = 0).
+- topo.cross_holes, e = 0: the two holes' axes meet at (30, 20, 12.5), so the tunnels
+  form one tree with four leaves (the four mouths on the top, bottom, left and right
+  faces) and one vertex of degree four: G = 4 − 1 = 3. With e = 12 the holes are 2 apart
+  (12 − 5 − 5), two trees of two leaves each: G = 2. A check on an actual cell structure
+  (what FreeCAD and SolidCraft report for e = 0): V − E + F − (L − F) = −4 = 2 (1 − 3).
+- topo.void: a sealed void's shell is a sphere, G = 0 for each shell, χ = 2 each.
+- topo.membrane: two blind holes of depth (25 + g) / 2 from opposite faces leave a disc
+  of thickness −g between them for g < 0 (each hole is a dent: G = 0) and meet for g ≥ 0
+  (one straight tunnel: G = 1; at g = 0 the floors coincide and vanish). Volume:
+  60000 − 64π (25 + g) for g < 0, 60000 − 1600π for g ≥ 0; area
+  9800 + 16π (25 + g) and 9800 + 272π.
+
+The counts are integers with a band of 1/2. On the two membrane rungs with −τ ≤ g < 0
+either genus is right: the value 1/2 with a band of 1/2.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value
