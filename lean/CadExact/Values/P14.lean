@@ -5,6 +5,14 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `900000030000001/150000000000`, first used by `sketch.loft_top.5ee868dfc2`. -/
+theorem v_7dd99415f552 : Encloses (300000010000000333 / 50000000000000) (600000020000000667 / 100000000000000) (900000030000001 / 150000000000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `11692499992499999997/625000 + 375000007500000003/2500000*pi`, first used by `chain.tray.7e136c996e`. -/
+theorem v_7de9b8381c90 : Encloses (191792388954632469 / 10000) (19179238895463247 / 1000) (11692499992499999997 / 625000) (375000007500000003 / 2500000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `1000000000000/3*pi + 16000000000*pi^2`, first used by `blend.fillet_rim.4eef029f0e`. -/
 theorem v_7e029a3445f7 : Encloses (30127780540350687 / 25000) (120511122161402749 / 100000) (0) (1000000000000 / 3) (16000000000) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -795,14 +803,6 @@ theorem v_86b9d2332bcc : Encloses (18914314618104757 / 62500000000) (30262903388
 
 /-- `24/25 + 2/25*pi`, first used by `asm.socket.c0302625ff`. -/
 theorem v_86cbf1970d02 : Encloses (24226548245743669 / 20000000000000000) (60566370614359173 / 50000000000000000) (24 / 25) (2 / 25) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `9600 + 884*pi`, first used by `asm.socket.1b9e3c974a`. -/
-theorem v_86d3c74a951b : Encloses (30942919764433443 / 2500000000000) (123771679057733773 / 10000000000000) (9600) (884) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `46769999984999999997/5000000 + 2250000015000000003/20000000*pi`, first used by `chain.mirror_tray.0241dcefa8`. -/
-theorem v_86d768150104 : Encloses (485371458644252311 / 50000) (970742917288504623 / 100000) (46769999984999999997 / 5000000) (2250000015000000003 / 20000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

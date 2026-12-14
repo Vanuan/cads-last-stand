@@ -517,10 +517,63 @@ def command(st, bodies):
     raise Unsupported("no command for %r" % op)
 
 
+# A configuration table drives sizes through user parameters: each (step, field) a row sets
+# becomes a parameter named after the step and SolidCraft's own field, and the step is
+# built with the parameter's name in place of its number.
+CONFIG_FIELDS = {("box", "size"): ("length", "width", "height"), ("cylinder", "r"): ("radius",),
+                 ("cylinder", "h"): ("height",)}
+
+
+def _configured(build):
+    """{step name: {SolidCraft field: (parameter, first value)}} for the steps a
+    `configurations` step's rows set."""
+    ops = {st.get("name"): st for st in build if st.get("name")}
+    out = {}
+    for st in build:
+        if st["op"] != "configurations":
+            continue
+        for row in st["rows"]:
+            for step, fields in row["set"].items():
+                src = ops.get(step)
+                for f in fields:
+                    keys = CONFIG_FIELDS.get((src and src["op"], f))
+                    if keys is None:
+                        raise Unsupported("a configuration of %r of a %s" % (f, src and src["op"]))
+                    first = V(src[f]) if f == "size" else [F(src[f])]
+                    for key, v in zip(keys, first):
+                        out.setdefault(step, {})[key] = ("%s_%s" % (step, key), v)
+    return out
+
+
+def _config_commands(st, configured):
+    """config.configure with a column per parameter, a row per recipe row, then
+    config.activate of each row named, in order, refusing a row whose features fail."""
+    cols = [p for fields in configured.values() for p, _ in fields.values()]
+    cmds = [("config.configure", {"params": cols})]
+    for row in st["rows"]:
+        values = {}
+        for step, fields in row["set"].items():
+            for f, v in fields.items():
+                vals = [F(x) for x in v] if isinstance(v, list) else [F(v)]
+                keys = {"size": ("length", "width", "height"), "r": ("radius",), "h": ("height",)}[f]
+                values.update({configured[step][k][0]: "%r mm" % x for k, x in zip(keys, vals)})
+        cmds.append(("config.row", {"name": row["name"], "values": values, "reply": "short"}))
+    for name in st["activate"]:
+        cmds.append(("config.activate", {"row": name, "refuse_failures": True, "reply": "short"}))
+    return cmds
+
+
 def script(build, bodies=(), signs=None):
-    cmds = []
+    configured = _configured(build)
+    cmds = [{"command": "parameters.add", "params": {"name": p, "expression": "%r mm" % v}}
+            for fields in configured.values() for p, v in fields.values()]
     for k, st in enumerate(build):
+        if st["op"] == "configurations":
+            cmds += [{"command": n, "params": p} for n, p in _config_commands(st, configured)]
+            continue
         for name, params in commands(st, bodies, k, signs):
+            for key, (p, _) in configured.get(st.get("name"), {}).items():
+                params[key] = p
             cmds.append({"command": name, "params": params})
     return {"commands": cmds}
 

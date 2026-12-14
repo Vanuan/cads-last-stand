@@ -826,6 +826,17 @@ hole's wall running on to the new top, 72000 − 750π (the trap: the hole left 
 deleted and healed is the sharp block again, 60000: the two faces beside the round are
 planes, extended until they meet in the old edge. Every trap is the body unedited.
 
+## Configurations
+
+config.table: an a × b × c block with its edge along x at y = 0, z = c rounded with radius
+5 and a hole of radius r through it along z at (30, 20), the two apart (the round is
+within 5 of y = 0, the hole at least 12 from it):
+V = abc − (1 − π/4) · 25 a − π r² c, and the area is 2(ab + bc + ca) − 10a − 50 +
+π (5a + 25)/2 − 2π r² + 2π r c (as for history.edit, plus the hole). Row S (40, 30, 20,
+r = 5): 23000 − 250π. Row L (100, 40, 25, r = 8): 97500 − 975π. Row L made active and then
+row S: S's part again; the traps are the table ignored (58500 − 250π) and the first row
+kept.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

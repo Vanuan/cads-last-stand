@@ -555,7 +555,58 @@ def _primitive(doc, st, names):
     else:
         d = {"type": "torus", "plane": _fixed_plane(V(st["center"]), _axis(st["axis"])), "center": [0, 0],
              "diameter": 2 * F(st["R"]), "section_diameter": 2 * F(st["r"]), "position": "on_center"}
+    for key, (p, _) in getattr(doc, "configured", {}).get(st["name"], {}).items():
+        d[key] = p                      # a size a configuration table sets: the parameter's name
     return doc.add(_operation(st, names, d))
+
+
+# A configuration table drives sizes through user parameters: each (step, field) a row sets
+# becomes a parameter named after the step and MitCad's own field (a radius is set as the
+# diameter MitCad takes), and the step is built with the parameter's name in place of its number.
+CONFIG_FIELDS = {("box", "size"): (("length", 1), ("width", 1), ("height", 1)), ("cylinder", "r"): (("diameter", 2),),
+                 ("cylinder", "h"): (("height", 1),)}
+
+
+def configured(build):
+    """{step name: {MitCad field: (parameter, first value)}} for the steps a
+    `configurations` step's rows set."""
+    ops = {st.get("name"): st for st in build if st.get("name")}
+    out = {}
+    for st in build:
+        if st["op"] != "configurations":
+            continue
+        for row in st["rows"]:
+            for step, fields in row["set"].items():
+                src = ops.get(step)
+                for f in fields:
+                    keys = CONFIG_FIELDS.get((src and src["op"], f))
+                    if keys is None:
+                        raise Unsupported("a configuration of %r of a %s" % (f, src and src["op"]))
+                    first = V(src[f]) if f == "size" else [F(src[f])]
+                    for (key, k), v in zip(keys, first):
+                        out.setdefault(step, {})[key] = ("%s_%s" % (step, key), k * v)
+    return out
+
+
+def _configurations(doc, st, names):
+    """set_configurations with an option per parameter and a row per recipe row, then
+    apply_configuration of each row named, in order."""
+    conf = doc.configured
+    ops = {}
+    rows = []
+    for row in st["rows"]:
+        values = {}
+        for step, fields in row["set"].items():
+            for f, v in fields.items():
+                vals = V(v) if isinstance(v, list) else [F(v)]
+                keys = {"size": (("length", 1), ("width", 1), ("height", 1)), "r": (("diameter", 2),),
+                        "h": (("height", 1),)}[f]
+                values.update({conf[step][key][0]: "%r mm" % (k * x) for (key, k), x in zip(keys, vals)})
+        rows.append({"name": row["name"], "values": values})
+    opts = [p for fields in conf.values() for p, _ in fields.values()]
+    doc.cmd({"cmd": "set_configurations", "configurations": {"options": opts, "rows": rows}})
+    for name in st["activate"]:
+        doc.cmd({"cmd": "apply_configuration", "name": name})
 
 
 def _helix(doc, st, names):
@@ -851,6 +902,9 @@ def step(doc, st, names, feats):
         return
     """One recipe step as one MitCad feature (a sketched one also adds its sketch)."""
     op = st["op"]
+    if op == "configurations":
+        _configurations(doc, st, names)
+        return
     if op in NO_COMMAND:
         raise Unsupported(NO_COMMAND[op])
     if op in SHEET_STEPS:
@@ -1185,6 +1239,10 @@ def _observe(cli, version, item, opts, workdir):
         deadline = t0 + opts.timeout
         srv.start(deadline)
         doc = Doc(srv, deadline)
+        doc.configured = configured(steps)
+        for fields in doc.configured.values():
+            for p, v in fields.values():
+                doc.cmd({"cmd": "add_parameter", "name": p, "value": "%r mm" % v})
         names, feats = {}, {}
         stage = "build"
         for st in steps:

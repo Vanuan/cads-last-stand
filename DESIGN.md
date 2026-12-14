@@ -274,6 +274,7 @@ is shown to be wrong, never to match a program.
 | blend | blend.fillet_variable, full_round, chamfer_angle | a round whose radius runs linearly along the edge (`convention`: the quarter-circle-section value; a rolling ball gives less), the thin end face of a slab replaced by a full round (the radius found, not given), and a chamfer by a distance and an angle with a rational tangent |
 | history | history.edit | a block's size changed under a round, a through hole, a shell and a pattern, and the history rebuilt (`edit`); the expected part is the one built directly with the new size; an edit that leaves the shell impossible must be refused |
 | edit | direct.after_import | a body read back from STEP with no history, edited by its faces: an end face moved, a top face offset with a hole's wall following, a round and a hole's wall deleted and healed, a hole's wall given a new radius (`resize_hole`) |
+| configuration | config.table | one model with a table of two size rows (block size, hole radius), each row made active, and one row left for the other: each must be the part built directly at that row's sizes |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
