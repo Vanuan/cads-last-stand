@@ -50,6 +50,8 @@
   .legend { display:flex; gap:16px; font-size:12.5px; color:var(--ink2); margin:4px 0 8px; flex-wrap:wrap; }
   .legend i, .chip { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:6px; }
   .legend i.line { height:3px; width:16px; vertical-align:middle; }
+  .mixlist { display:grid; grid-template-columns:auto 1fr auto auto; gap:5px 10px; align-items:center; font-size:13.5px; font-variant-numeric:tabular-nums; align-content:center; }
+  .mixlist .n, .mixlist .p { text-align:right; } .mixlist .p { color:var(--ink2); }
   .toggles { gap:8px; }
   .toggles button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--axis); border-radius:999px; padding:3px 11px; cursor:pointer; }
   .toggles button:hover { border-color:var(--ink2); }
@@ -120,6 +122,12 @@
     <h2 id="changed-title"></h2>
     <p class="sub" id="changed-counts"></p>
     <ul class="how" id="changed-list"></ul>
+  </section>
+
+  <section id="mix" hidden>
+    <h2>What the corpus asks, by kind of work</h2>
+    <p class="sub" id="mix-lead"></p>
+    <div class="card"><div class="duo" id="mix-body"></div><details class="more" id="mix-more"><summary>Every subsystem, as a table</summary></details></div>
   </section>
 
   <h2 id="compare">The newest releases, side by side</h2>
@@ -255,6 +263,35 @@ function radar(rows, key, names, colors) {
   return wrap;
 }
 
+// A ring of shares: parts = [[label, count]], largest first, drawn clockwise from the top in one
+// hue that fades with rank, a gap of the surface between neighbours; the list beside it has the numbers.
+function ring(parts, total, centre) {
+  const W = 420, H = 420, cx = 210, cy = 210, R = 170, r0 = 96;
+  const wrap = el("div", { class: "plot" });
+  const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Share of the corpus's items by subsystem: " + parts.map(p => p[0] + " " + f1(pct(p[1], total))).join(", ") });
+  const tip = el("div", { class: "tip" });
+  const at = (a, d) => [cx + d * Math.sin(a), cy - d * Math.cos(a)];
+  let a0 = 0;
+  parts.forEach(([label, n], k) => {
+    const a1 = a0 + 2 * Math.PI * n / total, big = a1 - a0 > Math.PI ? 1 : 0;
+    const [x0, y0] = at(a0, R), [x1, y1] = at(a1, R), [x2, y2] = at(a1, r0), [x3, y3] = at(a0, r0);
+    const path = sv("path", { d: "M" + x0 + " " + y0 + "A" + R + " " + R + " 0 " + big + " 1 " + x1 + " " + y1 + "L" + x2 + " " + y2 + "A" + r0 + " " + r0 + " 0 " + big + " 0 " + x3 + " " + y3 + "Z",
+      fill: "rgba(var(--shade)," + ringShade(k, parts.length) + ")", stroke: "var(--surface)", "stroke-width": 2 });
+    const mid = (a0 + a1) / 2;
+    path.addEventListener("pointermove", () => { tip.textContent = ""; tip.append(el("b", {}, label), document.createTextNode("  " + num(n) + " items, " + f1(pct(n, total))));
+      tip.style.display = "block"; const box = svg.getBoundingClientRect(), [tx, ty] = at(mid, (R + r0) / 2);
+      tip.style.left = Math.max(0, Math.min(tx * box.width / W + 10, box.width - tip.offsetWidth - 4)) + "px"; tip.style.top = Math.max(0, ty * box.height / H - 16) + "px"; });
+    path.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+    svg.append(path);
+    if (a1 - a0 > 0.2) { const [lx, ly] = at(mid, (R + r0) / 2); svg.append(sv("text", { x: lx, y: ly + 4, "text-anchor": "middle", class: "lab", fill: k < parts.length / 2 ? "#fff" : "var(--ink)" }, Math.round(pct(n, total)) + "%")); }
+    a0 = a1;
+  });
+  svg.append(sv("text", { x: cx, y: cy - 2, "text-anchor": "middle", style: "font-size:30px;font-weight:600;fill:var(--ink)" }, num(total)));
+  svg.append(sv("text", { x: cx, y: cy + 20, "text-anchor": "middle", class: "lab" }, centre));
+  wrap.append(svg, tip); return wrap;
+}
+const ringShade = (k, n) => (0.95 - 0.8 * k / Math.max(1, n - 1)).toFixed(3);
+
 // The programs side by side on one breakdown: one row per name, one column per program.
 function cmpTable(rows, key, names, first) {
   const t = el("table", { class: "heat" }), head = el("tr");
@@ -296,6 +333,22 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   tile(top, "Items", num(c.items), num(c.scored) + " scored");
   tile(top, "Families", String(c.families), c.subsystems.length + " subsystems");
   tile(top, "Programs", String(data.programs.length), data.programs.map(p => p.name + " (" + p.runs.length + ")").join(", "));
+
+  // ---- What the corpus asks: the items by subsystem
+  if (c.subsystem_items) {
+    const all = Object.entries(c.subsystem_items).sort((x, y) => y[1] - x[1]), KEEP = 9;
+    const parts = all.slice(0, KEEP), rest = all.slice(KEEP), restN = rest.reduce((a, p) => a + p[1], 0);
+    if (rest.length) parts.push([rest.length + " smaller subsystems", restN]);
+    document.getElementById("mix-lead").textContent = "The " + num(c.items) + " items are not spread evenly: " + parts.slice(0, 3).map(p => p[0] + " " + f1(pct(p[1], c.items))).join(", ") + ". A headline percentage follows the big groups, which is why each score also has a line with every family weighing the same.";
+    const list = el("div", { class: "mixlist" });
+    parts.forEach(([label, n], k) => { const chip = el("i", { class: "chip" }); chip.style.background = "rgba(var(--shade)," + ringShade(k, parts.length) + ")"; chip.style.margin = "0";
+      list.append(chip, el("div", {}, label), el("div", { class: "n" }, num(n)), el("div", { class: "p" }, f1(pct(n, c.items)))); });
+    document.getElementById("mix-body").append(ring(parts, c.items, "items"), list);
+    const t = el("table"), head = el("tr"); ["Subsystem", "Families", "Items", "Share"].forEach(h => head.append(el("th", {}, h))); t.append(head);
+    all.forEach(([label, n]) => { const tr = el("tr"); [label, String(Object.values(c.family_subsystem).filter(s => s === label).length), num(n), f1(pct(n, c.items))].forEach(v => tr.append(el("td", {}, v))); t.append(tr); });
+    const sc = el("div", { class: "scroll" }); sc.append(t); document.getElementById("mix-more").append(sc);
+    document.getElementById("mix").hidden = false;
+  }
 
   // ---- Side by side: the newest version of each program, on the items all were asked
   const cmpBody = document.getElementById("compare-body"); cmpBody.textContent = "";

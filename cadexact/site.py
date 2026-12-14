@@ -117,6 +117,8 @@ def summarize(programs, items, version, meta):
             "families": len({i["family"] for i in items.values()}),
             "subsystems": sorted({i["subsystem"] for i in items.values()}),
             "family_subsystem": {i["family"]: i["subsystem"] for i in items.values()},
+            "subsystem_items": {name: sum(1 for i in items.values() if i["subsystem"] == name)
+                                for name in sorted({i["subsystem"] for i in items.values()})},
         },
         "programs": [],
     }
