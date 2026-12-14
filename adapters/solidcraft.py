@@ -501,6 +501,11 @@ def commands(st, bodies, k, signs=None):
         return [("edit." + op, {})] * int(st["count"])
     if op == "save_reopen":
         raise Unsupported("a save and reopen before the last step")
+    if op == "mesh_solid":
+        # the recipe's triangles in an STL file named after the body (written by the adapter:
+        # a change of format only), read with file.insert_mesh and made a solid with mesh.convert
+        return [("file.insert_mesh", {"path": st["_path"], "name": st["name"] + "_mesh"}),
+                ("mesh.convert", {"body": st["name"], "name": st["name"]})]
     if op == "split_face":
         # the profile sketched in its plane, then solid.split_face with that sketch swept
         # along the recipe's direction onto the picked face
@@ -1110,11 +1115,37 @@ def observe(cli, version, item, opts, workdir):
     return obs
 
 
+def write_stl(path, st):
+    """The recipe's mesh as an ASCII STL file (each triangle as given, counter-clockwise
+    seen from outside)."""
+    v = [V(p) for p in st["vertices"]]
+    with open(path, "w", encoding="ascii") as f:
+        f.write("solid %s\n" % st["name"])
+        for tri in st["triangles"]:
+            f.write(" facet normal 0 0 0\n  outer loop\n")
+            for i in tri:
+                f.write("   vertex %r %r %r\n" % tuple(v[int(i)]))
+            f.write("  endloop\n endfacet\n")
+        f.write("endsolid %s\n" % st["name"])
+
+
+def _meshes(build, tmp):
+    """The recipe with each mesh_solid step's triangles written to a file in tmp."""
+    out = []
+    for st in build:
+        if st["op"] == "mesh_solid":
+            path = os.path.join(tmp, st["name"] + ".stl")
+            write_stl(path, st)
+            st = dict(st, _path=path.replace(chr(92), "/"))
+        out.append(st)
+    return out
+
+
 def _observe(cli, version, item, opts, workdir):
     tmp = tempfile.mkdtemp(prefix="item-", dir=workdir)
     obs = {"id": item["id"], "adapter": "solidcraft", "version": version}
     try:
-        build = item["build"]
+        build = _meshes(item["build"], tmp)
         asked = build[-1] if build and build[-1]["op"] == "measure" else None
         steps = build[:-1] if asked else build
         # a save in the native format and a reopen, as the last step: run --save, then eval the file

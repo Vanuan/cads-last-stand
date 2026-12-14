@@ -983,6 +983,21 @@ test.
 The band on a piece's area is τ times its boundary's length (the dividing curve moved by
 τ) and 1e-5.
 
+## Mesh to solid
+
+mesh.solid: the solid of a closed mesh is the polyhedron its triangles bound; its volume
+is the sum over the triangles (a, b, c) of the tetrahedra on the origin, det(a, b, c)/6,
+exact in the vertices (`fam_mesh.mesh_volume`), and cadexact.verify checks it against the
+reference solid.
+- box: 60 x 40 x 25 (60000) less a hole of radius 5 through it (625π).
+- prism: the triangle (0, 0), (40, 0), (0, 30) times 50: 600 · 50 = 30000; a cylinder of
+  radius 5 on (10, 8) is inside the triangle (its centre is 10, 8 and 58/5 from the three
+  sides), so joining it adds only its part above z = 50: 25π · 10 = 250π. Area: the prism's
+  2 · 600 + 120 · 50 = 7200, and the cylinder's wall above the prism, 100π.
+- tetrahedron: the corner tetrahedron of edge 60 holds 60³/6 = 36000; the cube [0, 10]³ is
+  inside it (10 + 10 + 10 ≤ 60), so cutting it leaves 35000. The area (5400 + 1800√3, the
+  cube's cut leaving it unchanged) is bounded by 8520 for the band.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

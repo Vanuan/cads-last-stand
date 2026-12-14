@@ -286,6 +286,7 @@ is shown to be wrong, never to match a program.
 | sketch | sketch.offset | a triangle and an L-shape offset outward and inward with sharp corners and extruded; an inward offset past the inradius (invalid) |
 | assembly | asm.mate | parts placed by mates (`mate`) between named faces instead of coordinates: a pin made concentric and flush with a hole (an interference fit and a clearance fit), a cube moved by three flush rules onto a block's corner, and a four-bar linkage closed at a crank angle with rational coordinates, also written to STEP and read back: the volume two parts share and the distance between them |
 | sketch | sketch.project | a closed curve projected onto a face and splitting it (`split_face`): a circle on a block's top face, a rectangle on a half cylinder's round face across the middle and off to one side: the pieces' areas (`face_area`) |
+| exchange | mesh.solid | a closed triangle mesh carried in the recipe (`mesh_solid`: a block, a triangular prism, a corner tetrahedron) made a solid by the program's own conversion, then one boolean with a primitive: the polyhedron's volume, rational in the vertices |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
@@ -320,9 +321,7 @@ than STEP (the same items, another format); a history edit and back again (chang
 value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
 
 Application areas not yet asked, with the answer each would use and what keeps it out.
-Mesh to solid: the
-solid of a closed mesh is the mesh's own polyhedron (volume rational in the vertices):
-a recipe step would carry the mesh. Mold tools (a core and cavity split of a box: the box
+Mold tools (a core and cavity split of a box: the box
 less the part; shrink scaling: the part scaled by 1 + s, volume (1 + s)³ V; a draft angle
 read from a face: its atan), analysis readouts (minimum thickness of a slab with a hole:
 the smallest wall; the curvature of a sphere: 1/r; an undercut: a face whose normal

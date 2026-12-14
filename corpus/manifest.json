@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6818,
+      "regular": 6821,
       "subtol": 2422
     },
     "family": {
@@ -94,6 +94,7 @@
       "isect.viviani": 240,
       "many.features": 3,
       "mass.inertia": 88,
+      "mesh.solid": 3,
       "offset.face": 68,
       "offset.shell_box": 113,
       "offset.shell_cylinder": 36,
@@ -151,7 +152,7 @@
       "topo.void": 2
     },
     "label": {
-      "application": 404,
+      "application": 407,
       "kernel": 9537,
       "modeler": 439
     },
@@ -164,7 +165,7 @@
       "contact": 967,
       "draft": 77,
       "edit": 251,
-      "exchange": 97,
+      "exchange": 100,
       "feature": 62,
       "helix": 12,
       "history": 5,
@@ -185,12 +186,12 @@
       "validation": 14
     }
   },
-  "items": 10380,
+  "items": 10383,
   "relative_allowance": "0.000000001",
-  "scored": 10219,
-  "sha256": "fa9342f11365f4364788cd0c323bf00908acbf1740ec66977ea28a2a3878f641",
+  "scored": 10222,
+  "sha256": "cee303a1f7711436478e51936826009592e04c6cf703c83af395bb017ce26f66",
   "size_box_mm": "500000",
-  "tier_A": 7790,
+  "tier_A": 7793,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
