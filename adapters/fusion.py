@@ -60,6 +60,10 @@ Notes on what the rows test:
   "InternalValidationError : featVec.size() > 0" in a parametric design and ends the Fusion
   process in direct modelling, on a plain box face as well. `vertex_chamfer` is
   unsupported: no Fusion feature cuts a corner off by a plane.
+- Sheets: Fusion's surface features (Extrude, Revolve, Loft and Sweep with `isSolid`
+  false, Patch, Thicken, Stitch at 1e-5 mm, Trim, Extend, Offset); the side of a thicken or
+  an offset is the face's normal at the recipe's point. Surface bodies are not counted,
+  measured nor checked. This part was written from the API reference and has not been run.
 - Round trip: Fusion's STEP export of the root component, the document closed, and the
   file imported into a new document; what comes back is measured.
 - Measures: the physical properties at Fusion's very high accuracy. Inertia: Fusion gives
