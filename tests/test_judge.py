@@ -1,4 +1,5 @@
 """The judge, the mesh reader and the generator's promises."""
+import json
 import os
 import tempfile
 import unittest
@@ -92,10 +93,16 @@ class Judge(unittest.TestCase):
         j = judge.judge(thin, gone)
         self.assertEqual(j["verdict"], "snapped")
         self.assertTrue(j["pass"])
-        # only when the whole result is that thin: nothing passes for a sliver cut from a body
+        # only when the whole result is that thin: nothing passes for a sliver cut from a body.
+        # The one other case: sheets that meet across a gap within the tolerance, which a
+        # stitch may leave open (then nothing is enclosed)
         for it in ITEMS.values():
             if any(a["bodies"] == 0 for a in (it.get("alts") or {}).values()):
                 self.assertEqual(it["class"], "subtol", it["id"])
+                build = it["build"] if isinstance(it["build"], list) else json.loads(it["build"])
+                if build[-1]["op"] == "stitch" or (len(build) > 1 and build[-1]["op"] == "move"
+                                                   and build[-2]["op"] == "stitch"):
+                    continue
                 self.assertLessEqual(Q(it["expected"]["volume"]["hi"]),
                                      Q("0.00001") * Q(it["expected"]["area"]["hi"]), it["id"])
         thick = first(family="bool.hole")

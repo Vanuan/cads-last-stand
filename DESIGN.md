@@ -179,7 +179,8 @@ kernels break.
   is also spent where a repeat asks something new: a feature applied to faces an earlier
   feature made, rather than one more placement of a boolean between two primitives.
   Three fifths of the corpus is in families at depth 2 or 3. Depth never changes an
-  expected value or a class.
+  expected value or a class. Corpus 0.6.0 has 10,250 items: the surface families came on
+  top of the budget, at depth 0.
 
 ## 7. Can the measurement see the fault?
 
@@ -256,6 +257,10 @@ is shown to be wrong, never to match a program.
 | mass | mass.inertia | the six second moments of 16 bodies, in four placements: the tensor seen along other axes, and far from the origin, where a sum about the origin loses its digits |
 | assembly | asm.balls, pin, rods, plates, ball_plate, rod_plate | two bodies that are never joined, moved from a gap through contact (a point, a line, a face, a cylinder) to an overlap: the volume they share and the shortest distance between them |
 | assembly | asm.socket, links | pairs whose shortest distance is reached on a whole sphere or along a whole closed curve at once |
+| surface | surface.thicken, thicken_axis | sheets (planes, a J-shaped wall, cylinders, cones, half balls, a 3-4-5 cap) made solid by a thickness out, in or to both sides; a cylinder's wall thickened inward until the wall reaches the axis |
+| surface | surface.stitch, stitch_gap | sheets sewn into a closed solid (a box, a tube, a frustum, half a ball, a quarter torus); a cap lifted off its wall by a gap that crosses the sewing tolerance |
+| surface | surface.loft, loft_tip, sweep, sweep_bend | lofted and swept sheets thickened; a loft whose top circle shrinks to an apex; a swept tube's wall bent until the thickened bend closes on the bend's centre |
+| surface | surface.trim, trim_reach, extend, offset, offset_axis | sheets cut by other sheets' surfaces and closed; a cylinder cutting a square through its sides, at them and inside them; sheets continued as themselves past an edge; sheets offset and closed with rings, down to an offset that reaches the axis |
 | validation | refuse.input | input checking: the program must say no |
 
 The corpus should grow by new axes, not by repeats. Within a family every item differs
@@ -276,6 +281,14 @@ by Green's theorem: rational for Bézier curves); helices and threads; variable-
 blends (no closed form in general: orbit and symmetry relations only); file formats other
 than STEP (the same items, another format); history rebuilds (change a parameter and
 return: an orbit); mates and degrees of freedom in an assembly (integers, by counting).
+
+Sheets are covered only where they end in a solid: a sheet has no volume, so every
+surface item thickens, stitches or closes what it makes, and the volume of that solid is
+the answer. Two things about surfaces are left out on purpose. Fill patches with tangency
+or curvature conditions: the patching surface is not unique, so there is no one volume.
+Continuity and fairness measures: they are not a volume. Free-form sheets from an exact
+Bézier control net (volumes rational in the control points) wait until two programs can
+take a control net by their own commands.
 
 ## 11. What is verified, and what is not
 
