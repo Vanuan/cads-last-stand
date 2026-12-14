@@ -6,6 +6,16 @@ The scores quoted below were measured on the result files as they stood at commi
 de111ca. FreeCAD's and MitCad's files have changed a little since (results/README.md has
 their present figures); the comparisons made here do not depend on the difference.
 
+## Decided
+
+- **Core keeps four items of a design, not three.** The fourth is still to be chosen. On
+  the five programs' results on corpus 0.6.0, the item that finds the most failing designs
+  the first three miss is the part moved far and not turned, at size 1 (49 more, summed
+  over the five programs), then far at size 1000 (43) and far at size 0.01 (40). The item
+  counts and scores below were measured with three and are to be measured again with four.
+- **The headline is the score with every subsystem weighing the same.** The score over all
+  items stays beside it as the smaller figure.
+
 ## The problem
 
 Corpus 0.6.0 has 10,413 items in 150 families and 35 subsystems, and the items are spread
