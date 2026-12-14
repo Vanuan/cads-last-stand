@@ -36,6 +36,21 @@ class SolidCraftExit(unittest.TestCase):
         status, _ = solidcraft.classify(101, "thread 'main' panicked at src/x.rs:1:1:\nboom\n")
         self.assertEqual(status, "crash")
 
+    def test_a_sheet_left_over_is_neither_counted_nor_a_fault(self):
+        data = {"body_count": 2, "total": {"volume_mm3": 10.0, "area_mm2": 99.0, "open_bodies_skipped": 1},
+                "bodies": [{"name": "A~sheet", "closed": False, "area_mm2": 5.0},
+                           {"name": "A", "closed": True, "volume_mm3": 10.0, "area_mm2": 94.0,
+                            "center_of_mass": [1, 2, 3], "bbox": {"min": [0, 0, 0], "max": [2, 4, 6]}}]}
+        obs = solidcraft.summarise(data, sheets=True)
+        self.assertEqual((obs["bodies"], obs["volume"], obs["area"], obs["valid"]), (1, 10.0, 94.0, True))
+        self.assertEqual(obs["names"], ["A~sheet", "A"])
+        # without sheets in the recipe an open body is a fault of the body check
+        self.assertFalse(solidcraft.summarise(data)["valid"])
+
+    def test_a_stitch_asks_for_the_recipe_tolerance(self):
+        (cmd, params), = solidcraft.sheet_commands({"op": "stitch", "name": "A", "bodies": ["W", "B"]}, 0, {})
+        self.assertEqual((cmd, params["tolerance"]), ("surface.stitch", 1e-5))
+
 
 class _NsSanitizedWriter:
     """Stands in for the writer Fusion's MCP server puts round sys.stdout on every call."""

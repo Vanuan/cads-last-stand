@@ -18,6 +18,19 @@ Where the Part workbench has no command for a step:
                                      solids; distToShape between them
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
+  sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
+                                     (ruled, not solid), makePipeShell (not solid) and Part.Face
+                                     of a wire make it
+  thicken                            makeOffsetShape with fill (a closed shell it answers with
+                                     is made a solid); half on each side: the sheet is first
+                                     offset by half the thickness, then thickened
+  stitch                             sewShape of the sheets, then Part.Solid of the closed shell
+  sheet_trim                         generalFuse of the sheet with each tool's surface, the
+                                     surface made larger than the sheet (Part has no trim of a
+                                     sheet by a surface); the piece at the point is kept, and a
+                                     fuse that does not cut the sheet apart is refused
+  sheet_offset                       makeOffsetShape without fill
+  sheet_extend                       unsupported
 """
 import json
 import math
@@ -242,6 +255,160 @@ def profile(pl, prof):
     raise Unsupported("a %s profile" % kind)
 
 
+def chain_edges(pl, chain):
+    """The edges of an open chain of lines and arcs in a sketch plane."""
+    fr = frame(pl)
+    at = [F(c) for c in chain["start"]]
+    edges = []
+    for seg in chain["segments"]:
+        to = [F(c) for c in seg["to"]]
+        if seg["kind"] == "line":
+            edges.append(Part.makeLine(on(fr, at), on(fr, to)))
+        else:
+            c = [F(x) for x in seg["center"]]
+            right = seg["turn"] == "right"
+            r = math.hypot(at[0] - c[0], at[1] - c[1])
+            a0 = math.atan2(at[1] - c[1], at[0] - c[0])
+            a1 = math.atan2(to[1] - c[1], to[0] - c[0])
+            if right and a1 >= a0:
+                a1 -= 2 * math.pi
+            if not right and a1 <= a0:
+                a1 += 2 * math.pi
+            am = (a0 + a1) / 2
+            mid = [c[0] + r * math.cos(am), c[1] + r * math.sin(am)]
+            edges.append(Part.Arc(on(fr, at), on(fr, mid), on(fr, to)).toShape())
+        at = to
+    return edges
+
+
+def curve_wire(pl, curve):
+    if curve.get("kind") == "path":
+        return Part.Wire(chain_edges(pl, curve))
+    return profile(pl, curve)
+
+
+def sheet_of(st):
+    """The sheet a sheet step makes."""
+    op = st["op"]
+    if op == "sheet_patch":
+        return Part.Face(profile(st["plane"], st["profile"]))
+    if op == "sheet_extrude":
+        fr = frame(st["plane"])
+        w = curve_wire(st["plane"], st["curve"])
+        w.translate(fr[3] * -F(st["d2"]))
+        return w.extrude(fr[3] * (F(st["d1"]) + F(st["d2"])))
+    if op == "sheet_revolve":
+        ax = st["axis"]
+        return curve_wire(st["plane"], st["curve"]).revolve(P(ax["point"]), P(ax["dir"]), F(st["angle"]))
+    if op == "sheet_loft":
+        secs = [Part.Vertex(P(s["apex"]["point"])) if "apex" in s else curve_wire(s["plane"], s["curve"])
+                for s in st["sections"]]
+        return Part.makeLoft(secs, False, True)
+    if op == "sheet_sweep":
+        route, sec = st["path"], st["section"]
+        fr = frame(route["plane"])
+        edges = []
+        for e in chain_edges(route["plane"], dict(route, kind="path")):
+            edges.append(e)
+        wire = Part.Wire(edges)
+        start = on(fr, route["start"])
+        t = edges[0].tangentAt(edges[0].FirstParameter)
+        t.normalize()
+        if sec["kind"] == "circle":
+            w = Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()])
+        elif sec["kind"] == "segment":
+            h = F(sec["h"]) / 2
+            w = Part.Wire([Part.makeLine(start - fr[3] * h, start + fr[3] * h)])
+        else:
+            raise Unsupported("a %s section" % sec["kind"])
+        return wire.makePipeShell([w], False, True)
+    raise Unsupported(op)
+
+
+def side_sign(sheet, side):
+    """+1 when the direction points the way the sheet's own normal does at the point."""
+    pt, d = P(side["point"]), P(side["dir"])
+    face = min(sheet.Faces, key=lambda f: dist(f, pt))
+    if dist(face, pt) > 1e-6 * max(1.0, sheet.BoundBox.DiagonalLength):
+        raise Refused("the point is not on the sheet")
+    u, v = face.Surface.parameter(pt)
+    n = face.normalAt(u, v)
+    return 1 if n.dot(d) > 0 else -1
+
+
+def thicken_sheet(sheet, st):
+    t = F(st["t"])
+    if st.get("both"):
+        sheet = checked(sheet.makeOffsetShape(-t / 2, 1e-7), "the half offset")
+        out = sheet.makeOffsetShape(t, 1e-7, fill=True)
+    else:
+        out = sheet.makeOffsetShape(side_sign(sheet, st["toward"]) * t, 1e-7, fill=True)
+    if not out.Solids and out.ShapeType == "Shell" and out.isClosed():
+        # the offset can answer with the closed shell of the wall rather than its solid
+        out = Part.Solid(out)
+    return solid_of(out, "the thickening")
+
+
+def stitch_sheets(sheets):
+    comp = Part.makeCompound(sheets)
+    comp.sewShape(1e-5)             # the recipe's tolerance, mm
+    shells = comp.Shells
+    if len(shells) == 1 and shells[0].isClosed():
+        s = Part.Solid(shells[0])
+        if s.Volume < 0:
+            s = s.reversed()
+        return s
+    return shells[0] if len(shells) == 1 else comp
+
+
+def big_surface(face, size):
+    """The tool face's surface, made far larger than the sheet it cuts."""
+    srf = face.Surface
+    u0, u1, v0, v1 = face.ParameterRange
+    pu, pv = srf.isUPeriodic(), srf.isVPeriodic()
+    if pu:
+        u0, u1 = 0.0, srf.UPeriod()
+    else:
+        u0, u1 = u0 - size, u1 + size
+    if pv:
+        v0, v1 = 0.0, srf.VPeriod()
+    else:
+        v0, v1 = v0 - size, v1 + size
+    return srf.toShape(u0, u1, v0, v1)
+
+
+def inner_point(face):
+    """A point inside the face: the middle of the first triangle of its mesh, put back on
+    the face's surface."""
+    pts, tris = face.tessellate(face.BoundBox.DiagonalLength / 50)
+    a, b, c = (pts[i] for i in tris[0])
+    u, v = face.Surface.parameter((a + b + c) * (1.0 / 3))
+    return face.Surface.value(u, v)
+
+
+def trim_sheet(bodies, st):
+    sheet = bodies[st["body"]]
+    size = 4 * sheet.BoundBox.DiagonalLength + 1
+    for tl in st["tools"]:
+        tool = bodies[tl["body"]]
+        pt = P(tl["point"])
+        face = min(tool.Faces, key=lambda f: dist(f, pt))
+        res, _ = sheet.generalFuse([big_surface(face, size)])
+        # the pieces of the sheet: the faces of the fused result that lie on the sheet (a
+        # point inside each face, the middle of one of its triangles, on the uncut sheet)
+        eps = 1e-7 * max(1.0, sheet.BoundBox.DiagonalLength)
+        pieces = [f for f in res.Faces if dist(sheet, inner_point(f)) < eps]
+        if len(pieces) <= len(sheet.Faces):
+            # a trim cuts the sheet apart; a tool the fuse finds no crossing with is refused
+            raise Refused("the tool's surface does not cut the sheet")
+        keep = P(st["keep"]["point"])
+        near = [f for f in pieces if dist(f, keep) < tol_of(st["keep"])]
+        if not near:
+            raise Refused("no piece of the cut sheet at the kept point")
+        sheet = near[0] if len(near) == 1 else Part.Shell(near)
+    return sheet
+
+
 def solid_of(shape, what):
     """The solid a sketched feature made. Which way round the sketch's face is turned is
     this file's choice, not the recipe's: a solid that comes out inside out is turned."""
@@ -422,6 +589,26 @@ def run(build):
 
     for st in build:
         op = st["op"]
+        if op in ("sheet_patch", "sheet_extrude", "sheet_revolve", "sheet_loft", "sheet_sweep"):
+            bodies[st["name"]] = checked(sheet_of(st), "the sheet")
+            stages.append(total())
+            continue
+        if op in ("thicken", "stitch", "sheet_trim", "sheet_offset", "sheet_extend"):
+            if op == "thicken":
+                bodies[st["body"]] = thicken_sheet(bodies[st["body"]], st)
+            elif op == "stitch":
+                made = stitch_sheets([bodies.pop(b) for b in st["bodies"]])
+                bodies[st["name"]] = made
+            elif op == "sheet_trim":
+                bodies[st["body"]] = trim_sheet(bodies, st)
+            elif op == "sheet_offset":
+                sh = bodies[st["body"]]
+                bodies[st["name"]] = checked(sh.makeOffsetShape(side_sign(sh, st["toward"]) * F(st["d"]), 1e-7),
+                                             "the offset")
+            else:
+                raise Unsupported("no Part command extends a sheet past an edge")
+            stages.append(total())
+            continue
         tool = SKETCHED[op](st) if op in SKETCHED else tool_of(st)
         if tool is not None:
             if not tool.isValid() or tool.Volume <= 0:

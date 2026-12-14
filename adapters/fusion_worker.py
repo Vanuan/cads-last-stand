@@ -36,6 +36,16 @@ How each step is asked for (adapters/fusion.py lists the same in its notes):
                                        fails (parametric design) or takes Fusion down
                                        (direct modelling), on a plain box face as well
   vertex_chamfer                       unsupported: no feature cuts a corner off by a plane
+  sheets                               Fusion's surface features: Extrude, Revolve, Loft and
+                                       Sweep with isSolid false (an open chain of curves as an
+                                       open profile), Patch of a sketch region; Thicken
+                                       (symmetric: half the thickness to each side), Stitch at
+                                       the recipe's 1e-5 mm, Trim by the tool's picked face (the
+                                       sheet's cells that do not hold the kept point removed),
+                                       Extend (natural) of the picked edge, Offset; the side of
+                                       a thicken or an offset from the face's normal at the
+                                       point (its evaluator). Written from the API reference and
+                                       not yet run: no Fusion was reachable when it was written
 """
 import json
 import math
@@ -59,6 +69,7 @@ NO_COMMAND = {
     "move_face": "Fusion's API cannot move a face: its Move of faces fails in a parametric design "
                  "and ends the Fusion process in direct modelling",
 }
+SHEET_OPS = ("sheet_extrude", "sheet_revolve", "sheet_loft", "sheet_sweep", "sheet_patch", "sheet_offset")
 OPERATION = {"new": FO.NewBodyFeatureOperation, "join": FO.JoinFeatureOperation,
              "cut": FO.CutFeatureOperation, "intersect": FO.IntersectFeatureOperation}
 
@@ -437,9 +448,8 @@ class Build:
         ins.setAngleExtent(False, ANG(st["angle"]))
         self.finish_sketched(st, rf, ins)
 
-    def op_sweep(self, st):
-        path, sec = st["path"], st["section"]
-        sk, fr = self.sketch(path["plane"])
+    def chain(self, sk, fr, path):
+        """An open chain of lines and arcs drawn in the sketch: (its curves, the tangent at its start)."""
         curves, tangent = [], None
         at = [D(c) for c in path["start"]]
         start_pt = None
@@ -465,7 +475,7 @@ class Build:
                 if not left and a1 >= a0:
                     a1 -= 2 * math.pi
                 if abs(ft[0] - fa[0]) + abs(ft[1] - fa[1]) < 1e-12 * max(r, 1e-300):
-                    raise Unsupported("a sweep path that is a whole circle")
+                    raise Unsupported("a path that is a whole circle")
                 am = (a0 + a1) / 2
                 mid = model_to_sketch(sk, fon(fr, cc[0] + r * math.cos(am), cc[1] + r * math.sin(am)), floats=True)
                 b = model_to_sketch(sk, on(fr, to[0], to[1]))
@@ -479,6 +489,12 @@ class Build:
             tangent = tangent or t
             curves.append(c)
             at = to
+        return curves, tangent
+
+    def op_sweep(self, st):
+        path, sec = st["path"], st["section"]
+        sk, fr = self.sketch(path["plane"])
+        curves, tangent = self.chain(sk, fr, path)
         pth = self.feats.createPath(coll(curves), False)
         # the section: on the plane through the start of the path, square to it; for a
         # rectangle w across the path in its plane, h along the plane's normal
@@ -527,6 +543,169 @@ class Build:
                 _, prof = self.profile(sec["plane"], sec["profile"])
                 ins.loftSections.add(prof)
         self.finish_sketched(st, lf, ins)
+
+    # sheets (surface bodies): not counted, measured nor checked at the end
+    def curve_profile(self, pl, curve):
+        """A sheet's curve as a profile: a closed one's region, an open chain's open profile."""
+        if curve.get("kind") != "path":
+            return self.profile(pl, curve)[1]
+        sk, fr = self.sketch(pl)
+        curves, _ = self.chain(sk, fr, curve)
+        return self.root.createOpenProfile(coll(curves), False)
+
+    def new_sheet(self, name, fin, ins):
+        ins.isSolid = False
+        fin.add(ins)
+        self.claim(name)
+
+    def op_sheet_extrude(self, st):
+        prof = self.curve_profile(st["plane"], st["curve"])
+        d1, d2 = D(st["d1"]), D(st["d2"])
+        sk = prof.parentSketch
+        if sk.xDirection.crossProduct(sk.yDirection).dotProduct(Vec(st["plane"]["normal"])) < 0:
+            d1, d2 = d2, d1
+        ef = self.feats.extrudeFeatures
+        ins = ef.createInput(prof, FO.NewBodyFeatureOperation)
+        Dist, Dir = adsk.fusion.DistanceExtentDefinition, adsk.fusion.ExtentDirections
+        if d1 > 0 and d2 > 0:
+            ins.setTwoSidesExtent(Dist.create(L(d1)), Dist.create(L(d2)), ANG(0), ANG(0))
+        elif d2 > 0:
+            ins.setOneSideExtent(Dist.create(L(d2)), Dir.NegativeExtentDirection, ANG(0))
+        else:
+            ins.setOneSideExtent(Dist.create(L(d1)), Dir.PositiveExtentDirection, ANG(0))
+        self.new_sheet(st["name"], ef, ins)
+
+    def op_sheet_revolve(self, st):
+        prof = self.curve_profile(st["plane"], st["curve"])
+        rf = self.feats.revolveFeatures
+        ins = rf.createInput(prof, self.caxis(st["axis"]["point"], st["axis"]["dir"]), FO.NewBodyFeatureOperation)
+        ins.setAngleExtent(False, ANG(st["angle"]))
+        self.new_sheet(st["name"], rf, ins)
+
+    def op_sheet_loft(self, st):
+        lf = self.feats.loftFeatures
+        ins = lf.createInput(FO.NewBodyFeatureOperation)
+        for sec in st["sections"]:
+            if "apex" in sec:
+                q = sec["apex"]["point"]
+                sk = self.root.sketches.add(self.cplane(q, ("0", "0", "1")))
+                ins.loftSections.add(sk.sketchPoints.add(model_to_sketch(sk, [D(c) for c in q])))
+            else:
+                ins.loftSections.add(self.curve_profile(sec["plane"], sec["curve"]))
+        self.new_sheet(st["name"], lf, ins)
+
+    def op_sheet_sweep(self, st):
+        path, sec = st["path"], st["section"]
+        sk, fr = self.sketch(path["plane"])
+        curves, tangent = self.chain(sk, fr, path)
+        pth = self.feats.createPath(coll(curves), False)
+        ln = math.hypot(*tangent)
+        tu = [tangent[0] / ln, tangent[1] / ln]
+        o, x, y, n = fr
+        tdir = [tu[0] * float(x[i]) + tu[1] * float(y[i]) for i in range(3)]
+        start = on(fr, path["start"][0], path["start"][1])
+        ci = self.root.constructionPlanes.createInput()
+        ci.setByPlane(adsk.core.Plane.create(P(start), adsk.core.Vector3D.create(*tdir)))
+        ssk = self.root.sketches.add(self.root.constructionPlanes.add(ci))
+        if sec["kind"] == "circle":
+            ssk.sketchCurves.sketchCircles.addByCenterRadius(model_to_sketch(ssk, start), cm(sec["r"]))
+            profs = items(ssk.profiles)
+            if len(profs) != 1:
+                raise Refused("the sketch of the section has %d regions" % len(profs))
+            prof = profs[0]
+        elif sec["kind"] == "segment":
+            # a segment h long along the path plane's normal, centred on the path
+            h = D(sec["h"]) / 2
+            a = model_to_sketch(ssk, dadd(start, n, -h))
+            b = model_to_sketch(ssk, dadd(start, n, h))
+            prof = self.root.createOpenProfile(ssk.sketchCurves.sketchLines.addByTwoPoints(a, b), False)
+        else:
+            raise Unsupported("a sheet swept from a %s section" % sec["kind"])
+        sf = self.feats.sweepFeatures
+        ins = sf.createInput(prof, pth, FO.NewBodyFeatureOperation)
+        ins.orientation = adsk.fusion.SweepOrientationTypes.PerpendicularOrientationType
+        self.new_sheet(st["name"], sf, ins)
+
+    def op_sheet_patch(self, st):
+        _, prof = self.profile(st["plane"], st["profile"])
+        pf = self.feats.patchFeatures
+        pf.add(pf.createInput(prof, FO.NewBodyFeatureOperation))
+        self.claim(st["name"])
+
+    def faces_of(self, name):
+        return [f for b in self.of(name) for f in items(b.faces)]
+
+    def side(self, name, side):
+        """+1 when the direction points the way the face's normal does at the point (the
+        normal Fusion's Thicken and Offset go along): the face's own evaluator, asked at the point."""
+        face = self.picks("face", name, [{"point": side["point"], "margin": "0.0004"}])[0]
+        ok, nv = face.evaluator.getNormalAtPoint(P(side["point"]))
+        if not ok:
+            raise Refused("Fusion gives no normal of the face at the point")
+        return 1 if nv.dotProduct(Vec(side["dir"])) > 0 else -1
+
+    def op_thicken(self, st):
+        name, t = st["body"], D(st["t"])
+        tf = self.feats.thickenFeatures
+        if st.get("both"):
+            ins = tf.createInput(coll(self.faces_of(name)), L(t / 2), True, FO.NewBodyFeatureOperation, False)
+        else:
+            ins = tf.createInput(coll(self.faces_of(name)), L(self.side(name, st["toward"]) * t), False,
+                                 FO.NewBodyFeatureOperation, False)
+        tf.add(ins)
+        self.claim(name)
+
+    def op_stitch(self, st):
+        bodies = [b for n in st["bodies"] for b in self.of(n)]
+        sf = self.feats.stitchFeatures
+        sf.add(sf.createInput(coll(bodies), L("0.00001"), FO.NewBodyFeatureOperation))
+        for n in st["bodies"]:
+            self.names[n] = []
+        self.claim(st["name"])
+
+    def op_sheet_trim(self, st):
+        """Fusion's Trim by the tool's picked face; the cells of the sheet that do not hold
+        the kept point are the ones removed."""
+        keep = P(st["keep"]["point"])
+        tol = float(D(st["keep"]["margin"]) / 4) / 10.0
+        for tl in st["tools"]:
+            face = self.picks("face", tl["body"], [{"point": tl["point"], "margin": "0.0004"}])[0]
+            mine = self.of(st["body"])
+            tf = self.feats.trimFeatures
+            ins = tf.createInput(face)
+            kept = 0
+            for cell in items(ins.bRepCells):
+                cf = items(cell.cellBody.faces)
+                ours = any(APP.measureManager.measureMinimumDistance(b, f.pointOnFace).value < 1e-7
+                           for b in mine for f in cf)
+                if not ours:
+                    continue
+                holds = False
+                for f in cf:
+                    ok, par = f.evaluator.getParameterAtPoint(keep)
+                    if ok and f.evaluator.isParameterOnFace(par):
+                        ok2, q = f.evaluator.getPointAtParameter(par)
+                        holds = holds or (ok2 and q.distanceTo(keep) < tol)
+                cell.isSelected = not holds
+                kept += holds
+            if not kept:
+                raise Refused("no piece of the cut sheet at the kept point")
+            tf.add(ins)
+            self.claim(st["body"])
+
+    def op_sheet_extend(self, st):
+        edges = self.picks("edge", st["body"], [st["edge"]])
+        ef = self.feats.extendFeatures
+        ef.add(ef.createInput(coll(edges), L(st["d"]), adsk.fusion.SurfaceExtendTypes.NaturalSurfaceExtendType,
+                              False))
+        self.claim(st["body"])
+
+    def op_sheet_offset(self, st):
+        name = st["body"]
+        of = self.feats.offsetFeatures
+        sign = self.side(name, st["toward"])
+        of.add(of.createInput(coll(self.faces_of(name)), L(sign * D(st["d"])), FO.NewBodyFeatureOperation, False))
+        self.claim(st["name"])
 
     # features on picked edges and faces
     def op_fillet(self, st):
@@ -824,8 +1003,10 @@ class Build:
         return {"clearance": APP.measureManager.measureMinimumDistance(bodies[0], bodies[1]).value * 10.0}
 
     # ---- what was built
-    def observe(self):
+    def observe(self, sheets=False):
         bodies = self.all_bodies()
+        if sheets:
+            bodies = [b for b in bodies if b.isSolid]      # a surface body is a sheet: not counted
         sols = [b for b in bodies if b.isSolid]
         obs = {"bodies": sum(b.lumps.count for b in sols)}
         if not bodies:
@@ -958,7 +1139,7 @@ def observe(job):
             b.step(st)
             stages.append(b.total())
         stage = "measure"
-        obs.update(b.observe())
+        obs.update(b.observe(any(st["op"] in SHEET_OPS for st in build)))
         obs["stage_volumes"] = stages
         if getattr(b, "measures", None) is not None:
             obs["measures"] = b.measures

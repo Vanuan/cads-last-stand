@@ -33,6 +33,17 @@ them. The process is ended after the item; a crash or a hang loses only that ite
 - Fillets, chamfers, shells and drafts act on the picked edges and faces only
   (`tangent_chain` false), as the recipe asks.
 - vertex_chamfer has no MitCad feature: unsupported.
+- Sheets are MitCad's surface features: extrude, revolve, sweep and loft with
+  `surface: true` (a closed profile by its region, an open chain by its curves; a loft of
+  chains of curves, so a loft to a point is unsupported), Patch of a sketch region,
+  Thicken (`new_body`; half to each side with `symmetric`), Stitch at the recipe's 1e-5 mm,
+  Trim Surface by the picked face of the tool (extended), Extend Surface (`natural`) of the
+  opening of the face beside the picked edge at the edge nearest the point, each opening of
+  the face tried until the edge at the point has moved, and Offset Surface. Which side a
+  thicken or an offset goes is asked of MitCad: a construction axis normal to the face at
+  the recipe's point (`normal_to_face_at_point`, undone at once), whose direction the
+  `datum` query gives, against the recipe's direction. With sheets in the recipe, surface
+  bodies are neither counted, measured nor checked.
 - roundtrip: the bodies are written to a STEP file (`model_export`), the model is closed,
   and another process reads the file back (`mitcad-cli import --structure base --save`);
   the design it writes is opened and measured.
@@ -417,8 +428,9 @@ def _sketch(doc, pl, prof):
     return _sketch_frame(doc, o, x, y, prof)
 
 
-def _sketch_frame(doc, o, x, y, prof):
-    """A sketch of one profile whose (u, v) are the point o + u x + v y."""
+def _sketch_frame(doc, o, x, y, prof, curves=None):
+    """A sketch of one profile whose (u, v) are the point o + u x + v y; the ids of its
+    curves are added to `curves` when given."""
     ents, n = [], [0]
 
     def nid(c):
@@ -447,6 +459,8 @@ def _sketch_frame(doc, o, x, y, prof):
         raise Unsupported("a %s profile" % kind)
     uid = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y},
                    "entities": ents})
+    if curves is not None:
+        curves.extend(e["id"] for e in ents if e["type"] != "point")
     regs = doc.q({"query": "profiles", "sketch": uid})
     if len(regs) != 1:
         raise Refused("the sketch of the profile has %d regions" % len(regs))
@@ -484,40 +498,9 @@ def _revolve(doc, st, names):
 def _sweep(doc, st, names):
     path, sec = st["path"], st["section"]
     o, x, y, _ = _frame(path["plane"])
-    ents, n = [], [0]
-
-    def nid(c):
-        n[0] += 1
-        return "%s%d" % (c, n[0])
-
-    def point(u, v):
-        i = nid("p")
-        ents.append({"id": i, "type": "point", "at": [u, v]})
-        return i
-
+    ents, nid, point = _ids()
+    curves, tangent = _chain_entities(path, point, nid, ents)
     s0 = [F(path["start"][0]), F(path["start"][1])]
-    first = point(*s0)
-    cur, at, curves, tangent = first, s0, [], None
-    for j, seg in enumerate(path["segments"]):
-        to = [F(seg["to"][0]), F(seg["to"][1])]
-        nxt = first if (j > 0 and to == s0) else point(*to)
-        cid = nid("c")
-        if seg["kind"] == "line":
-            ents.append({"id": cid, "type": "line", "start": cur, "end": nxt})
-            t = [to[0] - at[0], to[1] - at[1]]
-        else:
-            cc = [F(seg["center"][0]), F(seg["center"][1])]
-            c = point(*cc)
-            if seg["turn"] == "left":
-                ents.append({"id": cid, "type": "arc", "center": c, "start": cur, "end": nxt})
-                t = [cc[1] - at[1], at[0] - cc[0]]
-            else:
-                # a sketch arc runs counter-clockwise: the same arc from its far end
-                ents.append({"id": cid, "type": "arc", "center": c, "start": nxt, "end": cur})
-                t = [at[1] - cc[1], cc[0] - at[0]]
-        tangent = tangent or t
-        curves.append(cid)
-        cur, at = nxt, to
     pa = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y}, "entities": ents})
     pref = {"sketch": pa, "curves": curves}
     if sec["kind"] in ("disc", "ring"):
@@ -593,11 +576,239 @@ def _hole(doc, st, names):
     return doc.add(d)
 
 
+# ------------------------------------------------------------------ sheets
+SHEET_OPS = ("sheet_extrude", "sheet_revolve", "sheet_loft", "sheet_sweep", "sheet_patch", "sheet_offset")
+STITCH_TOL = 1e-5           # mm: sheets whose edges are this close are joined (README)
+
+
+def _chain_entities(chain, point, nid, ents):
+    """An open chain of lines and arcs as sketch entities: (curve ids, tangent at the start)."""
+    s0 = [F(chain["start"][0]), F(chain["start"][1])]
+    first = point(*s0)
+    cur, at, curves, tangent = first, s0, [], None
+    for j, seg in enumerate(chain["segments"]):
+        to = [F(seg["to"][0]), F(seg["to"][1])]
+        nxt = first if (j > 0 and to == s0) else point(*to)
+        cid = nid("c")
+        if seg["kind"] == "line":
+            ents.append({"id": cid, "type": "line", "start": cur, "end": nxt})
+            t = [to[0] - at[0], to[1] - at[1]]
+        else:
+            cc = [F(seg["center"][0]), F(seg["center"][1])]
+            c = point(*cc)
+            if seg["turn"] == "left":
+                ents.append({"id": cid, "type": "arc", "center": c, "start": cur, "end": nxt})
+                t = [cc[1] - at[1], at[0] - cc[0]]
+            else:
+                # a sketch arc runs counter-clockwise: the same arc from its far end
+                ents.append({"id": cid, "type": "arc", "center": c, "start": nxt, "end": cur})
+                t = [at[1] - cc[1], cc[0] - at[0]]
+        tangent = tangent or t
+        curves.append(cid)
+        cur, at = nxt, to
+    return curves, tangent
+
+
+def _ids():
+    ents, n = [], [0]
+
+    def nid(c):
+        n[0] += 1
+        return "%s%d" % (c, n[0])
+
+    def point(u, v):
+        i = nid("p")
+        ents.append({"id": i, "type": "point", "at": [u, v]})
+        return i
+    return ents, nid, point
+
+
+def _curve_sketch(doc, pl, curve):
+    """A sketch of a sheet's curve: (sketch uid, its curve ids, the region or None for an open chain)."""
+    o, x, y, _ = _frame(pl)
+    if curve.get("kind") == "path":
+        ents, nid, point = _ids()
+        curves, _ = _chain_entities(curve, point, nid, ents)
+        uid = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y},
+                       "entities": ents})
+        return uid, curves, None
+    curves = []
+    uid, reg = _sketch_frame(doc, o, x, y, curve, curves)
+    return uid, curves, reg
+
+
+def _sheet_walls(doc, st, names, d, pl, curve):
+    """A surface extrusion or revolution of the curve: a closed profile by its region, an
+    open chain by its curves."""
+    sk, curves, reg = _curve_sketch(doc, pl, curve)
+    if reg is not None:
+        d["profiles"] = [{"sketch": sk, "region": reg}]
+    else:
+        d["curves"] = {"sketch": sk, "curves": curves}
+    d.update(surface=True, operation="new_body")
+    uid = doc.add(d)
+    names[st["name"]] = doc.new_body(uid)
+    return uid
+
+
+def _sheet_extrude(doc, st, names):
+    d1, d2 = F(st["d1"]), F(st["d2"])
+    d = {"type": "extrude"}
+    if d1 > 0 and d2 > 0:
+        d["extent"] = {"type": "two_sides", "side1": {"type": "distance", "distance": d1},
+                       "side2": {"type": "distance", "distance": d2}}
+    elif d2 > 0:
+        d.update(extent={"type": "distance", "distance": d2}, flip=True)
+    else:
+        d["extent"] = {"type": "distance", "distance": d1}
+    return _sheet_walls(doc, st, names, d, st["plane"], st["curve"])
+
+
+def _sheet_revolve(doc, st, names):
+    ax = {"origin": V(st["axis"]["point"]), "direction": V(st["axis"]["dir"])}
+    ext = {"type": "full"} if F(st["angle"]) == 360 else {"type": "angle", "angle": math.radians(F(st["angle"]))}
+    return _sheet_walls(doc, st, names, {"type": "revolve", "axis": ax, "extent": ext}, st["plane"], st["curve"])
+
+
+def _sheet_loft(doc, st, names):
+    secs = []
+    for sec in st["sections"]:
+        if "apex" in sec:
+            raise Unsupported("a surface loft takes chains of curves only, not a point")
+        sk, curves, _ = _curve_sketch(doc, sec["plane"], sec["curve"])
+        secs.append({"type": "curves", "sketch": sk, "curves": curves})
+    uid = doc.add({"type": "loft", "surface": True, "operation": "new_body", "ruled": True, "sections": secs})
+    names[st["name"]] = doc.new_body(uid)
+    return uid
+
+
+def _sheet_sweep(doc, st, names):
+    route, sec = st["path"], st["section"]
+    o, x, y, n = _frame(route["plane"])
+    ents, nid, point = _ids()
+    curves, tangent = _chain_entities(route, point, nid, ents)
+    pa = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y}, "entities": ents})
+    # the section sketched on the plane through the start of the path, square to it:
+    # u across the path in its plane, v along the plane's normal
+    ln = math.hypot(*tangent)
+    t = [tangent[0] / ln, tangent[1] / ln]
+    across = [-t[1] * x[i] + t[0] * y[i] for i in range(3)]
+    s0 = [F(route["start"][0]), F(route["start"][1])]
+    start = [o[i] + s0[0] * x[i] + s0[1] * y[i] for i in range(3)]
+    sents, snid, spoint = _ids()
+    if sec["kind"] == "circle":
+        c = spoint(0.0, 0.0)
+        sents.append({"id": snid("c"), "type": "circle", "center": c, "radius": F(sec["r"])})
+    elif sec["kind"] == "segment":
+        h = F(sec["h"]) / 2
+        a, b = spoint(0.0, -h), spoint(0.0, h)
+        sents.append({"id": snid("c"), "type": "line", "start": a, "end": b})
+    else:
+        raise Unsupported("a sheet swept from a %s section" % sec["kind"])
+    sk = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": start, "x_axis": across, "y_axis": list(n)},
+                  "entities": sents})
+    scurves = [e["id"] for e in sents if e["type"] != "point"]
+    uid = doc.add({"type": "sweep", "surface": True, "operation": "new_body", "curves": {"sketch": sk, "curves": scurves},
+                   "path": {"sketch": pa, "curves": curves}, "orientation": "perpendicular"})
+    names[st["name"]] = doc.new_body(uid)
+    return uid
+
+
+def _sheet_patch(doc, st, names):
+    sk, reg = _sketch(doc, st["plane"], st["profile"])
+    uid = doc.add({"type": "patch", "profiles": [{"sketch": sk, "region": reg}]})
+    names[st["name"]] = doc.new_body(uid)
+    return uid
+
+
+def _on_pick(p):
+    """A pick of the face a side's point lies on: the point is exactly on it."""
+    return {"point": p, "margin": max(1e-3, 1e-6 * max(abs(F(c)) for c in p)) * 4}
+
+
+def _side(doc, b, side):
+    """+1 when the direction points the way the face's normal does at the point (the
+    normal MitCad's thicken and offset go along), asked of MitCad: a construction axis
+    normal to the face at the point, whose direction the datum query gives."""
+    face = doc.picks("face", b, [_on_pick(side["point"])])[0]
+    ax = doc.add({"type": "construction_axis", "definition": {
+        "type": "normal_to_face_at_point", "face": {"body": b, "face": face}, "point": {"point": V(side["point"])}}})
+    try:
+        n = doc.q({"query": "datum", "uid": ax})["direction"]
+    finally:
+        doc.cmd({"cmd": "undo"})
+    return 1 if sum(a * c for a, c in zip(n, V(side["dir"]))) > 0 else -1
+
+
+def _thicken(doc, st, names):
+    b = _ref(st, names)
+    d = {"type": "thicken", "bodies": [b], "operation": "new_body"}
+    if st.get("both"):
+        d.update(thickness=F(st["t"]), symmetric=True)
+    else:
+        d.update(thickness=_side(doc, b, st["toward"]) * F(st["t"]), symmetric=False)
+    names[st["body"]] = doc.new_body(doc.add(d))
+
+
+def _sheet_offset(doc, st, names):
+    b = _ref(st, names)
+    uid = doc.add({"type": "offset_surface", "body": b, "distance": _side(doc, b, st["toward"]) * F(st["d"])})
+    names[st["name"]] = doc.new_body(uid)
+
+
+def _sheet_trim(doc, st, names):
+    b = _ref(st, names)
+    for tl in st["tools"]:
+        tb = names[tl["body"]]
+        face = doc.picks("face", tb, [_on_pick(tl["point"])])[0]
+        doc.add({"type": "trim_surface", "body": b, "tool": {"body": tb, "face": face}, "extend": True,
+                 "keep": [V(st["keep"]["point"])]})
+
+
+def _sheet_extend(doc, st, names):
+    """The free edge at the point: an opening of the face beside it, the edge nearest the
+    point. A face with more than one opening (a cylinder's wall) is tried at each index in
+    turn until the edge at the point has moved."""
+    b = _ref(st, names)
+    pk = st["edge"]
+    face = doc.picks("face", b, [pk])[0]
+    for index in range(4):
+        d = {"type": "extend_surface", "body": b, "distance": F(st["d"]), "mode": "natural",
+             "openings": [{"opening": {"faces": [face], "index": index}, "at": [V(pk["point"])]}]}
+        try:
+            doc.add(d)
+        except Refused as e:
+            if "has no opening" in str(e) or "openings along the faces" in str(e):
+                break
+            raise
+        try:
+            doc.picks("edge", b, [{"point": pk["point"], "margin": st["d"]}])    # within d/4
+        except Refused:
+            return                      # no edge left at the point: that one was extended
+        doc.cmd({"cmd": "undo"})
+    raise Refused("no opening of the face has the picked edge")
+
+
+def _stitch(doc, st, names):
+    bodies = [names[n] for n in st["bodies"]]
+    doc.add({"type": "stitch", "bodies": bodies, "tolerance": STITCH_TOL})
+    names[st["name"]] = bodies[0]       # the first body becomes the sewn one
+
+
+SHEET_STEPS = {"sheet_extrude": _sheet_extrude, "sheet_revolve": _sheet_revolve, "sheet_loft": _sheet_loft,
+               "sheet_sweep": _sheet_sweep, "sheet_patch": _sheet_patch, "thicken": _thicken,
+               "sheet_offset": _sheet_offset, "sheet_trim": _sheet_trim, "sheet_extend": _sheet_extend,
+               "stitch": _stitch}
+
+
 def step(doc, st, names, feats):
     """One recipe step as one MitCad feature (a sketched one also adds its sketch)."""
     op = st["op"]
     if op in NO_COMMAND:
         raise Unsupported(NO_COMMAND[op])
+    if op in SHEET_STEPS:
+        SHEET_STEPS[op](doc, st, names)
+        return
     if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft"):
         uid = {"extrude": _extrude, "revolve": _revolve, "sweep": _sweep, "loft": _loft}.get(op, _primitive)(doc, st, names)
         if st["mode"] == "new":
@@ -685,15 +896,21 @@ def step(doc, st, names, feats):
 
 
 # ------------------------------------------------------------------ what was built
-def measure(doc):
-    """The neutral measures of every body in the document."""
+def measure(doc, sheets=False):
+    """The neutral measures of every body in the document. With sheets in the recipe, a
+    surface body is a sheet: neither counted, measured nor checked."""
     bodies = doc.bodies()
+    if sheets:
+        bodies = [b for b in bodies if b.get("kind") != "sheet"]
     obs = {"bodies": sum(1 for b in bodies if b.get("kind") == "solid")}
     if not bodies:
         obs.update(volume=0.0, area=0.0, valid=True)
         return obs
     try:
-        props = doc.q({"query": "properties", "density": 1}, optional=("density",))
+        pq = {"query": "properties", "density": 1}
+        if sheets:
+            pq["bodies"] = [b["uid"] for b in bodies]
+        props = doc.q(pq, optional=("density",))
     except Refused as e:
         # every step succeeded and the program then failed to measure what it built: a body
         # its own measure does not accept, not a refusal
@@ -851,7 +1068,7 @@ def _observe(cli, version, item, opts, workdir):
                 raise Refused("the design read back from the STEP file did not open: %s" % e)
             doc = Doc(srv, doc.deadline, opened)
         stage = "measure"
-        obs.update(measure(doc))
+        obs.update(measure(doc, any(st["op"] in SHEET_OPS for st in steps)))
         if asked:
             stage = "ask"
             doc.deadline = time.perf_counter() + opts.timeout

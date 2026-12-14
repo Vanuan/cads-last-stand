@@ -60,6 +60,16 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
 | `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later measure is of what came back |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |
+| `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
+| `sheet_revolve` | `name`, `plane`, `curve`, `axis` {`point`, `dir`}, `angle` | a sheet: the curve turned about the axis, as `revolve` turns a profile |
+| `sheet_loft` | `name`, `sections` | a sheet: each section's curve joined to the next by straight lines, as `loft`; a section is {`plane`, `curve`} or {`apex`: {`point`}} |
+| `sheet_sweep` | `name`, `section`, `path` | a sheet: the section's curve carried along the path, as `sweep`, giving only the wall |
+| `sheet_patch` | `name`, `plane`, `profile` | a sheet: the flat face filling a closed profile |
+| `thicken` | `body`, `t`, `toward` {`point`, `dir`} or `both`: true | turn the sheet into a solid of thickness `t`: the set its normal segments of length `t` sweep, on the side `dir` points to from `point` (a point exactly on the sheet, away from its edges), or `t/2` on each side; the solid takes the sheet's name |
+| `stitch` | `name`, `bodies` | join the sheets along edges they share (within the tolerance, 1e-5 mm); if they enclose a volume the result is one solid, called `name` |
+| `sheet_trim` | `body`, `tools` [{`body`, `point`}], `keep` {`point`, `margin`} | cut the sheet along its crossing with each tool's surface (the surface of the tool's face at `point`, continued as itself as far as needed: a plane stays a plane, a cylinder a cylinder), and keep the piece that holds `keep` |
+| `sheet_extend` | `body`, `edge`, `d` | continue the sheet's surface as itself (a plane stays a plane, a cylinder a cylinder) by `d` past the picked boundary edge, measured along the surface, square to the edge; the edges beside it run on to meet the new edge |
+| `sheet_offset` | `name`, `body`, `d`, `toward` {`point`, `dir`} | a new sheet: every point of the sheet moved by `d` along its normal, on the side `dir` points to from `point`; the sheet stays |
 
 A sketch **plane** is `{"point", "x", "normal"}`: sketch coordinates (u, v) are the point
 `point + u x + v y`, with `y = normal × x`. A **profile** is `{"kind": "polygon", "points"}`
@@ -70,6 +80,18 @@ diameter parallel to v. A sweep's **path** starts at `start` in its plane and is
 counter-clockwise seen from the normal's side); consecutive pieces meet tangent. Its
 **section** is `{"kind": "disc", "r"}`, `{"kind": "ring", "r", "t"}` (outer radius and
 wall) or `{"kind": "rect", "w", "h"}` (`w` in the path's plane, `h` along its normal).
+
+A **sheet** is a surface body with no inside: it has area and no volume. Sheets are not
+counted in `bodies`, which counts solids only, and they add nothing to `volume`, `area`,
+`centroid` or `bbox`; an adapter reports only what is solid at the end, and a sheet left
+over is not a fault of the body check. A sheet's **curve** is a closed profile (its
+outline), or `{"kind": "path", "start", "segments"}`, an open chain of lines and tangent
+arcs in the sketch plane, written as a sweep's path. A sheet sweep's **section** is
+`{"kind": "circle", "r"}` (a circle round the path, square to it) or
+`{"kind": "segment", "h"}` (a straight segment `h` long along the path plane's normal,
+centred on the path). `thicken` and `sheet_offset` say which side by a point on the sheet
+and a direction, not by the sheet's own normal: which way a program turns a sheet's normal
+is the program's business, and the adapter asks it at the point.
 
 `roundtrip` and `measure` come after `move`: they act on the bodies where they finally
 are. `measure` asks for:

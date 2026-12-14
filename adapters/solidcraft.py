@@ -202,9 +202,206 @@ def _hole(st):
     return "solid.hole", p
 
 
-def commands(st, bodies, k):
+# --- sheets ---------------------------------------------------------------------------
+
+SHEET_OPS = ("sheet_extrude", "sheet_revolve", "sheet_loft", "sheet_sweep", "sheet_patch", "sheet_offset")
+STITCH_TOL = 1e-5                         # mm: sheets whose edges are this close are joined (README)
+SIDED = ("thicken", "sheet_offset")       # steps whose side is told by a point on the sheet and a direction
+
+
+def _chain(chain, k, flip=False):
+    """An open chain of lines and arcs as sketch commands, and the ids of its curves."""
+    s = -1.0 if flip else 1.0
+    cmds, ids = [], []
+    at = [F(chain["start"][0]), s * F(chain["start"][1])]
+    for j, seg in enumerate(chain["segments"]):
+        cid = "c%d_%d" % (k, j)
+        to = [F(seg["to"][0]), s * F(seg["to"][1])]
+        if seg["kind"] == "line":
+            cmds.append(("sketch.line", {"points": [at, to], "ids": [cid]}))
+        else:
+            c = [F(seg["center"][0]), s * F(seg["center"][1])]
+            cw = (seg["turn"] == "right") != flip
+            cmds.append(("sketch.arc.center_point", {"center": c, "start": at, "end": to, "clockwise": cw, "id": cid}))
+        ids.append(cid)
+        at = to
+    return cmds, ids
+
+
+def _curve(name, pl, curve, k):
+    """A sketch holding the curve: (commands, the curve ids to use, or None for the profile)."""
+    if curve.get("kind") == "path":
+        cmds, ids = _chain(curve, k)
+        return [_sketch(name, pl)] + cmds + [("sketch.finish", {})], ids
+    return _sketched(name, pl, curve), None
+
+
+def _named(params, st):
+    params["name"] = st["name"]
+    params["body_name"] = st["name"]
+    return params
+
+
+def _sheet_extrude(st, k):
+    sk = "sk%d" % k
+    cmds, ids = _curve(sk, st["plane"], st["curve"], k)
+    p = {"sketch": sk}
+    if ids:
+        p["curves"] = ids
+    d1, d2 = F(st["d1"]), F(st["d2"])
+    if d1 > 0 and d2 > 0:
+        p.update(distance=d1, distance2=d2)
+    elif d2 > 0:
+        p.update(distance=d2, direction="negative")
+    else:
+        p.update(distance=d1)
+    return cmds + [("surface.extrude", _named(p, st))]
+
+
+def _sheet_revolve(st, k):
+    sk = "sk%d" % k
+    cmds, ids = _curve(sk, st["plane"], st["curve"], k)
+    if F(st["angle"]) != 360:
+        raise Unsupported("a sheet turned through less than a full turn")
+    p = {"sketch": sk, "axis": {"origin": V(st["axis"]["point"]), "dir": V(st["axis"]["dir"])}, "angle": "360 deg"}
+    if ids:
+        p["curves"] = ids
+    return cmds + [("surface.revolve", _named(p, st))]
+
+
+def _sheet_loft(st, k):
+    cmds, secs = [], []
+    for j, sec in enumerate(st["sections"]):
+        if "apex" in sec:
+            raise Unsupported("surface.loft takes no point as a section")
+        sk = "sk%d_%d" % (k, j)
+        c, ids = _curve(sk, sec["plane"], sec["curve"], k * 100 + j)
+        cmds += c
+        secs.append({"sketch": sk, "curves": ids} if ids else {"sketch": sk})
+    return cmds + [("surface.loft", _named({"sections": secs}, st))]
+
+
+def _sheet_sweep(st, k):
+    route, sec = st["path"], st["section"]
+    pa = "pa%d" % k
+    cmds, ids = _chain(route, k)
+    cmds = [_sketch(pa, route["plane"])] + cmds + [("sketch.finish", {})]
+    seg0 = route["segments"][0]
+    at = [F(route["start"][0]), F(route["start"][1])]
+    if seg0["kind"] == "line":
+        first = [F(seg0["to"][0]) - at[0], F(seg0["to"][1]) - at[1]]
+    else:
+        c = [F(seg0["center"][0]), F(seg0["center"][1])]
+        first = [at[1] - c[1], c[0] - at[0]] if seg0["turn"] == "right" else [c[1] - at[1], at[0] - c[0]]
+    o, x, y, n = _frame(route["plane"])
+    ln = math.hypot(*first)
+    t = [first[0] / ln, first[1] / ln]
+    across = [-t[1] * x[i] + t[0] * y[i] for i in range(3)]
+    start = [o[i] + at[0] * x[i] + at[1] * y[i] for i in range(3)]
+    sk = "sk%d" % k
+    cmds.append(("sketch.create", {"plane": {"origin": start, "x_dir": across, "y_dir": n}, "name": sk}))
+    p = {"sketch": sk, "path_sketch": pa, "path": ids}
+    if sec["kind"] == "circle":
+        cmds.append(("sketch.circle.center", {"center": [0, 0], "radius": F(sec["r"])}))
+    elif sec["kind"] == "segment":
+        h = F(sec["h"]) / 2
+        cmds.append(("sketch.line", {"points": [[0, -h], [0, h]], "ids": ["sec%d" % k]}))
+        p["curves"] = ["sec%d" % k]
+    else:
+        raise Unsupported("a %s section" % sec["kind"])
+    cmds.append(("sketch.finish", {}))
+    return cmds + [("surface.sweep", _named(p, st))]
+
+
+def _sheet_patch(st, k):
+    sk = "sk%d" % k
+    return _sketched(sk, st["plane"], st["profile"]) + [("surface.patch", _named({"sketch": sk}, st))]
+
+
+def _thicken(st, sign):
+    held = st["body"] + "~sheet"
+    p = {"bodies": [held], "body_name": st["body"]}
+    if st.get("both"):
+        p.update(thickness=F(st["t"]), symmetric=True)
+    else:
+        p["thickness"] = sign * F(st["t"])
+    return [("body.rename", {"body": st["body"], "name": held}), ("surface.thicken", p)]
+
+
+def _sheet_trim(st):
+    keep = V(st["keep"]["point"])
+    return [("surface.trim", {"body": st["body"], "tool": {"body": tl["body"], "point": V(tl["point"])}, "keep": keep})
+            for tl in st["tools"]]
+
+
+def sheet_commands(st, k, signs):
+    op = st["op"]
+    if op == "sheet_extrude":
+        return _sheet_extrude(st, k)
+    if op == "sheet_revolve":
+        return _sheet_revolve(st, k)
+    if op == "sheet_loft":
+        return _sheet_loft(st, k)
+    if op == "sheet_sweep":
+        return _sheet_sweep(st, k)
+    if op == "sheet_patch":
+        return _sheet_patch(st, k)
+    if op == "thicken":
+        return _thicken(st, signs.get(k, 1))
+    if op == "stitch":
+        # the recipe's tolerance, not the command's default ("tight")
+        return [("surface.stitch", _named({"bodies": list(st["bodies"]), "tolerance": STITCH_TOL}, st))]
+    if op == "sheet_trim":
+        return _sheet_trim(st)
+    if op == "sheet_extend":
+        return [("surface.extend", {"body": st["body"], "edges": [V(st["edge"]["point"])], "distance": F(st["d"]),
+                                    "mode": "natural"})]
+    if op == "sheet_offset":
+        return [("surface.offset", _named({"faces": [V(st["toward"]["point"])], "body": st["body"],
+                                          "distance": signs.get(k, 1) * F(st["d"])}, st))]
+    return None
+
+
+def probe_sides(cli, tmp, steps, timeout):
+    """{step index: +1 or -1}: which way each thicken or offset goes along the sheet's own
+    normal, asked of the program at the step's point (inspect.classify_points) with the
+    steps before it built. (None, message) when the program says the point is not on it."""
+    signs = {}
+    for k, st in enumerate(steps):
+        if st["op"] not in SIDED or st.get("both"):
+            continue
+        body = st["body"]
+        scr = script(steps[:k], (), signs)
+        scr["commands"].append({"command": "inspect.classify_points",
+                                "params": {"body": body, "points": [V(st["toward"]["point"])]}})
+        path = os.path.join(tmp, "side%d.json" % k)
+        out = os.path.join(tmp, "side%d.out.json" % k)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(scr, f)
+        try:
+            subprocess.run([cli, "run", path, "--results", "--json-out", out, "--quiet"], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            with open(out, encoding="utf-8") as f:
+                data = json.load(f)
+        except (subprocess.TimeoutExpired, OSError, ValueError):
+            continue                    # the build itself will say what went wrong
+        replies = data.get("results", data) if isinstance(data, dict) else data
+        if not isinstance(replies, list) or len(replies) != len(scr["commands"]):
+            continue
+        got = (replies[-1].get("results") or [{}])[0]
+        if got.get("class") != "on" or not got.get("normal"):
+            return None, "the sheet's normal at the picked point: the program classes the point %r" % got.get("class")
+        d = V(st["toward"]["dir"])
+        signs[k] = 1 if sum(a * b for a, b in zip(got["normal"], d)) > 0 else -1
+    return signs, ""
+
+
+def commands(st, bodies, k, signs=None):
     """One build step as SolidCraft commands: a sketched feature takes several."""
     op = st["op"]
+    sheet = sheet_commands(st, k, signs or {})
+    if sheet is not None:
+        return sheet
     if op == "extrude":
         return _extrude(st, k)
     if op == "revolve":
@@ -283,10 +480,10 @@ def command(st, bodies):
     raise Unsupported("no command for %r" % op)
 
 
-def script(build, bodies=()):
+def script(build, bodies=(), signs=None):
     cmds = []
     for k, st in enumerate(build):
-        for name, params in commands(st, bodies, k):
+        for name, params in commands(st, bodies, k, signs):
             cmds.append({"command": name, "params": params})
     return {"commands": cmds}
 
@@ -346,10 +543,18 @@ def run(cli, tmp, name, scr, timeout, extra=()):
     return "built", "", data, secs
 
 
-def summarise(data):
-    """The neutral measures from SolidCraft's measurement."""
+def summarise(data, sheets=False):
+    """The neutral measures from SolidCraft's measurement. With sheets in the recipe, only
+    the closed bodies are solids: an open one is a sheet, and is neither counted nor checked."""
     bodies = data.get("bodies") or []
     tot = data.get("total") or {}
+    names = [b.get("name") for b in bodies]
+    if sheets:
+        bodies = [b for b in bodies if b.get("closed")]
+        vols = [b.get("volume_mm3") for b in bodies]
+        tot = {"volume_mm3": sum(v for v in vols if v is not None) if bodies else 0.0,
+               "area_mm2": sum(b.get("area_mm2") or 0.0 for b in bodies)}
+        data = dict(data, body_count=len(bodies))
     obs = {"bodies": data.get("body_count", len(bodies)), "volume": tot.get("volume_mm3"), "area": tot.get("area_mm2")}
     vols = [b.get("volume_mm3") for b in bodies]
     if bodies and all(v for v in vols) and all(b.get("center_of_mass") for b in bodies):
@@ -359,7 +564,7 @@ def summarise(data):
         obs["bbox"] = {"min": [min(b["bbox"]["min"][i] for b in bodies) for i in range(3)],
                        "max": [max(b["bbox"]["max"][i] for b in bodies) for i in range(3)]}
     obs["valid"] = all(b.get("closed", True) for b in bodies) and not tot.get("open_bodies_skipped")
-    obs["names"] = [b.get("name") for b in bodies]
+    obs["names"] = names
     return obs
 
 
@@ -472,8 +677,16 @@ def _observe(cli, version, item, opts, workdir):
         asked = build[-1]["what"] if build and build[-1]["op"] == "measure" else None
         steps = build[:-1] if filed or asked else build
         moved = steps and steps[-1]["op"] == "move"
+        sheets = any(st["op"] in SHEET_OPS for st in steps)
+        signs = {}
         try:
             head = script(steps[:-1] if moved else steps)
+            if any(st["op"] in SIDED for st in steps):
+                signs, why = probe_sides(cli, tmp, steps, opts.timeout)
+                if signs is None:
+                    obs.update(status="refused", message=why)
+                    return obs
+                head = script(steps[:-1] if moved else steps, (), signs)
         except Unsupported as e:
             obs.update(status="unsupported", message=str(e))
             return obs
@@ -482,9 +695,9 @@ def _observe(cli, version, item, opts, workdir):
         total = secs
         if status == "built" and moved:
             # the move needs the names of the bodies the steps before it made
-            names = summarise(data)["names"]
+            names = summarise(data, sheets)["names"]
             if names:
-                scr = script(steps, names)
+                scr = script(steps, names, signs)
                 status, msg, data, secs = run(cli, tmp, "full", scr, opts.timeout)
                 total += secs
         before = (data.get("total") or {}).get("volume_mm3") if status == "built" else None
@@ -504,7 +717,7 @@ def _observe(cli, version, item, opts, workdir):
         obs.update(status=status, message=msg, seconds=round(total, 3))
         if status != "built":
             return obs
-        s = summarise(data)
+        s = summarise(data, sheets)
         s.pop("names")
         obs.update(s)
         if asked:
@@ -522,7 +735,7 @@ def _observe(cli, version, item, opts, workdir):
             for k in range(1, len(steps)):
                 if steps[k - 1]["op"] == "move":
                     break
-                st, _, d, _ = run(cli, tmp, "stage%d" % k, script(steps[:k]), opts.timeout)
+                st, _, d, _ = run(cli, tmp, "stage%d" % k, script(steps[:k], (), signs), opts.timeout)
                 stages.append((d.get("total") or {}).get("volume_mm3") if st == "built" else None)
             obs["stage_volumes"] = stages + ([before] if filed else []) + [obs.get("volume")]
         if opts.mesh and obs["bodies"]:

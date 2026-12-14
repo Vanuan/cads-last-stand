@@ -494,6 +494,108 @@ is normal × x. The solids are the ones above, reached through a sketch.
   band); a section to a point is a pyramid or a cone, a third of base × height.
 - **sketch.loft_top**: the frustum with a top of side g.
 
+## Sheets
+
+A sheet has no volume; every surface.* item ends in a solid made from sheets
+(`cadexact/fam_surface.py`).
+
+**Thickening.** The solid made by thickening a sheet S by t is the set the normal
+segments sweep, {p + s n(p) : p in S, s0 <= s <= s1}, with s1 - s0 = t (s0 = 0 outward,
+s1 = 0 inward, s0 = -t/2 both sides). When the segments do not cross (t below every radius
+of curvature on the side they go to), the map (p, s) -> p + s n is one to one and its
+Jacobian is (1 - s k1)(1 - s k2) with k1, k2 the principal curvatures (positive where the
+surface bends away from n). So V = ∫_S ∫ (1 - s k1)(1 - s k2) ds dA, Steiner's formula,
+exact for the surfaces used here:
+
+- **plane**: V = A t. The sides are the normal-swept boundary: perimeter × t, so the
+  area is 2A + perimeter × t. A strip swept from an open line, a rectangle and a disc
+  filling a loop, a lofted trapezoid (the line (0,0,0)–(a,0,0) to the line
+  (e,3k,4k)–(a−e,3k,4k) is a flat trapezoid of height 5k, area (2a − 2e) 5k / 2, its
+  slanted sides √(e² + 25k²), rational for e = 15, k = 4) are all this.
+- **cylinder** of radius r and length h, offsets s0..s1 away from the axis:
+  V = π((r + s1)² − (r + s0)²) h; area 2π(2r + s0 + s1) h + two end rings. A quarter of
+  the wall gives a quarter of each. A wall extended by d along the arc spans the angle
+  θ = π/2 + d/r, so V = θ/2 ((r + s1)² − (r + s0)²) h: d/r is rational, so V is c0 + c1 π.
+- **cone** (Pappus). The meridian of a cone's wall from radius r0 at z = 0 to r1 at
+  z = h with (r0 − r1)/h = 3/4 is a segment of length L = 5(r0 − r1)/3 with unit normal
+  n = (4/5, 3/5) away from the axis. The thickened section is the rectangle
+  {P(u) + s n : 0 <= u <= L, s0 <= s <= s1}, of area L (s1 − s0) and centroid
+  (r0 + r1)/2 + (4/5)(s0 + s1)/2 from the axis, so
+  V = 2π L (s1 − s0) ((r0 + r1)/2 + 2(s0 + s1)/5).
+  Its faces are the two offset cones, π(r0 + r1 + 8s/5) L for s = s0, s1, and at each end
+  the normal segment turned about the axis, a cone ring of slant s1 − s0 and mean radius
+  r + 2(s0 + s1)/5: π(2r + 4(s0 + s1)/5)(s1 − s0). The same rectangle bounds the
+  reference solid (`turned` in fam_surface.py intersects the four regions its edges
+  bound, each turned).
+- **sphere** cap of radius R, polar angle α (cos α = 0 for half a ball, 4/5 for the
+  3-4-5 cap): the normal segments are radial, so the solid is the spherical shell between
+  R + s0 and R + s1 inside the cone of half-angle α: V = Ω/3 ((R + s1)³ − (R + s0)³),
+  Ω = 2π(1 − cos α). Area: Ω((R + s0)² + (R + s1)²) for the two caps and the swept rim, a
+  cone ring π sin α ((R + s1)² − (R + s0)²) (flat for the half ball).
+- **torus** pieces and tube walls swept along lines and arcs (Pappus): the section is the
+  ring between r + s0 and r + s1 about the path, its centroid on the path, so
+  V = π((r + s1)² − (r + s0)²) × path length, valid while the path's tightest arc is at
+  least r + s1. surface.sweep_bend sets that arc to r + t + g: at g = 0 the outer surface
+  closes to a point on the turn's axis (degenerate).
+- **a wall swept from a line and a quarter turn** (sheet_extrude of an open path, or a
+  segment swept along it): the straight part is a box l × t × h, the turn a quarter of a
+  ring, so V = l t h + π((ro)² − (ri)²) h / 4 with ri, ro = r − t, r toward the turn's
+  centre or r, r + t away from it. The two are tangent where they meet.
+
+**thicken_axis.** Inward by t = r − g: V = π(r² − g²) h. At g = 0 the inner offset is the
+axis (degenerate, the whole cylinder); for g < 0 the offset of the wall crosses the axis
+and the region "between a sheet and its offset" is not defined: invalid below −τ,
+convention within it.
+
+**loft_tip.** Circles r0 = g + 3k at z = 0 and g at z = 4k: the cone wall above with
+r1 = g, thickened outward. At g = 0 the top circle is a point (an apex), the section
+rectangle touches the axis at one corner, and V = 2π L t (r0/2 + 2t/5) still holds for
+the set the normal segments sweep. That set has a conical dent above the apex, where the
+wall has no normal; a program may instead fill it with the points within t of the apex
+whose direction from it lies in the cone of the wall's normals there (polar angle up to
+arccos(3/5)), a ball sector of (2π/3) t³ (1 − 3/5). Both are readings of a thickening at
+a point without a normal, so the g = 0 item is `convention` (recorded, not scored), with
+the filled value as the trap `rolled apex`.
+
+**Stitching.** Sheets that share their edges bound the solid they enclose: a block
+(a b c), a cylinder (π r² h), a frustum (π h (r0² + r0 r1 + r1²)/3, slant 5(r0 − r1)/3),
+half a ball (2π R³/3, area 3π R²), a quarter torus with its two end discs (Pappus:
+π r² × π R/2). **stitch_gap** lifts the top disc by g: at g = 0 the sheets close;
+for 0 < g <= τ the gap is under the tolerance, and a program may sew it (the cylinder) or
+leave it open (no solid: `snapped` with no body); for g > τ no sheet meets the wall's top
+edge, nothing is enclosed, and the class is `empty`.
+
+**Trimming.** A square cut by a cylinder's wall of radius r about its centre keeps a disc
+(π r²); a cylinder's wall cut by z = 0 and z = h, with those planes cut by the wall, closes
+a cylinder. With the top plane z = h + 3x/4 instead, the wall's height at angle φ is
+h + (3/4) r cos φ, so V = π r² h (the mean height), the wall's area is 2π r h, and the top
+is an ellipse of semi-axes r and 5r/4 (the plane's slope is 3/4, its secant 5/4), area
+(5/4)π r². Six rectangles grown past their edges and cut by their neighbours' planes keep
+a block's faces. **trim_reach**: a square of side a and a circle of radius ρ = a/2 − g
+about its centre. For g >= 0 the kept piece is the disc, π ρ²; at g = 0 the circle
+touches the four sides. For g < 0 the circle crosses each side, and the piece is the disc
+less four segments beyond the lines at distance a/2: π ρ² − 4 seg(ρ, a/2) (seg as in
+"Building blocks"); its boundary is four chords 2√(ρ² − a²/4) and four arcs, together
+2π ρ − 8 ρ acos(a / 2ρ). Thickened by t: V = area × t.
+
+**Extending.** A plane extended by d past an edge adds d × the edge's length; a cylinder
+past its end circle grows to height h + d; a cone's wall past its bottom circle by d
+along the slant (3-4-5) reaches radius r0 + 3d/5 at z = −4d/5, a frustum again.
+
+**Offsetting.** The offset of a plane, a cylinder, a cone or a sphere by d is the same
+kind of surface, d further out: a plane moved by d; a cylinder of radius r + d; a cone
+with the same slope, every point moved d along (4/5, 3/5); a sphere of radius R + d. With
+closing sheets along the normal segments of the edges (lofted walls, flat rings, cone
+rings), the stitched solid is the thickened solid above with t = d. **offset_axis**: an
+inward offset by r − g leaves a wall of radius g, V = π(r² − g²) h. At g = 0 the offset is
+a line, not a sheet, and below it the offset passes through the axis; but there the rings
+are whole discs, which close the wall into a cylinder (π r² h) with or without the offset
+sheet, so the stitched solid cannot tell a refused offset from a sheet left loose. Those
+items (g <= 0) are `convention`: recorded, not scored.
+
+**Not used.** Fill patches with tangency or curvature conditions (the surface is not
+unique); continuity or fairness (not a volume).
+
 ## Holes and direct edits
 
 - **feature.hole**: the removed tool is a cylinder π r² t, plus a 90° drill point

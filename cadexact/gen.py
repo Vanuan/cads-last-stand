@@ -17,7 +17,7 @@ from .depth import DEPTH
 from .fam_base import SC3
 from .item import (ACCEPT, TAU, REL, area_band, band, canonical, expected_block, item_id, measure, P)
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 POSES = ["origin", "far", "turned", "turned+far"]
 # A rotation with exact decimal entries: about Z by the 3-4-5 angle, then about X by the
 # 7-24-25 angle.
