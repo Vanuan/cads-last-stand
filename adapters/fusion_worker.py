@@ -64,6 +64,10 @@ EDGE = adsk.fusion.BRepEntityTypes.BRepEdgeEntityType
 FACE = adsk.fusion.BRepEntityTypes.BRepFaceEntityType
 AXES = {"+x": ("1", "0", "0"), "+y": ("0", "1", "0"), "+z": ("0", "0", "1")}
 PROBE = 1e-4        # mm: the pieces of an edge split at the picked point are all taken
+# steps Fusion has a command for that this worker does not drive yet (not run: no Fusion here)
+NOT_WRITTEN = {"mate": "joints", "split_face": "Split Face", "mesh_solid": "Mesh to BRep", "pipe": "Pipe",
+               "std_hole": "the hole command's standard sizes", "link": "derived components",
+               "combine": "Combine", "subdiv": "Form (T-spline) bodies"}
 NO_COMMAND = {
     "vertex_chamfer": "Fusion has no feature that cuts a corner off by a plane",
     "helix_sweep": "the adapter does not drive Fusion's Coil from a sketched profile (not written)",
@@ -293,6 +297,8 @@ class Build:
         if op in NO_COMMAND:
             raise Unsupported(NO_COMMAND[op])
         fn = getattr(self, "op_" + op, None)
+        if fn is None and op in NOT_WRITTEN:
+            raise Unsupported("the worker does not drive %s for %r" % (NOT_WRITTEN[op], op))
         if fn is None:
             raise Unsupported("no Fusion command for %r" % op)
         return fn(st)
