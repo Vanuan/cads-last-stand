@@ -326,6 +326,7 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
       const b = r.build, row = el("div", { class: "row" }); row.style.borderLeftColor = colors[k];
       const nm = el("div"); nm.append(el("b", { class: "nm" }, r.name), el("small", {}, "  " + r.version));
       row.append(nm, el("div", { class: "big" }, f1(pct(b.exact, b.n))), el("div", { class: "rest" }, "built exactly: " + num(b.exact) + " of " + num(b.n) + " must-build items"),
+        el("div", { class: "rest", title: "The plain average of the families' own percentages: a family of 5 items counts as much as one of 500" }, f1(r.exact_by_family) + " with every family weighing the same"),
         el("div", { class: "rest" }, f1(pct(b.gaps, b.n)) + " gaps (" + num(b.gaps) + ")  ·  " + f2(pct(r.defects, r.asked)) + " defects (" + num(r.defects) + " of all " + num(r.asked) + ")"));
       score.append(row);
     });
