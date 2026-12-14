@@ -1074,6 +1074,18 @@ line. The walls: 2π (10 + 8) times the centre line, and two end rings.
 The reference solids are the runs as straight tubes and the bends as ring tori cut by the
 two half-planes through their centres.
 
+## Standard holes
+
+feature.std_hole: the diameters are table values, not derived.
+- ISO 273 (Fasteners: clearance holes for bolts and screws), series fine, medium and
+  coarse: M6 6.4, 6.6, 7; M8 8.4, 9, 10; M10 10.5, 11, 12. The items use M6 fine (6.4), M8
+  medium (9) and M10 coarse (12).
+- ISO 2306 (Drills for use prior to tapping screw threads): M8 x 1.25, 6.8. The tapped hole
+  is the drill's cylinder; the thread is not modelled.
+Only these sizes are asked: they are the ones stated here with confidence. Each hole runs
+through the 60 x 40 x 25 block on its axis (30, 20): 60000 − 25π d²/4, area 9800 −
+πd²/2 + 25πd.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

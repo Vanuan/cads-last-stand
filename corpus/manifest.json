@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6836,
+      "regular": 6840,
       "subtol": 2422
     },
     "family": {
@@ -72,6 +72,7 @@
       "edit.vertex_chamfer": 17,
       "feature.hole": 20,
       "feature.hole_limit": 42,
+      "feature.std_hole": 4,
       "frame.members": 4,
       "helix.pitch": 7,
       "helix.spring": 2,
@@ -158,7 +159,7 @@
     "label": {
       "application": 417,
       "kernel": 9542,
-      "modeler": 439
+      "modeler": 443
     },
     "subsystem": {
       "assembly": 301,
@@ -170,7 +171,7 @@
       "draft": 77,
       "edit": 251,
       "exchange": 100,
-      "feature": 62,
+      "feature": 66,
       "frame": 4,
       "helix": 12,
       "history": 5,
@@ -193,12 +194,12 @@
       "validation": 14
     }
   },
-  "items": 10398,
+  "items": 10402,
   "relative_allowance": "0.000000001",
-  "scored": 10237,
-  "sha256": "a78504f2274b8aa2c0d052cb80f510ffa655ffbe37e4e45e099a2cd161035b1e",
+  "scored": 10241,
+  "sha256": "da75eb628f172ca87ceb25be576f6dc20c0cf7cb5f89e144dc67f6545009328b",
   "size_box_mm": "500000",
-  "tier_A": 7807,
+  "tier_A": 7811,
   "tier_B": 1368,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

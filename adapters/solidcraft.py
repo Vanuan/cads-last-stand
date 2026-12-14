@@ -573,6 +573,20 @@ def command(st, bodies):
     op = st["op"]
     if op == "hole":
         return _hole(st)
+    if op == "std_hole":
+        # solid.hole's own tables: clearance (ISO 273, its fits close, normal, loose for the
+        # standard's fine, medium, coarse) and thread (a tapped hole drilled at the ISO 2306
+        # table drill for ISO metric)
+        p = {"position": V(st["at"]["point"]), "direction": V(st["dir"]), "targets": [st["body"]], "type": "simple"}
+        if st["depth"] is not None:
+            p["depth"] = F(st["depth"])
+        if st["standard"] == "ISO 273":
+            p.update(clearance=st["size"], fit={"fine": "close", "medium": "normal", "coarse": "loose"}[st["fit"]])
+        elif st["standard"] == "ISO 2306":
+            p["thread"] = st["size"]
+        else:
+            raise Unsupported("a hole of the standard %s" % st["standard"])
+        return "solid.hole", p
     if op == "scale":
         return "solid.scale", {"bodies": list(st["bodies"]), "factors": V(st["factors"]), "origin": V(st["about"]["point"])}
     if op == "vertex_chamfer":
