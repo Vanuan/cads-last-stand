@@ -24,7 +24,10 @@ them. The process is ended after the item; a crash or a hang loses only that ite
 - Sketched features (extrude, revolve, loft, the path of a sweep) are drawn in a sketch
   whose frame is the recipe's plane; the region comes from the `profiles` query. A sketch
   in which MitCad finds no region is refused with the adapter's words "the sketch of the
-  profile has 0 regions".
+  profile has 0 regions". An offset profile is the polygon drawn as construction lines
+  and MitCad's own `sketch.offset` of their closed chain, corners `sharp`; the sign of the
+  distance picks the side (positive to the right of the chain, so outward for a
+  counter-clockwise polygon).
 - A sweep of a disc or a ring is MitCad's Pipe (a circular section, `thickness` the wall
   of a ring); a sweep of a rectangle is MitCad's Sweep of a rectangle sketched square to
   the path at its start.
@@ -46,11 +49,47 @@ them. The process is ended after the item; a crash or a hang loses only that ite
   bodies are neither counted, measured nor checked.
 - roundtrip: the bodies are written to a STEP file (`model_export`), the model is closed,
   and another process reads the file back (`mitcad-cli import --structure base --save`);
-  the design it writes is opened and measured.
+  the design it writes is opened and measured. Where the measure names bodies, each is
+  renamed after its recipe name first (`rename_body`) and found again by that name.
+- mate: each part is renamed after its recipe name and made a component of its own
+  (`components_from_bodies`), the fixed ones grounded (`ground_occurrence`), and the
+  rules are one `add_constraint_set` of rows between the faces picked where the parts
+  start (MitCad's a is the recipe's b): coincident is Align at offset 0, flush Align with
+  `flip` at the recipe's offset, concentric Align of the two round faces, and angle
+  MitCad's Angle between the normals (0 to 180 degrees: atan2(|sin|, cos)). A set MitCad
+  does not solve is refused.
+- split_face: MitCad's Split Face of the picked face by the profile sketched on the
+  recipe's plane, along `dir`.
+- mesh_solid: the triangles written to an STL file (a change of format only) and read
+  into the design by `mitcad-cli import --open` (the design saved, closed and opened
+  again around it), then MitCad's Convert Mesh as a faceted solid at its panel's first
+  values (0.01 mm, 0.5 degrees). The hidden mesh body is neither counted, measured nor
+  checked.
+- subdiv: MitCad's Form of the cage given, every edge creased (no `sharpness`: sharp for
+  good). link: MitCad's Derive of the source body (a body that follows it); combine:
+  MitCad's Combine, the tool not kept.
+- std_hole: an ISO 273 clearance hole's diameter is the `hole_sizes` query's for the size
+  and fit (the recipe's medium is MitCad's normal), cut as a hole whose `clearance`
+  names it, as the Hole panel does. ISO 2306 is unsupported: MitCad's tapped hole bores
+  at the thread's basic minor diameter, and no table of it gives the tap drill.
+- pipe: the polyline sketched, each inner corner rounded by `sketch.fillet` at the bend
+  radius (MitCad's way to bend a pipe: its reference says a bend of a radius at a corner
+  is a fillet at that corner of the path's sketch), then Pipe (circular, `thickness` the
+  wall) along the chain.
+- frame, mold_split, lattice, and the measures draft_angle, undercut and cut_length:
+  unsupported (NO_COMMAND and NO_ASK say why).
 - Measures: the `properties` query at density 1 (its inertia is in kg mm^2 about the
   centre of mass, its products of inertia negated; both converted, and divided by the
   mass over the volume); `interference` with no smallest volume left out; and
-  `minimum_distance` between the two bodies for the clearance.
+  `minimum_distance` between the two bodies for the clearance (the two the measure
+  names, where it names them). face_area: the `measure` query of each picked face;
+  volume_at: the body the `measure` query puts the point inside, then the `properties`
+  query of that body; min_thickness: `thickness_analysis` (its defaults) `thinnest`;
+  curvature: 1 over `min_radius_analysis` `smallest` of the picked face; short_edges:
+  `check_geometry` with `small` at the length, its `small_edge` count; compare: body b
+  written to a STEP file (`model_export`, a change of format only) and `mitcad-cli
+  compare-step` of body a against it (the MCP server does not answer `compare_step`),
+  `volume_only_mitcad` and `volume_only_step`.
 - `valid` is MitCad's own check (`check_geometry`, the kernel's checker, without the
   slow face-crossing test) and every body a solid. A body that is built and that the
   `properties` query or the check then cannot read is `built` and not valid.
@@ -86,7 +125,24 @@ NO_COMMAND = {"fillet_variable": "the adapter does not name the start vertex a v
               "sheet_base": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
                             "panel's generated curve, which a pick by a point does not reach)",
               "sheet_flange": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
-                              "panel's generated curve, which a pick by a point does not reach)"}
+                              "panel's generated curve, which a pick by a point does not reach)",
+              "frame": "MitCad's frame members (BUILD's build_place along lines) are profiles placed from a parts "
+                       "library, none of which ships with mitcad-cli; it makes no member of a section drawn in the "
+                       "design",
+              "mold_split": "MitCad has no core and cavity (mold split) command; its draft analysis only classes "
+                            "faces by their draft",
+              "lattice": "MitCad has no strut lattice command (its cell_grid cuts a grid of 2D cells through a "
+                         "sketch region)"}
+# measures MitCad has no query for
+NO_ASK = {"draft_angle": "MitCad's draft analysis classes a body's triangles by a threshold angle and reports "
+                         "areas; no query gives a face's draft angle",
+          "undercut": "MitCad's draft analysis does not look for undercuts (its reference says so) and no query "
+                      "counts undercut faces",
+          "cut_length": "MitCad's cut list (build_cut_list) is of the library members BUILD places; the adapter "
+                        "makes no frame"}
+STD_HOLE_NO = {"ISO 2306": "MitCad has no ISO 2306 tap drill: its tapped hole bores at the thread's basic minor "
+                           "diameter D1 (the hole_sizes query's thread_bore), and thread_sizes gives a tap drill "
+                           "only for taper pipe threads"}
 # what a version says about a type, a value, a field, a command or a query it does not know
 UNKNOWN = ("unknown variant `", "unknown field `", "unknown command ", "unknown query ", "unknown argument ")
 
@@ -465,8 +521,19 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
         ents.append({"id": nid("c"), "type": "arc", "center": c, "start": a, "end": b})
         ents.append({"id": nid("c"), "type": "line", "start": b, "end": a})
     elif kind == "offset":
-        raise Unsupported("an offset profile (the adapter does not drive MitCad's sketch.offset: its corner "
-                          "options are not stated in the part of its reference read)")
+        # the polygon as construction lines (not in profiles), offset below by MitCad's own
+        # sketch.offset of their closed chain
+        poly = prof["of"]
+        if poly["kind"] != "polygon":
+            raise Unsupported("an offset of a %s profile" % poly["kind"])
+        if curves is not None:
+            raise Unsupported("an offset profile as a path (the adapter does not list the curves the offset makes)")
+        uv = [(F(u), F(v)) for u, v in poly["points"]]
+        pts = [point(u, v) for u, v in uv]
+        for k in range(len(pts)):
+            sides.append(nid("c"))
+            ents.append({"id": sides[-1], "type": "line", "start": pts[k], "end": pts[(k + 1) % len(pts)],
+                         "construction": True})
     else:
         raise Unsupported("a %s profile" % kind)
     uid = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y},
@@ -484,8 +551,16 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
                          "constraint": {"type": c["type"], "a": sides[a], "b": sides[b]}})
             else:
                 raise Unsupported("a sketch constraint of type %r" % c["type"])
+    if kind == "offset":
+        # sharp corners (each side moved along its normal, neighbours extended or trimmed to
+        # meet: MitCad's default, given anyway); the distance's sign picks the side, positive
+        # to the right of the chain's direction, which is outward for a counter-clockwise chain
+        ccw = sum(uv[k][0] * uv[(k + 1) % len(uv)][1] - uv[(k + 1) % len(uv)][0] * uv[k][1]
+                  for k in range(len(uv))) > 0
+        doc.cmd({"cmd": "sketch.offset", "sketch": uid, "curves": sides, "corners": "sharp",
+                 "distance": F(prof["d"]) * (1 if ccw else -1)})
     if curves is not None:
-        curves.extend(e["id"] for e in ents if e["type"] != "point")
+        curves.extend(e["id"] for e in ents if e["type"] != "point" and not e.get("construction"))
     regs = doc.q({"query": "profiles", "sketch": uid})
     if len(regs) != 1:
         raise Refused("the sketch of the profile has %d regions" % len(regs))
@@ -659,12 +734,14 @@ def _helix(doc, st, names):
     return doc.add(_operation(st, names, d))
 
 
-def _hole(doc, st, names):
+def _hole(doc, st, names, extra=None):
     at, dr = V(st["at"]["point"]), V(st["dir"])
     s = math.sqrt(sum(c * c for c in dr))
     up = [-c / s for c in dr]
     d = {"type": "hole", "placement": {"type": "plane", "plane": _fixed_plane(at, up), "points": [at]},
          "diameter": F(st["d"]), "participants": [names[st["body"]]]}
+    if extra:
+        d.update(extra)
     if st["depth"] is None:
         d["extent"] = {"type": "through_all"}
     else:
@@ -679,6 +756,146 @@ def _hole(doc, st, names):
         d["kind"] = {"type": "countersink", "diameter": F(st["cs_d"]), "angle": math.pi / 2}
     return doc.add(d)
 
+
+def _std_hole(doc, st, names):
+    """An ISO 273 clearance hole: the diameter the hole_sizes query gives for the size and
+    fit, cut as a plain hole whose `clearance` names where it came from (the Hole panel's
+    way)."""
+    if st["standard"] != "ISO 273":
+        raise Unsupported(STD_HOLE_NO.get(st["standard"], "a hole of the standard %s" % st["standard"]))
+    fit = {"fine": "fine", "medium": "normal", "coarse": "coarse"}[st["fit"]]
+    r = doc.q({"query": "hole_sizes", "size": st["size"]})
+    rows = [s for s in r.get("sizes") or [] if s.get("size") == st["size"]]
+    if len(rows) != 1 or not (rows[0].get("clearance") or {}).get(fit):
+        raise Refused("the hole_sizes query gives no %s clearance hole for %s" % (fit, st["size"]))
+    h = dict(st, kind="simple", d=rows[0]["clearance"][fit])
+    return _hole(doc, h, names, {"clearance": {"size": st["size"], "fit": fit}})
+
+
+def _pipe(doc, st, names):
+    """MitCad's Pipe along the polyline sketched, each inner corner rounded by its own
+    sketch.fillet at the bend radius (the lines keep their ids; `chain` follows them and
+    the arcs from the first)."""
+    sec = st["section"]
+    if sec["kind"] not in ("disc", "ring"):
+        raise Unsupported("a pipe of a %s section" % sec["kind"])
+    o, x, y, _ = _frame(st["plane"])
+    ents, nid, point = _ids()
+    pts = [point(F(u), F(v)) for u, v in st["points"]]
+    curves = []
+    for k in range(len(pts) - 1):
+        curves.append(nid("c"))
+        ents.append({"id": curves[-1], "type": "line", "start": pts[k], "end": pts[k + 1]})
+    sk = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y}, "entities": ents})
+    if len(pts) > 2:
+        doc.cmd({"cmd": "sketch.fillet", "sketch": sk, "points": pts[1:-1], "radius": F(st["bend_radius"])})
+    d = {"type": "pipe", "path": {"sketch": sk, "curves": [curves[0]], "chain": True}, "section": "circular",
+         "size": 2 * F(sec["r"])}
+    if sec["kind"] == "ring":
+        d["thickness"] = F(sec["t"])
+    return doc.add(_operation(st, names, d))
+
+
+def _subdiv(doc, st, names):
+    """MitCad's Form of the cage, every edge creased without a sharpness (sharp for good)."""
+    if st.get("crease") != "all":
+        raise Unsupported("a cage creased at some edges only")
+    edges = []
+    for f in st["faces"]:
+        for k in range(len(f)):
+            e = sorted((f[k] + 1, f[(k + 1) % len(f)] + 1))
+            if e not in edges:
+                edges.append(e)
+    cage = {"vertices": [{"id": k + 1, "at": V(v)} for k, v in enumerate(st["vertices"])],
+            "faces": [{"id": k + 1, "vertices": [i + 1 for i in f]} for k, f in enumerate(st["faces"])],
+            "creases": [{"edge": e} for e in edges]}
+    return doc.add(_operation(st, names, {"type": "form", "cage": cage}))
+
+
+def _mesh_solid(doc, st, names):
+    """The triangles as an ASCII STL file (a change of format only), read into the design
+    by mitcad-cli import --open (the design saved, closed and opened again around it), then
+    MitCad's Convert Mesh to a faceted solid at its panel's first values."""
+    if st["mode"] != "new":
+        raise Unsupported("a mesh made a solid in another body (MitCad's faceted Convert Mesh makes a new body)")
+    verts = [V(v) for v in st["vertices"]]
+    stl = os.path.join(doc.ws, "mesh.stl")
+    with open(stl, "w", encoding="ascii", newline="\n") as f:
+        f.write("solid mesh\n")
+        for t in st["triangles"]:
+            p = [verts[i] for i in t]
+            n = _cross([p[1][k] - p[0][k] for k in range(3)], [p[2][k] - p[0][k] for k in range(3)])
+            s = math.sqrt(sum(c * c for c in n)) or 1.0
+            f.write("facet normal %r %r %r\n outer loop\n" % tuple(c / s for c in n))
+            for q in p:
+                f.write("  vertex %r %r %r\n" % tuple(q))
+            f.write(" endloop\nendfacet\n")
+        f.write("endsolid mesh\n")
+    before = set(doc.uids())
+    try:
+        doc.srv.tool("document_save", doc.deadline, document=doc.D, path="saved.mitcad", overwrite=True)
+        doc.srv.tool("document_close", doc.deadline, document=doc.D, discard=True)
+    except MCPError as e:
+        raise Refused("the design was not saved for the mesh import: %s" % e)
+    left = doc.deadline - time.perf_counter()
+    if left <= 0:
+        raise Late()
+    out = os.path.join(doc.ws, "meshed.mitcad")
+    try:
+        p = subprocess.run([doc.cli, "import", stl, "--open", os.path.join(doc.ws, "saved.mitcad"), "--save", out],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        raise Late()
+    if p.returncode != 0 or not os.path.exists(out):
+        text = (p.stderr + p.stdout).strip()
+        lines = [l for l in text.splitlines() if "error" in l.lower()] or text.splitlines() or ["exit %d" % p.returncode]
+        raise Refused("the STL file was not imported: " + lines[0].strip()[:400])
+    try:
+        doc.D = doc.srv.tool("document_open", doc.deadline, path="meshed.mitcad")["document"]
+    except MCPError as e:
+        raise Refused("the design with the mesh did not open: %s" % e)
+    mesh = [u for u in doc.uids() if u not in before]
+    if len(mesh) != 1:
+        raise Refused("the STL file came in as %d bodies" % len(mesh))
+    return doc.add({"type": "mesh_convert", "body": mesh[0], "mode": "faceted", "tolerance": 0.01, "angle": "0.5 deg"})
+
+
+def _mate(doc, st, names):
+    """The parts made components (each renamed after its recipe name), the fixed ones
+    grounded, and the rules one constraint set between the faces picked where the parts
+    start."""
+    picks = [(doc.picks("face", names[r["a"]["body"]], [r["a"]["face"]])[0],
+              doc.picks("face", names[r["b"]["body"]], [r["b"]["face"]])[0]) for r in st["rules"]]
+    parts = []
+    for n in list(st["fixed"]) + [x for r in st["rules"] for x in (r["a"]["body"], r["b"]["body"])]:
+        if n not in parts:
+            parts.append(n)
+    for n in parts:
+        doc.cmd({"cmd": "rename_body", "uid": names[n], "name": n})
+    doc.cmd({"cmd": "components_from_bodies", "bodies": [names[n] for n in parts]})
+    for n in st["fixed"]:
+        doc.cmd({"cmd": "ground_occurrence", "occurrence": n + ":1"})
+    rows = []
+    for r, (fa, fb) in zip(st["rules"], picks):
+        t = r["type"]
+        if t == "coincident":
+            row = {"type": "align", "offset": 0}
+        elif t == "flush":
+            row = {"type": "align", "flip": True, "offset": F(r["offset"])}
+        elif t == "concentric":
+            row = {"type": "align"}
+        elif t == "angle":
+            row = {"type": "angle", "angle": math.atan2(abs(F(r["sin"])), F(r["cos"]))}
+        else:
+            raise Unsupported("a mate of type %r" % t)
+        # MitCad's a is the recipe's b
+        row["a"] = {"occurrence": r["b"]["body"] + ":1", "geometry": {"body": names[r["b"]["body"]], "face": fb}}
+        row["b"] = {"occurrence": r["a"]["body"] + ":1", "geometry": {"body": names[r["a"]["body"]], "face": fa}}
+        rows.append(row)
+    res = doc.cmd({"cmd": "add_constraint_set", "rows": rows}).get("result")
+    if isinstance(res, dict) and res.get("solved") is False:
+        raise Refused("MitCad did not solve the constraints (%s)" % (res.get("state") or res.get("error")))
 
 # ------------------------------------------------------------------ sheets
 SHEET_OPS = ("sheet_extrude", "sheet_revolve", "sheet_loft", "sheet_sweep", "sheet_patch", "sheet_offset")
@@ -946,15 +1163,39 @@ def step(doc, st, names, feats):
     if op in SHEET_STEPS:
         SHEET_STEPS[op](doc, st, names)
         return
-    if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft", "helix_sweep"):
+    if op in ("box", "cylinder", "cone", "sphere", "torus", "extrude", "revolve", "sweep", "loft", "helix_sweep",
+              "pipe", "subdiv", "mesh_solid"):
         uid = {"extrude": _extrude, "revolve": _revolve, "sweep": _sweep, "loft": _loft,
-               "helix_sweep": _helix}.get(op, _primitive)(doc, st, names)
+               "helix_sweep": _helix, "pipe": _pipe, "subdiv": _subdiv,
+               "mesh_solid": _mesh_solid}.get(op, _primitive)(doc, st, names)
         if st["mode"] == "new":
             names[st["name"]] = doc.new_body(uid)
         feats[st["name"]] = uid
         return
     if op == "hole":
         _hole(doc, st, names)
+        return
+    if op == "std_hole":
+        _std_hole(doc, st, names)
+        return
+    if op == "mate":
+        _mate(doc, st, names)
+        return
+    if op == "split_face":
+        b = _ref(st, names)
+        face = doc.picks("face", b, [st["face"]])
+        sk, _ = _sketch(doc, st["plane"], st["profile"])
+        doc.add({"type": "split_face", "body": b, "faces": face, "tool": {"sketch": sk}, "direction": V(st["dir"])})
+        return
+    if op == "link":
+        # MitCad's Derive: a body that follows its source
+        uid = doc.add({"type": "derive", "bodies": [names[st["source"]]]})
+        names[st["name"]] = doc.new_body(uid)
+        feats[st["name"]] = uid
+        return
+    if op == "combine":
+        doc.add({"type": "combine", "target": names[st["target"]], "tools": [names[st["tool"]]],
+                 "operation": st["mode"], "keep_tools": False})
         return
     if op == "fillet":
         b = _ref(st, names)
@@ -1070,19 +1311,22 @@ def step(doc, st, names, feats):
 
 
 # ------------------------------------------------------------------ what was built
-def measure(doc, sheets=False):
+def measure(doc, sheets=False, meshes=False):
     """The neutral measures of every body in the document. With sheets in the recipe, a
-    surface body is a sheet: neither counted, measured nor checked."""
+    surface body is a sheet: neither counted, measured nor checked. With a mesh in the
+    recipe, likewise the mesh body a conversion leaves hidden."""
     bodies = doc.bodies()
     if sheets:
         bodies = [b for b in bodies if b.get("kind") != "sheet"]
+    if meshes:
+        bodies = [b for b in bodies if b.get("kind") != "mesh"]
     obs = {"bodies": sum(1 for b in bodies if b.get("kind") == "solid")}
     if not bodies:
         obs.update(volume=0.0, area=0.0, valid=True)
         return obs
     try:
         pq = {"query": "properties", "density": 1}
-        if sheets:
+        if sheets or meshes:
             pq["bodies"] = [b["uid"] for b in bodies]
         props = doc.q(pq, optional=("density",))
     except Refused as e:
@@ -1141,11 +1385,14 @@ def inertia(doc, uid):
             "pxy": -t[0][1] * k, "pyz": -t[1][2] * k, "pzx": -t[2][0] * k}
 
 
-def two_bodies(doc):
-    uids = doc.uids()
-    if len(uids) != 2:
-        raise Refused("the measure is of two bodies; there are %d" % len(uids))
-    a, b = uids
+def two_bodies(doc, pair=None):
+    if pair is None:
+        uids = doc.uids()
+        if len(uids) != 2:
+            raise Refused("the measure is of two bodies; there are %d" % len(uids))
+        a, b = uids
+    else:
+        a, b = pair
     r = doc.q({"query": "interference", "bodies": [a, b], "min_volume": 0}, optional=("min_volume",))
     got = {"interference": sum(p.get("volume", 0.0) for p in r.get("pairs") or [])}
     m = doc.q({"query": "minimum_distance", "first": [{"body": a}], "second": [{"body": b}]})
@@ -1196,6 +1443,81 @@ def query_body(doc, body, st, what):
         if len(names) != 1:
             raise Refused("%d edges at the picked point" % len(names))
         return {"edge_length": doc.q({"query": "measure", "a": {"body": body, "edge": names[0]}})["a"]["length"]}
+    raise Unsupported("MitCad has no query for %r" % what)
+
+
+# the questions ask_more answers
+MORE_QUERIES = ("face_area", "volume_at", "min_thickness", "curvature", "short_edges", "compare")
+
+
+def ask_more(cli, doc, ws, names, st, what):
+    """The measures of the 0.6.0 families, each from MitCad's own query (see the header)."""
+    if what == "face_area":
+        body, got = names[st["body"]], {}
+        for k, pk in enumerate(st["faces"]):
+            face = doc.picks("face", body, [pk])[0]
+            got["face_area.%d" % k] = doc.q({"query": "measure", "a": {"body": body, "face": face}})["a"]["area"]
+        return got
+    if what == "volume_at":
+        bodies = [b["uid"] for b in doc.bodies() if b.get("kind") == "solid"]
+        got = {}
+        for k, p in enumerate(st["points"]):
+            holds = [b for b in bodies if _point_measure(doc, b, p).get("inside")]
+            if len(holds) != 1:
+                raise Refused("%d bodies hold the point %r" % (len(holds), p))
+            rows = doc.q({"query": "properties", "bodies": holds, "density": 1}, optional=("density",)).get("bodies") or []
+            if len(rows) != 1 or rows[0].get("volume") is None:
+                raise Refused("no volume reported for the body holding the point %r" % (p,))
+            got["volume_at.%d" % k] = rows[0]["volume"]
+        return got
+    if what == "min_thickness":
+        body = names[st["body"]]
+        r = doc.q({"query": "thickness_analysis", "bodies": [body], "triangles": False}, optional=("triangles",))
+        rows = [b for b in r.get("bodies") or [] if b.get("body") == body]
+        if len(rows) != 1 or rows[0].get("thinnest") is None:
+            raise Refused("no thinnest wall reported for the body")
+        return {"min_thickness": rows[0]["thinnest"]}
+    if what == "curvature":
+        body = names[st["body"]]
+        face = doc.picks("face", body, [st["face"]])[0]
+        r = doc.q({"query": "min_radius_analysis", "faces": [{"body": body, "face": face}], "triangles": False},
+                  optional=("triangles",))
+        if not r.get("smallest"):
+            raise Refused("no radius of curvature reported for the picked face")
+        return {"curvature": 1.0 / r["smallest"]}
+    if what == "short_edges":
+        body = names[st["body"]]
+        r = doc.q({"query": "check_geometry", "bodies": [body], "small": F(st["length"]), "intersections": False},
+                  optional=("intersections",))
+        rows = r.get("bodies") or []
+        if len(rows) != 1 or "small_edge" not in (rows[0].get("counts") or {}):
+            raise Refused("the check gave no count of small edges")
+        return {"short_edges": rows[0]["counts"]["small_edge"]}
+    if what == "compare":
+        a, b = [names[n] for n in st["bodies"]]
+        try:
+            doc.srv.tool("model_export", doc.deadline, document=doc.D, path="compare-b.step", format="step",
+                         overwrite=True, bodies=[b])
+            doc.srv.tool("document_save", doc.deadline, document=doc.D, path="saved.mitcad", overwrite=True)
+        except MCPError as e:
+            raise Refused("body b was not written for the comparison: %s" % e)
+        left = doc.deadline - time.perf_counter()
+        if left <= 0:
+            raise Late()
+        try:
+            p = subprocess.run([cli, "compare-step", os.path.join(ws, "saved.mitcad"), os.path.join(ws, "compare-b.step"),
+                                "--body", a, "--json"], capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=left, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:
+            raise Late()
+        try:
+            r = json.JSONDecoder().raw_decode(p.stdout[p.stdout.index("{"):])[0]
+        except ValueError:
+            text = (p.stderr + p.stdout).strip().splitlines() or ["exit %d" % p.returncode]
+            raise Refused("compare-step: " + text[0][:400])
+        if r.get("volume_only_mitcad") is None or r.get("volume_only_step") is None:
+            raise Refused("compare-step gave no volume only one side has")
+        return {"only_a": r["volume_only_mitcad"], "only_b": r["volume_only_step"]}
     raise Unsupported("MitCad has no query for %r" % what)
 
 
@@ -1292,6 +1614,10 @@ def _observe(cli, version, item, opts, workdir):
         obs.update(status="unsupported", message="MitCad reports no shells, vertices or face loops of a body "
                                                  "(the bodies query counts faces and edges only)")
         return obs
+    for w in asked["what"] if asked else ():
+        if w in NO_ASK:
+            obs.update(status="unsupported", message=NO_ASK[w])
+            return obs
     tmp = tempfile.mkdtemp(prefix="item-", dir=workdir)
     ws = os.path.join(tmp, "ws")
     os.makedirs(ws)
@@ -1303,6 +1629,7 @@ def _observe(cli, version, item, opts, workdir):
         deadline = t0 + opts.timeout
         srv.start(deadline)
         doc = Doc(srv, deadline)
+        doc.cli, doc.ws = cli, ws
         doc.configured = configured(steps)
         for fields in doc.configured.values():
             for p, v in fields.values():
@@ -1316,6 +1643,10 @@ def _observe(cli, version, item, opts, workdir):
             stage = "file"
             doc.deadline = time.perf_counter() + opts.timeout
             ext = {"step": "step", "iges": "igs"}[fmt]
+            if asked and asked.get("bodies") and not after:
+                # the bodies the measure names carry their recipe names through the file
+                for n in asked["bodies"]:
+                    doc.cmd({"cmd": "rename_body", "uid": names[n], "name": n})
             if unit == "mm":
                 try:
                     srv.tool("model_export", doc.deadline, document=doc.D, path="filed." + ext, format=fmt,
@@ -1332,6 +1663,16 @@ def _observe(cli, version, item, opts, workdir):
             except MCPError as e:
                 raise Refused("the design read back from the STEP file did not open: %s" % e)
             doc = Doc(srv, doc.deadline, opened)
+            doc.cli, doc.ws = cli, ws
+            if asked and asked.get("bodies") and not after:
+                # the bodies read back by the names they went out with
+                back = {}
+                for b in doc.q({"query": "bodies"}):
+                    back.setdefault(b.get("name"), []).append(b["uid"])
+                for n in asked["bodies"]:
+                    if len(back.get(n, [])) != 1:
+                        raise Refused("the file came back with %d bodies named %s" % (len(back.get(n, [])), n))
+                    names[n] = back[n][0]
             if after:
                 # the bodies read back: a single body takes the recipe's single name
                 stage = "edit"
@@ -1344,7 +1685,7 @@ def _observe(cli, version, item, opts, workdir):
                 for st in after:
                     step(doc, st, names, feats)
         stage = "measure"
-        obs.update(measure(doc, any(st["op"] in SHEET_OPS for st in steps)))
+        obs.update(measure(doc, any(st["op"] in SHEET_OPS for st in steps), any(st["op"] == "mesh_solid" for st in steps)))
         if asked:
             stage = "ask"
             doc.deadline = time.perf_counter() + opts.timeout
@@ -1362,8 +1703,12 @@ def _observe(cli, version, item, opts, workdir):
                     continue
                 if w == "inertia":
                     got.update(inertia(doc, names[asked["body"]]))
-                elif w in ("interference", "clearance") and "interference" not in got:
-                    got.update(two_bodies(doc))
+                elif w in ("interference", "clearance"):
+                    # one call answers both
+                    if "interference" not in got:
+                        got.update(two_bodies(doc, [names[n] for n in asked["bodies"]] if asked.get("bodies") else None))
+                elif w in MORE_QUERIES:
+                    got.update(ask_more(cli, doc, ws, names, asked, w))
                 elif "body" not in asked or w not in BODY_QUERIES:
                     raise Unsupported("MitCad has no query for %r" % w)
                 else:
