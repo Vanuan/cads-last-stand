@@ -5,6 +5,18 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `-144`, first used by `prim.cylinder.262091b451`. -/
+theorem v_bd6e2688116e : Encloses (-(144)) (-(144)) (-(144)) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `-2/3 + 200*pi`, first used by `bool.steinmetz.4378ac0b87`. -/
+theorem v_bd6e4793668a : Encloses (627651864051291981 / 1000000000000000) (313825932025645991 / 500000000000000) (-(2 / 3)) (200) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `162505472/1625`, first used by `mass.inertia.c95933788e`. -/
+theorem v_bd7ededb0e64 : Encloses (12500420923076923 / 125000000000) (20000673476923077 / 200000000000) (162505472 / 1625) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `3/10`, first used by `prim.box.8f58963e7a`. -/
 theorem v_bd9a020c3167 : Encloses (3 / 10) (3 / 10) (3 / 10) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -791,18 +803,6 @@ theorem v_c6df64feab84 : Encloses (94247779607693797 / 20000000000000) (23561944
 
 /-- `3/50 - 679/1000000*pi`, first used by `feature.hole.7406bb296d`. -/
 theorem v_c6dfc3345b9b : Encloses (578668585882125303 / 10000000000000000000) (72333573235265663 / 1250000000000000000) (3 / 50) (-(679 / 1000000)) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `900030001/150000000000`, first used by `sketch.loft_top.ea5543768d`. -/
-theorem v_c6e057d7ae26 : Encloses (300010000333333333 / 50000000000000000000) (600020000666666667 / 100000000000000000000) (900030001 / 150000000000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `250014/5`, first used by `prim.cylinder.a7e9cfb14e`. -/
-theorem v_c6e21fd2caae : Encloses (250014 / 5) (250014 / 5) (250014 / 5) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `147/25`, first used by `sketch.taper.98ccb1eff8`. -/
-theorem v_c6e3b8343e1f : Encloses (147 / 25) (147 / 25) (147 / 25) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

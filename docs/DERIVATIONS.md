@@ -837,6 +837,20 @@ r = 5): 23000 − 250π. Row L (100, 40, 25, r = 8): 97500 − 975π. Row L made
 row S: S's part again; the traps are the table ignored (58500 − 250π) and the first row
 kept.
 
+## Sketches given by constraints
+
+sketch.constrained: each set of constraints fixes the polygon up to a rigid motion or a
+mirror image among simple polygons, so its area, and the volume of a prism 10 high on it,
+is the same wherever the solver leaves it. Sides 40, 50, 30: 30² + 40² = 50², a right
+triangle of area 600 (SSS fixes a triangle up to congruence): 6000. Four equal sides make
+a rhombus, and a rhombus with one right angle is a square; side 40: 16000. Sides 0 and 2
+parallel, side 3 square to side 0, sides 0, 2, 3 of 60, 30, 40: with side 0 from (0, 0)
+to (60, 0) and side 3 from (0, 40) (or its mirror image), side 2 ends at (30, 40) or at
+(−30, 40); the second makes side 1 cross side 3 (at (0, 80/3)), so the only simple polygon
+is the right trapezoid of area (60 + 30) · 40 / 2 = 1800: 18000. Sides 40, 80, 30 break
+the triangle inequality (40 + 30 < 80): no triangle exists, and the item must be refused.
+The trap is the rough start extruded unsolved (its area by the shoelace formula).
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

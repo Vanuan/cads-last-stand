@@ -28,6 +28,9 @@ Where the Part workbench has no command for a step:
   fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
   chamfer_angle, full_round          unsupported (Part's makeChamfer takes two distances; no full round)
   edit                               unsupported: the worker builds Part shapes, which keep no history
+  constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
+                                     solved by Sketcher's solve() (anything but 0 is a refusal)
+  resize_hole, configurations        unsupported (no Part command)
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
@@ -258,6 +261,8 @@ def profile(pl, prof):
     if kind == "polygon":
         pts = [on(fr, p) for p in prof["points"]]
         return Part.makePolygon(pts + [pts[0]])
+    if kind == "constrained":
+        return constrained(fr, prof)
     c, r = on(fr, prof["center"]), F(prof["r"])
     if kind == "circle":
         return Part.Wire([Part.Circle(c, fr[3], r).toShape()])
@@ -265,6 +270,44 @@ def profile(pl, prof):
         a, m, b = c - fr[2] * r, c + fr[1] * r, c + fr[2] * r
         return Part.Wire([Part.Arc(a, m, b).toShape(), Part.makeLine(b, a)])
     raise Unsupported("a %s profile" % kind)
+
+
+def constrained(fr, prof):
+    """A Sketcher sketch of the rough polygon (side i from point i to i + 1, its ends held
+    coincident), the recipe's constraints added (Distance, Equal, Perpendicular,
+    Parallel) and solved by Sketcher's solver; its wire, placed in the recipe's plane."""
+    import Sketcher
+    doc = App.newDocument("constrained")
+    try:
+        sk = doc.addObject("Sketcher::SketchObject", "Profile")
+        pts = [App.Vector(F(u), F(v), 0) for u, v in prof["points"]]
+        n = len(pts)
+        for i in range(n):
+            sk.addGeometry(Part.LineSegment(pts[i], pts[(i + 1) % n]), False)
+        for i in range(n):
+            sk.addConstraint(Sketcher.Constraint("Coincident", i, 2, (i + 1) % n, 1))
+        for c in prof["constraints"]:
+            if c["type"] == "length":
+                sk.addConstraint(Sketcher.Constraint("Distance", c["line"], F(c["value"])))
+            elif c["type"] in ("equal", "perpendicular", "parallel"):
+                a, b = c["lines"]
+                sk.addConstraint(Sketcher.Constraint(c["type"].capitalize(), a, b))
+            else:
+                raise Unsupported("a sketch constraint of type %r" % c["type"])
+        got = sk.solve()
+        if got != 0:
+            raise Refused("Sketcher's solver did not solve the sketch (solve() = %d)" % got)
+        doc.recompute()
+        wires = sk.Shape.Wires
+        if len(wires) != 1 or not wires[0].isClosed():
+            raise Refused("the solved sketch is not one closed wire")
+        m = App.Matrix(fr[1].x, fr[2].x, fr[3].x, fr[0].x, fr[1].y, fr[2].y, fr[3].y, fr[0].y,
+                       fr[1].z, fr[2].z, fr[3].z, fr[0].z, 0, 0, 0, 1)
+        w = wires[0].copy()
+        w.transformShape(m)
+        return w
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def chain_edges(pl, chain):

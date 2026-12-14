@@ -275,6 +275,7 @@ is shown to be wrong, never to match a program.
 | history | history.edit | a block's size changed under a round, a through hole, a shell and a pattern, and the history rebuilt (`edit`); the expected part is the one built directly with the new size; an edit that leaves the shell impossible must be refused |
 | edit | direct.after_import | a body read back from STEP with no history, edited by its faces: an end face moved, a top face offset with a hole's wall following, a round and a hole's wall deleted and healed, a hole's wall given a new radius (`resize_hole`) |
 | configuration | config.table | one model with a table of two size rows (block size, hole radius), each row made active, and one row left for the other: each must be the part built directly at that row's sizes |
+| sketch | sketch.constrained | a profile given by side lengths, equal sides, right angles and parallels from a rough start, solved by the program's sketch solver and extruded: a 3-4-5 triangle, a square, a right trapezoid; side lengths no triangle has must be refused |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry

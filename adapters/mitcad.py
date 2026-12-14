@@ -446,10 +446,12 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
         return i
 
     kind = prof["kind"]
-    if kind == "polygon":
+    sides = []
+    if kind in ("polygon", "constrained"):
         pts = [point(F(u), F(v)) for u, v in prof["points"]]
         for k in range(len(pts)):
-            ents.append({"id": nid("c"), "type": "line", "start": pts[k], "end": pts[(k + 1) % len(pts)]})
+            sides.append(nid("c"))
+            ents.append({"id": sides[-1], "type": "line", "start": pts[k], "end": pts[(k + 1) % len(pts)]})
     elif kind == "circle":
         c = point(F(prof["center"][0]), F(prof["center"][1]))
         ents.append({"id": nid("c"), "type": "circle", "center": c, "radius": F(prof["r"])})
@@ -462,6 +464,19 @@ def _sketch_frame(doc, o, x, y, prof, curves=None):
         raise Unsupported("a %s profile" % kind)
     uid = doc.add({"type": "sketch", "plane": "xy", "frame": {"origin": o, "x_axis": x, "y_axis": y},
                    "entities": ents})
+    if kind == "constrained":
+        # each constraint with the sketch's own commands, as a user adds them: the rough
+        # polygon is solved after each, and one that conflicts is refused
+        for c in prof["constraints"]:
+            if c["type"] == "length":
+                doc.cmd({"cmd": "sketch.add_dimension", "sketch": uid, "dimension": {"type": "length", "line": sides[c["line"]]},
+                         "value": "%r mm" % F(c["value"])})
+            elif c["type"] in ("equal", "perpendicular", "parallel"):
+                a, b = c["lines"]
+                doc.cmd({"cmd": "sketch.add_constraint", "sketch": uid,
+                         "constraint": {"type": c["type"], "a": sides[a], "b": sides[b]}})
+            else:
+                raise Unsupported("a sketch constraint of type %r" % c["type"])
     if curves is not None:
         curves.extend(e["id"] for e in ents if e["type"] != "point")
     regs = doc.q({"query": "profiles", "sketch": uid})

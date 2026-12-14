@@ -78,6 +78,21 @@ def _draw(prof, flip=False):
     kind = prof["kind"]
     if kind == "polygon":
         return [("sketch.line", {"points": [[F(u), s * F(v)] for u, v in prof["points"]], "closed": True})]
+    if kind == "constrained":
+        # the rough polygon, its sides named c0, c1, ... (side i from point i to i + 1), then
+        # each constraint with the sketch's own dimension and constraint commands, and a solve
+        ids = ["c%d" % i for i in range(len(prof["points"]))]
+        cmds = [("sketch.line", {"points": [[F(u), s * F(v)] for u, v in prof["points"]], "closed": True, "ids": ids})]
+        for c in prof["constraints"]:
+            if c["type"] == "length":
+                cmds.append(("sketch.dimension", {"entities": [ids[c["line"]]], "type": "length",
+                                                  "value": "%r mm" % F(c["value"])}))
+            elif c["type"] in ("equal", "perpendicular", "parallel"):
+                a, b = c["lines"]
+                cmds.append(("sketch.constraint." + c["type"], {"a": ids[a], "b": ids[b]}))
+            else:
+                raise Unsupported("a sketch constraint of type %r" % c["type"])
+        return cmds + [("sketch.solve", {})]
     cu, cv, r = F(prof["center"][0]), s * F(prof["center"][1]), F(prof["r"])
     if kind == "circle":
         return [("sketch.circle.center", {"center": [cu, cv], "radius": r})]
@@ -89,7 +104,7 @@ def _draw(prof, flip=False):
 
 def _middle(prof):
     """A point inside the profile, in sketch coordinates."""
-    if prof["kind"] == "polygon":
+    if prof["kind"] in ("polygon", "constrained"):
         n = len(prof["points"])
         return [sum(F(p[i]) for p in prof["points"]) / n for i in (0, 1)]
     c = [F(prof["center"][0]), F(prof["center"][1])]

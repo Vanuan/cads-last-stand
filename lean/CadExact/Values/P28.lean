@@ -5,6 +5,22 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `9800 + 1249999/3125*pi`, first used by `topo.membrane.d4137679b7`. -/
+theorem v_fb6e7f40ae4d : Encloses (110566360561262681 / 10000000000000) (55283180280631341 / 5000000000000) (9800) (1249999 / 3125) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `9600000047999999800000000088888889/33333333500000000000000*pi`, first used by `contact.ball_in_ball.fc84287611`. -/
+theorem v_fb8b88ea17df : Encloses (904778684233860433 / 1000000) (452389342116930217 / 500000) (0) (9600000047999999800000000088888889 / 33333333500000000000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `127223998437599991479999987/18000000000000*pi`, first used by `chain.chamfer_cap.64fc9c850d`. -/
+theorem v_fbb67959dde6 : Encloses (222047766028824147 / 10000) (55511941507206037 / 2500) (0) (127223998437599991479999987 / 18000000000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `4704*pi`, first used by `chain.chamfer_cap.e10e72d0a9`. -/
+theorem v_fbc425581918 : Encloses (147780518424863873 / 10000000000000) (73890259212431937 / 5000000000000) (0) (4704) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `15516000400000007/6000000000000*pi`, first used by `chain.chamfer_cap.fd00cc1cf7`. -/
 theorem v_fbd9c4380aae : Encloses (812415881162271921 / 100000000000000) (406207940581135961 / 50000000000000) (0) (15516000400000007 / 6000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])

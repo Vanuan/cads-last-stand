@@ -545,6 +545,10 @@ theorem v_33e2b04e3eb4 : Encloses (1200000080000001 / 500000000000) (12000000800
 theorem v_33e79d7a4b33 : Encloses (36152101917078227 / 625000000000) (578433630673251633 / 10000000000000) (591000005999999 / 10000000000) (-(16000005999999 / 40000000000)) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
+/-- `5400`, first used by `sketch.constrained.377ff9ca38`. -/
+theorem v_33ee549be7bd : Encloses (5400) (5400) (5400) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `3712*pi`, first used by `helix.thread.d72d639e7d`. -/
 theorem v_3402da196400 : Encloses (37317094176401 / 3200000000) (58307959650626563 / 5000000000000) (0) (3712) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_36d70718351a : Encloses (376991118430773931 / 10000000000000) (9424777
 
 /-- `43181/191000`, first used by `blend.chamfer_edge.bee0c985dd`. -/
 theorem v_36db425a84e3 : Encloses (56519633507853403 / 250000000000000000) (226078534031413613 / 1000000000000000000) (43181 / 191000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `40699/3`, first used by `chain.draft_tub.06b0c9410c`. -/
-theorem v_36de0a3ae2b8 : Encloses (135663333333333333 / 10000000000000) (67831666666666667 / 5000000000000) (40699 / 3) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

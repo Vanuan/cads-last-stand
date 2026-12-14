@@ -82,7 +82,13 @@ A sketch **plane** is `{"point", "x", "normal"}`: sketch coordinates (u, v) are 
 `point + u x + v y`, with `y = normal × x`. A **profile** is `{"kind": "polygon", "points"}`
 (counter-clockwise seen from the normal's side), `{"kind": "circle", "center", "r"}`, or
 `{"kind": "halfdisc", "center", "r"}`: the half of that disc on the +u side of its
-diameter parallel to v. A sweep's **path** starts at `start` in its plane and is a list of
+diameter parallel to v. A profile may instead be given by constraints:
+`{"kind": "constrained", "points", "constraints"}`, a rough closed polygon (side i runs from
+point i to point i + 1, the last back to the first) and what its sides must satisfy:
+`{"type": "length", "line": i, "value"}`, and `{"type": "equal" | "perpendicular" |
+"parallel", "lines": [i, j]}`. The program's own sketch solver moves the points from where
+they are drawn until every constraint holds; a set of constraints it cannot satisfy is a
+refusal, never a profile extruded unsolved. A sweep's **path** starts at `start` in its plane and is a list of
 `{"kind": "line", "to"}` and `{"kind": "arc", "center", "to", "turn"}` (`left` is
 counter-clockwise seen from the normal's side); consecutive pieces meet tangent. Its
 **section** is `{"kind": "disc", "r"}`, `{"kind": "ring", "r", "t"}` (outer radius and
