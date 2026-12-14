@@ -9,7 +9,8 @@ through its COM API and is handed each item's id and build recipe and nothing el
 
 During the run the SOLIDWORKS window is minimized and SOLIDWORKS is told a command is in
 progress (it redraws nothing); both are put back at the end, or at the start of the next run if
-this one was killed. No SOLIDWORKS option is changed.
+this one was killed. The few SOLIDWORKS options the worker sets for a command (STL export and
+import, Input dimension value) are put back as soon as the command is done.
 
 An item that gets no answer in --timeout seconds is recorded as a timeout; the worker and
 SOLIDWORKS are then killed and started again. SOLIDWORKS is also closed and started again between
@@ -20,8 +21,9 @@ again; if it quits between items, it is started again and the next item runs as 
 Dialogs are never clicked, but for one: when the monitors' scaling differs, SOLIDWORKS 2027 asks at
 every start where its window should go ("SOLIDWORKS Design"), and the adapter answers "Keep the
 current layout", which changes nothing, so that a restart does not stop the run. Any other dialog
-still up when an item times out is named in its message, and the run stops after three; one that
-SOLIDWORKS opens as it starts stops the run, and is left for whoever is at the machine.
+still up when an item times out is named in its message, with the text it shows (read, not
+answered), and the run stops after three; one that SOLIDWORKS opens as it starts stops the run,
+and is left for whoever is at the machine.
 """
 import argparse
 import json
@@ -108,8 +110,30 @@ def private_mb(pid):
         k.CloseHandle(h)
 
 
-def dialogs(pid):
-    """Visible top-level windows of SOLIDWORKS other than its main window: dialogs."""
+DIALOG_WORDS = r"""
+Add-Type -AssemblyName UIAutomationClient
+$e = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]%d)
+$t = [System.Windows.Automation.ControlType]::Text
+$e.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+  (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $t))) |
+  ForEach-Object { $_.Current.Name }
+"""
+
+
+def dialog_words(hwnd):
+    """The text a dialog shows (its Text elements, read through UI Automation; nothing is clicked or sent to it)."""
+    try:
+        p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", DIALOG_WORDS % hwnd],
+                           capture_output=True, text=True, timeout=30,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return " ".join(x.strip() for x in p.stdout.splitlines() if x.strip())
+    except Exception:
+        return ""
+
+
+def dialogs(pid, hwnds=None):
+    """Visible top-level windows of SOLIDWORKS other than its main window: dialogs (and, into hwnds, their
+    handles by name)."""
     import ctypes
     from ctypes import wintypes
     u = ctypes.WinDLL("user32", use_last_error=True)
@@ -125,6 +149,8 @@ def dialogs(pid):
             u.GetWindowTextW(h, t, 512)
             if c.value not in HARMLESS and (c.value == "#32770" or not t.value.startswith("SOLIDWORKS")):
                 found.append("%r" % t.value)
+                if hwnds is not None:
+                    hwnds.setdefault("%r" % t.value, h)
         return True
     u.EnumWindows(cb, 0)
     return found
@@ -372,8 +398,11 @@ class Runner:
         seen = {}
 
         def watch():
-            for d in dialogs(self.w.pid):
-                seen.setdefault(d, time.time())
+            hwnds = {}
+            for d in dialogs(self.w.pid, hwnds):
+                if d not in seen:
+                    words = dialog_words(hwnds[d]) if d in hwnds else ""
+                    seen[d] = "%s: %s" % (d, words) if words else d
         job = {"id": it["id"], "build": it["build"], "stages": bool(self.opts.stages)}
         t0 = time.perf_counter()
         ans = self.w.ask(job, self.opts.timeout, watch)
@@ -382,7 +411,7 @@ class Runner:
             obs = {"id": it["id"], "status": "timeout", "message": "no answer in %d s" % self.opts.timeout}
             if seen:
                 self.dialog_events += 1
-                obs["message"] += "; SOLIDWORKS was showing a dialog (not clicked): %s" % ", ".join(seen)
+                obs["message"] += "; SOLIDWORKS was showing a dialog (not clicked): %s" % ", ".join(seen.values())
             self.recover(lambda: self.restart(True))
             if self.dialog_events >= MAX_DIALOGS and not self.stopped:
                 self.stopped = "SOLIDWORKS showed dialogs in %d items" % self.dialog_events

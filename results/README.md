@@ -12,9 +12,10 @@ python -m cadexact.history results/freecad-*.jsonl
 
 The numbers below are those commands' output on corpus 0.6.0 (10,413 items, 10,252
 scored). SolidCraft 0.64.0, MitCad 0.85.0, FreeCAD 26.3 and Fusion 2707.1.23 have been run
-on the whole of it; SOLIDWORKS 2027 SP0.0's file, like those of the earlier releases,
-holds the 9,992 items of corpus 0.5.0. So the comparisons below are all on items of corpus
-0.5.0, and each of the four on the 421 items that 0.6.0 added has a section of its own:
+on the whole of it, and SOLIDWORKS 2027 SP0.0 since, whose numbers on the 421 items that
+0.6.0 added are in the commit that added them; the files of the earlier releases hold the
+9,992 items of corpus 0.5.0. The comparisons below are all on items of corpus 0.5.0, and
+each of the first four on the new items has a section of its own:
 [SolidCraft 0.64.0](#solidcraft-0640-on-corpus-060),
 [MitCad 0.85.0](#mitcad-0850-on-corpus-060),
 [FreeCAD 26.3](#freecad-263-on-corpus-060) and
@@ -143,10 +144,11 @@ unscored convention items.
 
 Corpus 0.6.0 adds 421 items in 52 new families: sheets made into solids, questions asked
 of a finished body, topology counts, helical sweeps, parts placed by mates, history and
-direct edits, configurations, sheet metal, file exchange and more. SOLIDWORKS has not
-been run on them, so they are in none of the comparisons above; SolidCraft 0.64.0, MitCad
-0.85.0, FreeCAD 26.3 and Fusion 2707.1.23 have, and each has a section here. SolidCraft
-0.64.0 over the whole corpus, and over the new items alone:
+direct edits, configurations, sheet metal, file exchange and more. They are in none of the
+comparisons above. SolidCraft 0.64.0, MitCad 0.85.0, FreeCAD 26.3 and Fusion 2707.1.23
+each have a section here; SOLIDWORKS 2027 SP0.0 was run on them after these were written,
+and its numbers are in the commit that added them. SolidCraft 0.64.0 over the whole
+corpus, and over the new items alone:
 
 | | the whole corpus | the 421 new items |
 |---|---|---|
@@ -1610,20 +1612,21 @@ Families are named as in `corpus/manifest.json`.
   (`adapters/solidworks_worker.py`, under a Python with pywin32) that is given the id and
   the recipe and nothing else; each item is built in a new part document, closed without
   saving. During a run the window is minimized and SOLIDWORKS is told a command is in
-  progress; both are put back afterwards, and no SOLIDWORKS option is changed. One
-  feature is made per step, with the command a person would use: a sketch on a principal
-  plane or on a plane offset from one, then Extruded or Revolved Boss/Base or Cut (a
-  cone, a sphere and a torus are revolved profiles, closed, with a centerline for the
-  axis), with Merge result and Feature Scope set to the target for `join` and `cut`;
-  Fillet (from a feature definition: constant radius, tangent propagation off), Chamfer
-  (distance-distance), Shell, Draft (neutral plane), Move Face (Offset; Translate),
-  Delete Face (Delete and Patch), Hole Wizard, Linear and Circular Pattern of the step's
-  feature, Mirror and Split of bodies, Scale, Chamfer (vertex), Swept and Lofted
-  Boss/Base. A Revolved Cut is made with Merge result on: without it the API refuses the
-  cut ("The intended cut does not intersect the model"). An edge, a face or a vertex is
-  picked as the nearest within a quarter of the pick's margin (for an edge, with any
-  other no more than 0.0001 farther: the pieces of an edge split at the point), and a
-  point that finds none is refused in the adapter's words ("no edge at the picked
+  progress; both are put back afterwards. The few SOLIDWORKS options the worker sets for a
+  command (STL export and import, Input dimension value) are put back as soon as the
+  command is done. One feature is made per step, with the command a person would use: a
+  sketch on a principal plane or on a plane offset from one, then Extruded or Revolved
+  Boss/Base or Cut (a cone, a sphere and a torus are revolved profiles, closed, with a
+  centerline for the axis), with Merge result and Feature Scope set to the target for
+  `join` and `cut`; Fillet (from a feature definition: constant radius, tangent
+  propagation off), Chamfer (distance-distance), Shell, Draft (neutral plane), Move Face
+  (Offset; Translate), Delete Face (Delete and Patch), Hole Wizard, Linear and Circular
+  Pattern of the step's feature, Mirror and Split of bodies, Scale, Chamfer (vertex),
+  Swept and Lofted Boss/Base. A Revolved Cut is made with Merge result on: without it the
+  API refuses the cut ("The intended cut does not intersect the model"). An edge, a face
+  or a vertex is picked as the nearest within a quarter of the pick's margin (for an edge,
+  with any other no more than 0.0001 farther: the pieces of an edge split at the point),
+  and a point that finds none is refused in the adapter's words ("no edge at the picked
   point"). Some steps are composed, and those rows test the commands named here:
   - `intersect` (846 items): the shape made as a body of its own, then Combine (Common)
     with the target;
@@ -1655,6 +1658,69 @@ Families are named as in `corpus/manifest.json`.
     faces, and those do not meet when one body lies inside the other and overfills it: a
     ball 0.01 too large for its socket measures 0.01 clear of it.
 
+  For the 421 items of corpus 0.6.0 the worker adds: Planar Surface; Extruded, Revolved,
+  Lofted, Swept and Offset Surface; Knit Surface (tolerance and largest gap the recipe's
+  0.00001 mm, which the API takes though the help gives 0.0001 mm as the least; a solid
+  where the knit closes); Thicken (`both`: Thicken Both Sides with half the thickness,
+  which it puts on each side); Extend Surface (same surface, by distance); Helix/Spiral,
+  then Swept Boss/Base or Swept Cut along it (twist Follow Path); Offset Entities, and
+  relations with driving dimensions, for the offset and constrained profiles; Save As
+  IGES, and STEP in inches with the part's length unit set to inches first; Hole Wizard,
+  ISO Screw Clearances (fit Close, Normal and Loose for `fine`, `medium` and `coarse`) or
+  Tap Drills, with no diameter given, so that the diameter is SOLIDWORKS' table's; Chamfer
+  (angle-distance, flipped as the two-distance chamfer is); Fillet (variable size,
+  straight transition; full round); Split Line (projection, one direction); Linear Pattern
+  in two directions for a grid; Base Flange/Tab with a K-factor bend allowance and Edge
+  Flange (Bend from Virtual Sharp); and for a mesh, an ASCII STL file of its triangles
+  opened with SOLIDWORKS' STL import set to a solid body. A face that `delete_face` or
+  `resize_hole` picks is taken whole, with every face it shares an edge and a surface
+  with: SOLIDWORKS' STEP import keeps a hole's wall as two half cylinders, and Delete Face
+  patches one half back as it was. Composed, and those rows test the commands named here:
+  - `edit` (7 items) and `configurations` (3): the step's own sketch is given driving
+    dimensions, with the relations that keep its shape (a box's sides horizontal and
+    vertical and its least corner fixed, a cylinder's centre fixed), and the depth is its
+    extrusion's; an edit sets them in every configuration and rebuilds, and a table is
+    Add Configuration for each row with its values set in that configuration alone, then
+    the rows made active in turn (a Design Table is an Excel sheet);
+  - `sheet_trim` (39 items): for each tool, the tool's face copied (Offset Surface at a
+    distance of 0) and continued as itself (Extend Surface, same surface, every edge by
+    the diagonal of the box round the target and the tool); Trim Surface (standard) by
+    the copy, the piece kept selected with the keep point as its selection point
+    (SOLIDWORKS keeps the piece that holds the selection's point, the origin when none is
+    given); then the copy removed (Delete/Keep Body);
+  - `undo` (2): Edit > Undo, each recipe step recorded as one undo object; SOLIDWORKS'
+    Redo does not redo such an object, so the item with a `redo` is skipped;
+  - `resize_hole` (1): Move Face (Offset) of the picked wall by its old radius, its
+    cylinder's, less `r`;
+  - `sheet_flange` (5): SOLIDWORKS takes an edge flange's length from its profile sketch,
+    so the profile is drawn on the edge and the flange's length (from the Outer Virtual
+    Sharp) and position are then set on the feature; Material Inside puts the flange's
+    outer face through the picked edge, which is the corpus's flange only at 90°;
+  - topology (17): solids, voids (shells whose faces SOLIDWORKS calls inner) and the
+    genus from the bodies' own counts of vertices, edges (a closed edge has no vertex and
+    is counted with one), faces and loops (a sphere's or a torus's face has none) by
+    Euler-Poincaré; section (6): an Intersection Curve sketch of the plane with the
+    solids, then Section Properties of the sketch (of a plane through a solid, Section
+    Properties gives no answer); distance (6): Measure from a sketch point, with
+    Arc/Circle Measurements at Minimum Distance (at its default, Center to Center, it
+    measures to a hole's axis); edge length (3): Measure; curvature (2):
+    `ISurface.EvaluateAtPoint`; mesh (2): Save As STL at the chord asked, the selection
+    cleared first (with bodies selected SOLIDWORKS writes an empty file); flat area (5):
+    the largest planar face of the body that the Flat-Pattern feature flattens.
+
+  Skipped for want of a command: where a point lies (`contains`, `volume_at`: the API has
+  no point classification), `compare` and the least wall thickness (SOLIDWORKS Utilities,
+  which Design Standard does not have), undercuts and draft angles (the analyses colour
+  faces and give the API nothing), short edges, lattices, subdivision surfaces and routed
+  pipes (SOLIDWORKS Premium); and not driven by the worker: weldment frames and their cut
+  lengths, the mold tools, assemblies and mates, and derived parts.
+
+  One of the 421 items is refused in the adapter's words: a loft's profiles are picked at
+  their first points, and of two coaxial circles of radius 15.01 and 0.01
+  (`surface.loft_tip.cc513dace5`) SOLIDWORKS takes the pick on the small one a quarter
+  turn round, so the loft twists and the point the thicken is given lies 0.004 from the
+  sheet; picked at their centres, the circles loft to the exact cone.
+
   Volume, area and centre of mass are Mass Properties at the higher of its three accuracy
   levels, the box is `IBody2.GetExtremePoint` along each axis, `valid` is `IBody2.Check3`
   finding no fault in any body, and `bodies` counts the solid bodies. A feature
@@ -1676,22 +1742,33 @@ Families are named as in `corpus/manifest.json`.
   the items kept from corpus 0.4.0, and the feature chains added in 0.5.0. SolidCraft
   0.57.0 to 0.64.0, every MitCad release, FreeCAD 26.3, Fusion and SOLIDWORKS were run on
   the whole of corpus 0.5.0 at once. The files of SolidCraft 0.64.0, MitCad 0.85.0,
-  FreeCAD 26.3 and Fusion add a second run: the 421 items that 0.6.0 added, run later on
-  the same release with the adapter extended for them. SolidCraft's adapter, as 0.6.0 left
-  it, writes, for every item of 0.5.0, the same commands as the one the first run used
-  (all 9,992 scripts compared), and 899 of those items run again with it, every item of
-  the eleven families whose steps go through code it changed and four of each other
-  family, gave every verdict and every number as recorded. In FreeCAD 26.3's and 1.1.4's
-  files the 487 items with a pattern step are from a later run still, made with
-  PartDesign's pattern features (see "Two FreeCAD releases"). All were run on Windows 11
-  with a limit of 120 s per item, on a machine that other work shared: SolidCraft,
-  FreeCAD and MitCad several processes at a time, Fusion one item at a time in one Fusion
-  process, started again every 1,000 items and after any item that got no answer, and
-  SOLIDWORKS one item at a time in one SOLIDWORKS session, started again whenever its
-  private memory passed 4,096 MB. Fusion's 861 items with a torus were then run again
-  with the torus placed as above, the items judged wrong again with a mesh, and the 4
-  that got no answer once more, with no answer again. Its version is the one its API
-  reports. SOLIDWORKS quit twice in its full run, each time while making the item's new
-  part, before any step (`chain.cup.ea1615018d`, after 4,909 items, and
-  `asm.balls.3e875436ac`); the adapter started it again and went on, and both items, run
-  again, are built exactly. No item got no answer.
+  FreeCAD 26.3, Fusion and SOLIDWORKS add a second run: the 421 items that 0.6.0 added,
+  run later on the same release with the adapter extended for them. SolidCraft's adapter,
+  as 0.6.0 left it, writes, for every item of 0.5.0, the same commands as the one the
+  first run used (all 9,992 scripts compared), and 899 of those items run again with it,
+  every item of the eleven families whose steps go through code it changed and four of
+  each other family, gave every verdict and every number as recorded. SOLIDWORKS' adapter,
+  run again with its extension on 1,292 of the earlier items (all 85 that delete a face
+  and all 76 linear patterns, whose commands it changed, up to 36 of each family with a
+  fillet, a chamfer, a hole, a round trip or a measure, and at least 4 of every family),
+  gave every verdict as recorded but one, and numbers that moved no more than SOLIDWORKS'
+  own do from one run to the next: volumes by up to 11 units in the last place (a volume
+  after one step, 60), the interference volumes of its temporary bodies by up to 9 parts
+  in 10^7. The one is `asm.pin.71c7546941` (`subtol`), refused in the full run: SOLIDWORKS
+  lists the part's two solids in either order from one build to the next, the adapter
+  intersects copies of them in that order, and the intersection fails with the block as
+  the target and succeeds with the pin. In FreeCAD 26.3's and 1.1.4's files the 487 items
+  with a pattern step are from a later run still, made with PartDesign's pattern features
+  (see "Two FreeCAD releases"). All were run on Windows 11 with a limit of 120 s per item,
+  on a machine that other work shared: SolidCraft, FreeCAD and MitCad several processes at
+  a time, Fusion one item at a time in one Fusion process, started again every 1,000 items
+  and after any item that got no answer, and SOLIDWORKS one item at a time in one
+  SOLIDWORKS session, started again whenever its private memory passed 4,096 MB. Fusion's
+  861 items with a torus were then run again with the torus placed as above, the items
+  judged wrong again with a mesh, and the 4 that got no answer once more, with no answer
+  again. Its version is the one its API reports. SOLIDWORKS quit twice in its full run,
+  each time while making the item's new part, before any step (`chain.cup.ea1615018d`,
+  after 4,909 items, and `asm.balls.3e875436ac`); the adapter started it again and went
+  on, and both items, run again, are built exactly. No item of that run got no answer; of
+  the 421 added items one did, `many.features.1f901c7287`, a plate cut by 1,000 holes one
+  step at a time, at about 4 s a cut by the 200th.
