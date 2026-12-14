@@ -292,6 +292,7 @@ is shown to be wrong, never to match a program.
 | frame | frame.members | weldment members along the sides of a rectangle and of a 3-4-5 triangle (`frame`): a bar and a tube, mitred and butted; volume A × perimeter; the butted members' cut lengths (`cut_length`) |
 | pipe | pipe.route | a ring tube along runs given by points with a bend radius (`pipe`): an L and a U of 90° bends and a bend of the 3-4-5 angle; the centre line's length and Pappus |
 | feature | feature.std_hole | holes named by standard and size (`std_hole`): ISO 273 clearance holes in three fits and an ISO 2306 tap drill, only sizes stated with confidence |
+| link | link.follow | a block cut by a linked copy of a plate with a boss (`link`, `combine`); the boss's radius or height edited: the block's hole follows |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry

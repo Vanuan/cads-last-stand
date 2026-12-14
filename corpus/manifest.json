@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6840,
+      "regular": 6842,
       "subtol": 2422
     },
     "family": {
@@ -94,6 +94,7 @@
       "isect.torus_plane": 132,
       "isect.villarceau": 168,
       "isect.viviani": 240,
+      "link.follow": 2,
       "many.features": 3,
       "mass.inertia": 88,
       "mesh.solid": 3,
@@ -157,7 +158,7 @@
       "topo.void": 2
     },
     "label": {
-      "application": 417,
+      "application": 419,
       "kernel": 9542,
       "modeler": 443
     },
@@ -177,6 +178,7 @@
       "history": 5,
       "interaction": 1204,
       "intersection": 2011,
+      "link": 2,
       "many": 3,
       "mass": 88,
       "mold": 3,
@@ -194,12 +196,12 @@
       "validation": 14
     }
   },
-  "items": 10402,
+  "items": 10404,
   "relative_allowance": "0.000000001",
-  "scored": 10241,
-  "sha256": "da75eb628f172ca87ceb25be576f6dc20c0cf7cb5f89e144dc67f6545009328b",
+  "scored": 10243,
+  "sha256": "93f438211f50d88150f3d831e720cb65ab4d142ddc78758e3d44eb77c4ccb830",
   "size_box_mm": "500000",
-  "tier_A": 7811,
+  "tier_A": 7813,
   "tier_B": 1368,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

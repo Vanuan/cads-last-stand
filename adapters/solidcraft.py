@@ -678,6 +678,9 @@ def command(st, bodies):
     if op == "move":
         r, t = st["rotation"], V(st["translation"])
         return "solid.move", {"bodies": list(bodies), "matrix": [V(r[i]) + [t[i]] for i in range(3)]}
+    if op in ("link", "combine"):
+        raise Unsupported("a linked copy of a body (SolidCraft links whole designs, component.insert_design and "
+                          "component.update_links, across documents; this adapter does not drive them)")
     if op == "mold_split":
         raise Unsupported("no core and cavity command (the plastic.* features shape a part, they make no mold)")
     raise Unsupported("no command for %r" % op)

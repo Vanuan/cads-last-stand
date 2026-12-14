@@ -1086,6 +1086,15 @@ Only these sizes are asked: they are the ones stated here with confidence. Each 
 through the 60 x 40 x 25 block on its axis (30, 20): 60000 − 25π d²/4, area 9800 −
 πd²/2 + 25πd.
 
+## Linked geometry
+
+link.follow: A is a 60 x 40 x 10 plate (24000) with a boss of radius r and height h on
+it; B is the block from z = 10 to 30 (48000) less a linked copy of A, so less the boss.
+Together they fill the 60 x 40 x 30 box (72000) whatever the boss. After the edit: the
+radius 7 (h = 15), A 24000 + 735π and B 48000 − 735π; the height 20 (r = 5), A 24000 +
+500π and B 48000 − 500π. The trap: B keeping the hole of the boss before the edit (375π).
+cadexact.verify checks A and B on their own.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value
