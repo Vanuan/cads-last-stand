@@ -27,6 +27,7 @@ Where the Part workbench has no command for a step:
                                      document of its own), joined or cut with Part's booleans
   fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
   chamfer_angle, full_round          unsupported (Part's makeChamfer takes two distances; no full round)
+  edit                               unsupported: the worker builds Part shapes, which keep no history
   roundtrip                          Part's exportStep of all bodies as one compound, then Part.read
   offset_face, vertex_chamfer, move_face   unsupported
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
@@ -772,6 +773,8 @@ def run(build):
         elif op == "scale":
             for k in st["bodies"]:
                 bodies[k] = scale(bodies[k], st)
+        elif op == "edit":
+            raise Unsupported("the worker builds Part shapes, which keep no history to edit")
         elif op == "fillet_variable":
             b = bodies[st["body"]]
             found = edges_at(b, st["edge"])

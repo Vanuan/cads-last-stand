@@ -313,6 +313,8 @@ class Doc:
         res = r.get("result")
         if isinstance(res, list):
             res = res[-1]
+        self.defs = getattr(self, "defs", {})
+        self.defs[res["uid"]] = d
         return res["uid"]
 
     def q(self, query, optional=()):
@@ -831,6 +833,22 @@ SHEET_STEPS = {"sheet_extrude": _sheet_extrude, "sheet_revolve": _sheet_revolve,
 
 
 def step(doc, st, names, feats):
+    if st["op"] == "edit":
+        # edit_feature replaces the feature's definition by one of the same type and the
+        # model rebuilds; the later features keep the names they were given (picks)
+        uid = feats[st["step"]]
+        d = json.loads(json.dumps(doc.defs[uid]))
+        for k, v in st["set"].items():
+            if k == "size" and d["type"] == "box":
+                d["length"], d["width"], d["height"] = V(v)
+            elif k == "r" and d["type"] == "cylinder":
+                d["diameter"] = 2 * F(v)
+            elif k == "h" and d["type"] in ("cylinder", "cone"):
+                d["height"] = F(v)
+            else:
+                raise Unsupported("an edit of %r of a %s" % (k, d["type"]))
+        doc.cmd({"cmd": "edit_feature", "uid": uid, "def": d})
+        return
     """One recipe step as one MitCad feature (a sketched one also adds its sketch)."""
     op = st["op"]
     if op in NO_COMMAND:

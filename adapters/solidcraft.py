@@ -469,6 +469,18 @@ def command(st, bodies):
             # corpus calls the d1 face when flip is false (see adapters/README.md).
             p["flip"] = False
         return "solid.chamfer", p
+    if op == "edit":
+        # timeline.edit merges the fields into the named feature's definition and rebuilds
+        # every feature after it; the later features keep the faces and edges they were given
+        fields = {}
+        for k, v in st["set"].items():
+            if k == "size":
+                fields.update(zip(("length", "width", "height"), [repr(F(x)) for x in v]))
+            elif k in ("r", "h"):
+                fields[{"r": "radius", "h": "height"}[k]] = repr(F(v))
+            else:
+                raise Unsupported("an edit of %r" % k)
+        return "timeline.edit", {"feature": st["step"], "set": fields}
     if op == "fillet_variable":
         return "solid.fillet", {"edges": [V(st["edge"]["point"])], "type": "variable", "radius": F(st["r0"]),
                                 "radius2": F(st["r1"]), "start": V(st["start"]["point"]), "tangent_chain": False,

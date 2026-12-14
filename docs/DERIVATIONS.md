@@ -805,6 +805,15 @@ sections over a grid in r and φ), for every helix item, to 0.2%.
   is √(d² + d² tan² a) wide, rational for these tangents (5 and 52/5). The trap is the
   angle measured from the front face (setback d / tan a there).
 
+## History edits
+
+history.edit: each part is the one built directly with the new value. A 80 × 40 × 25
+block with one edge rounded 5: 80000 − (1 − π/4) 25 × 80 = 78000 + 500π. A 60 × 40 × 40
+block with a hole of diameter 10 through it: 96000 − 1000π (the trap, the hole kept 25
+deep, 96000 − 625π). A 80 × 40 × 25 block shelled 3 with its top open: 80000 − 74 × 34 ×
+22 = 24648. A 100 × 40 × 25 block with three holes of radius 5 through it: 100000 −
+1875π. A shell 3 thick of a block 5 wide has no inner face (5 < 2 × 3): refused.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

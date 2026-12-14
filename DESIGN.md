@@ -265,6 +265,7 @@ is shown to be wrong, never to match a program.
 | topology | topo.holes, void, torus, cross_holes, membrane | the counts no face split changes: solid bodies, sealed voids, genus; a block with 1 to 3 holes, sealed voids, a torus, two holes that cross (genus 3) or pass (genus 2), a membrane between two blind holes thinned through zero until they open |
 | helix | helix.spring, thread, pitch | a profile in a plane through an axis swept along a helix (`helix_sweep`): a spring, a square and a triangular ridge joined to a cylinder and a square groove cut in it, and the pitch moved through the profile's height until the turns touch and overlap; volume by Pappus, independent of the pitch |
 | blend | blend.fillet_variable, full_round, chamfer_angle | a round whose radius runs linearly along the edge (`convention`: the quarter-circle-section value; a rolling ball gives less), the thin end face of a slab replaced by a full round (the radius found, not given), and a chamfer by a distance and an angle with a rational tangent |
+| history | history.edit | a block's size changed under a round, a through hole, a shell and a pattern, and the history rebuilt (`edit`); the expected part is the one built directly with the new size; an edit that leaves the shell impossible must be refused |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry
@@ -295,8 +296,8 @@ Not yet covered, with the exact answer each would use: profiles with spline edge
 by Green's theorem: rational for Bézier curves); a helix with a profile out of the
 plane through the axis (a thread cut square to the helix, not Pappus); spline-radius
 blends (no closed form in general: orbit and symmetry relations only); file formats other
-than STEP (the same items, another format); history rebuilds (change a parameter and
-return: an orbit); mates and degrees of freedom in an assembly (integers, by counting).
+than STEP (the same items, another format); a history edit and back again (change a
+value and return: an orbit; history.edit covers one edit forward); mates and degrees of freedom in an assembly (integers, by counting).
 
 Sheets are covered only where they end in a solid: a sheet has no volume, so every
 surface item thickens, stitches or closes what it makes, and the volume of that solid is
