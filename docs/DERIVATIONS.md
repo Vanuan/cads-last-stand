@@ -1117,6 +1117,20 @@ The limit surface is the cage, and the solid is the cage's polyhedron: its volum
 sum over the triangles (each quad cut in two) of det(a, b, c)/6. Cube of side 30: 27000;
 the L of area 400 + 200 = 600 times 20: 12000, area 2 · 600 + 140 · 20.
 
+## Geometry compare
+
+compare.feature: A is the 60 x 40 x 25 block and B the block with one feature, so one of
+A − B and B − A is the feature and the other is empty.
+- hole: A − B is the hole's cylinder, 625π; B − A nothing.
+- boss: B − A is the boss, π 25 · 10 = 250π; A − B nothing.
+- round: A − B is what the round takes off the edge, the square of side 5 less a quarter
+  disc, times 60: (25 − 25π/4) 60 = 1500 − 375π; B − A nothing. B's area: 9800 less the
+  two strips of 5 x 60 and the two corners (25 − 25π/4 each), plus the quarter cylinder,
+  150π.
+The bodies overlap, so the volume is the two bodies' sum and the band on each difference
+is that of a shared volume (τ times both bodies' area, and 1e-9 of the value); the
+feature is checked on its own by cadexact.verify.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

@@ -1019,6 +1019,9 @@ def _ask_commands(step, names=None):
         elif w == "edge_length":
             cmds.append({"command": "inspect.measure", "params": {"items": [
                 {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "compare":
+            a, b = step["bodies"]
+            cmds.append({"command": "inspect.compare", "params": {"a": a, "b": b}})
         elif w == "min_thickness":
             cmds.append({"command": "inspect.thickness", "params": {"min": "1 mm"}})
         elif w == "curvature":
@@ -1118,6 +1121,16 @@ def measures(cli, tmp, scr, step, timeout):
         if a is None:
             return {}, "the flat pattern's outline is not one loop", secs
         return {"flat_area": a}, "", secs
+    if "compare" in what:
+        # the regions inspect.compare finds, each measured by an exact cut (measured_by
+        # "boolean"): their volumes summed by side; no region on a side is nothing there
+        r = replies[-1]
+        got = {"only_a": 0.0, "only_b": 0.0}
+        for reg in r.get("regions") or []:
+            if reg.get("measured_by") != "boolean" or reg.get("volume_mm3") is None:
+                return {}, "a region not measured exactly (%s)" % reg.get("measured_by"), secs
+            got["only_a" if reg.get("side") == "only_in_a" else "only_b"] += reg["volume_mm3"]
+        return got, "", secs
     if "min_thickness" in what:
         r = replies[-1]
         rows = [b for b in r.get("bodies") or [] if b.get("body") == step["body"]]
