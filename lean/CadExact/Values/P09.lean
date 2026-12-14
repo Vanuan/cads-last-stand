@@ -5,10 +5,6 @@ namespace CadExact.Values
 
 open CadExact
 
-/-- `399/15625`, first used by `chain.crown.dc0b8d9bad`. -/
-theorem v_4fd95caf6090 : Encloses (399 / 15625) (399 / 15625) (399 / 15625) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
 /-- `147750000368750000256000000047/18750000031250000012500000`, first used by `sketch.taper.1979563c7b`. -/
 theorem v_4feaf1796448 : Encloses (788000000653333333 / 100000000000000) (394000000326666667 / 50000000000000) (147750000368750000256000000047 / 18750000031250000012500000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -691,6 +687,10 @@ theorem v_577cdd724d01 : Encloses (58067704975040477 / 5000) (23227081990016191 
 
 /-- `5344*pi`, first used by `chain.chamfer_cap.396b93842a`. -/
 theorem v_578966d84016 : Encloses (3357734228156771 / 200000000000) (167886711407838551 / 10000000000000) (0) (5344) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `9668`, first used by `blend.chamfer_angle.233fbf4c10`. -/
+theorem v_5797acdc5f95 : Encloses (9668) (9668) (9668) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 /-- `1024000000*pi`, first used by `surface.stitch.db4557edbd`. -/

@@ -5,10 +5,6 @@ namespace CadExact.Values
 
 open CadExact
 
-/-- `128*pi + 71998/75*pi^2`, first used by `sketch.revolve.7d7fcd589f`. -/
-theorem v_c3fa79c9d4f5 : Encloses (987668089525458209 / 100000000000000) (98766808952545821 / 10000000000000) (0) (128) (71998 / 75) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
 /-- `11999/375000000000000*pi`, first used by `asm.ball_plate.f15a4a4286`. -/
 theorem v_c41176142286 : Encloses (10052258733446381 / 100000000000000000000000000) (100522587334463811 / 1000000000000000000000000000) (0) (11999 / 375000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -607,6 +603,10 @@ theorem v_ca5b50df9522 : Encloses (57843361650950917 / 1000000000000) (578433616
 
 /-- `360000001200000001/62500*pi^2`, first used by `isect.villarceau.dff1e18d1f`. -/
 theorem v_ca72f26331ed : Encloses (568489215397711103 / 10000) (35530575962356944 / 625) (0) (0) (360000001200000001 / 62500) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `47848/5`, first used by `blend.chamfer_angle.3462d16e63`. -/
+theorem v_ca760207d436 : Encloses (47848 / 5) (47848 / 5) (47848 / 5) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 /-- `1111/375000*pi`, first used by `blend.chamfer_rim.8ef3bc5892`. -/

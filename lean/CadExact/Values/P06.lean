@@ -5,10 +5,6 @@ namespace CadExact.Values
 
 open CadExact
 
-/-- `291/2500`, first used by `sketch.taper.3b9a343152`. -/
-theorem v_35d80ab3a45a : Encloses (291 / 2500) (291 / 2500) (291 / 2500) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
 /-- `4125000000*pi + 85000000*pi^2`, first used by `chain.flange.a136f8dcd6`. -/
 theorem v_360a84dc28d5 : Encloses (5519194428060197 / 400000) (68989930350752463 / 5000000) (0) (4125000000) (85000000) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -803,6 +799,10 @@ theorem v_3ec9fb941c60 : Encloses (12502544 / 125) (12502544 / 125) (12502544 / 
 
 /-- `74723/3000000*pi - 7581/2000000*pi^2`, first used by `chain.boss.04f5e54952`. -/
 theorem v_3ece3802ed1f : Encloses (81678014271468319 / 2000000000000000000) (102097517839335399 / 2500000000000000000) (0) (74723 / 3000000) (-(7581 / 2000000)) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `9600000000 + 1999999998000000001/2500000000*pi`, first used by `asm.socket.ad80252d99`. -/
+theorem v_3ed8b0f7e7e2 : Encloses (30283185300896401 / 2500000) (24226548240717121 / 2000000) (9600000000) (1999999998000000001 / 2500000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

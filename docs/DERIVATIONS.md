@@ -806,7 +806,9 @@ sections over a grid in r and φ), for every helix item, to 0.2%.
 - blend.chamfer_angle: the top front edge of the 60 × 40 × 25 block cut by the plane
   through (y = d, z = 25) and (y = 0, z = 25 − d tan a): a triangular prism of legs d
   and d tan a, 60 long, comes off (d = 4: tan 3/4 → 360, tan 12/5 → 1152), and the bevel
-  is √(d² + d² tan² a) wide, rational for these tangents (5 and 52/5). The trap is the
+  is √(d² + d² tan² a) wide, rational for these tangents (5 and 52/5). Area: the block's,
+  less the strips 60 d and 60 d tan a, plus the bevel, less the two end triangles the
+  prism takes from the faces x = 0 and x = 60, d · d tan a / 2 each (9668 and 9569.6). The trap is the
   angle measured from the front face (setback d / tan a there).
 
 ## History edits

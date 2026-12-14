@@ -81,5 +81,5 @@ def chamfer_angle(d, tan):
     other = d / tan                             # the angle measured from the front face instead
     return Core("blend.chamfer_angle", SUB, dict(d=d, tan=tan), text,
                 [box_step("A", (0, 0, 0), (60, 40, 25)), step], "regular", ref=ref, volume=q(60000) - removed,
-                area=q(box_area(60, 40, 25)) - 60 * (d + e) + 60 * hyp,
+                area=q(box_area(60, 40, 25)) - 60 * (d + e) + 60 * hyp - d * e,   # less the two end triangles, d e / 2 each
                 traps={"noop": q(60000), "angle from the other face": q(60000) - d * other / 2 * 60})

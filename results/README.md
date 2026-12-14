@@ -155,7 +155,7 @@ the whole corpus, and over the new items alone:
 | no answer in 120 s | 4 | 1 |
 | skipped: no command for the step or the question | 31 | 31 |
 | designs right in every pose and scale | 1,084 of 1,230 (88.1%) | 162 of 177 (91.5%) |
-| area agrees, on exact results | 5,444 of 5,450 | 270 of 272 |
+| area agrees, on exact results | 5,446 of 5,450 | 272 of 272 |
 | centre of mass agrees | 1,678 of 1,683 | 106 of 107 |
 | bounding box agrees | 2,850 of 2,856 | 52 of 52 |
 
@@ -665,8 +665,9 @@ the adapters) record the time of that run.
   triangle of legs d and d tan a from each end face, x = 0 and x = 60, and the area leaves
   those two out: it is d² tan a too large, 12 for tan a = 3/4 and 38.4 for 12/5.
   SolidCraft gives 9668 and 9569.6, the block's area less the triangles as well, where the
-  corpus says 9680 and 9608; these are two of its six area misses. The volumes are right,
-  the area decides no verdict, and the corpus is not changed here. One of the five
+  corpus said 9680 and 9608; these were two of its six area misses as first judged (four after the correction). The
+  volumes were right and the area decides no verdict. Corrected after that run: the two
+  items now carry 9668 and 9569.6 (`- d * e` in the area). One of the five
   centre-of-mass misses is a `subtol` item, `surface.stitch_gap` with its top disc
   0.00001 above the wall: SolidCraft stitches across the gap, and the volume and centre
   of mass it reports are a cylinder's 0.30001 tall (its area and box, one's 0.3 tall), so

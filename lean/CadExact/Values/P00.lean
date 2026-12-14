@@ -429,10 +429,6 @@ theorem v_04b4d38fa269 : Encloses (125210609652104391 / 50000000) (2504212193042
 theorem v_04b79417ce78 : Encloses (436691 / 320000) (436691 / 320000) (436691 / 320000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
-/-- `9608`, first used by `blend.chamfer_angle.3462d16e63`. -/
-theorem v_04b9745077b7 : Encloses (9608) (9608) (9608) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
 /-- `1/2000*pi`, first used by `prim.cylinder.10a6978601`. -/
 theorem v_04c01b061c74 : Encloses (157079632679489661 / 100000000000000000000) (78539816339744831 / 50000000000000000000) (0) (1 / 2000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -803,6 +799,10 @@ theorem v_08477450a57b : Encloses (5200027 / 400000) (5200027 / 400000) (5200027
 
 /-- `5909399/100000000 - 159399/400000000*pi`, first used by `chain.tray.4cfc91b117`. -/
 theorem v_08576732b8d9 : Encloses (578420731815261013 / 10000000000000000000) (289210365907630507 / 5000000000000000000) (5909399 / 100000000) (-(159399 / 400000000)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `1/1000*pi + 2501/40000000*pi^2`, first used by `sketch.sweep_bend.ca04c42ec5`. -/
+theorem v_08608978b3ed : Encloses (187934483438395269 / 50000000000000000000) (375868966876790539 / 100000000000000000000) (0) (1 / 1000) (2501 / 40000000) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values
