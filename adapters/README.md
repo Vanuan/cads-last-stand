@@ -150,6 +150,15 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
   `volume_at.0`, `volume_at.1`, ... (from the program's own mass properties of that body).
 - `draft_angle`, with `face` (a pick) and `pull`: the angle between the face and the pull
   direction, in radians, from the program's own draft analysis.
+- `min_thickness`: the least thickness of material behind any point of the body's faces,
+  measured along the face's inward normal to the face across, from the program's own
+  thickness analysis.
+- `curvature`, with `face` (a pick): the larger principal curvature of the face (in
+  magnitude, 1 over the least radius of curvature), from the program's own curvature
+  analysis.
+- `undercut`, with `pull`: how many faces have a point from which the line along +pull and
+  the line along −pull both pass through the body's inside, from the program's own draft
+  or undercut analysis.
 - `flat_area`: the area of the body's flat pattern (every bend developed at the rule's
   K-factor), from the program's own flat pattern command.
 

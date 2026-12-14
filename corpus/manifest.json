@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6824,
+      "regular": 6829,
       "subtol": 2422
     },
     "family": {
@@ -110,6 +110,7 @@
       "prim.cylinder": 18,
       "prim.sphere": 9,
       "prim.torus": 12,
+      "query.analysis": 5,
       "query.contains": 30,
       "query.distance": 6,
       "query.edge_length": 3,
@@ -154,7 +155,7 @@
     },
     "label": {
       "application": 410,
-      "kernel": 9537,
+      "kernel": 9542,
       "modeler": 439
     },
     "subsystem": {
@@ -178,7 +179,7 @@
       "offset": 256,
       "pattern": 340,
       "primitive": 69,
-      "query": 45,
+      "query": 50,
       "seam": 428,
       "sheet": 5,
       "sketch": 544,
@@ -188,12 +189,12 @@
       "validation": 14
     }
   },
-  "items": 10386,
+  "items": 10391,
   "relative_allowance": "0.000000001",
-  "scored": 10225,
-  "sha256": "2f74f4d9f0a75e9cc1135d06e42a138f2f44a3e99f06fc2058ee60757bd391b2",
+  "scored": 10230,
+  "sha256": "4b23f0596d87be06824a55037d81e13bb9f03aa42acc81dbc6a9f77ed49ba558",
   "size_box_mm": "500000",
-  "tier_A": 7796,
+  "tier_A": 7801,
   "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

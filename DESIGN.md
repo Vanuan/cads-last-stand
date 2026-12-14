@@ -288,6 +288,7 @@ is shown to be wrong, never to match a program.
 | sketch | sketch.project | a closed curve projected onto a face and splitting it (`split_face`): a circle on a block's top face, a rectangle on a half cylinder's round face across the middle and off to one side: the pieces' areas (`face_area`) |
 | exchange | mesh.solid | a closed triangle mesh carried in the recipe (`mesh_solid`: a block, a triangular prism, a corner tetrahedron) made a solid by the program's own conversion, then one boolean with a primitive: the polyhedron's volume, rational in the vertices |
 | mold | mold.split | a drafted block in a stock block split into core and cavity (`mold_split`) by a parting plane at its bottom and at mid-height: each piece's volume (`volume_at`) and the three together; the draft angle of a side against the pull (`draft_angle`, atan(1/10)) |
+| query | query.analysis | readouts of a finished body: the thinnest wall of a hollowed block and of a tube (`min_thickness`), the curvature of a cylinder's and a sphere's face (`curvature`, 1/R), the faces of a side groove that neither mold half can be drawn off (`undercut`, 3) |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry

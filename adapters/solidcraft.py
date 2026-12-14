@@ -907,7 +907,8 @@ ASKS = {"inertia": ("assembly.mass_properties", {}), "interference": ("inspect.i
 NO_COMMAND = {"distance": "no command measures from a point in space to a body (inspect.measure takes "
                           "selections of the model only)",
               "section": "no command gives the area of a plane section (inspect.section only shows one)",
-              "draft_angle": "no command reads a face's draft angle (inspect.draft only colours the faces)"}
+              "draft_angle": "no command reads a face's draft angle (inspect.draft only colours the faces)",
+              "undercut": "no command counts undercut faces (inspect.draft only colours the faces)"}
 
 
 def mesh_measure(cli, tmp, scr, step, timeout):
@@ -954,6 +955,10 @@ def _ask_commands(step, names=None):
         elif w == "edge_length":
             cmds.append({"command": "inspect.measure", "params": {"items": [
                 {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "min_thickness":
+            cmds.append({"command": "inspect.thickness", "params": {"min": "1 mm"}})
+        elif w == "curvature":
+            cmds.append({"command": "inspect.minimum_radius", "params": {"faces": [V(step["face"]["point"])]}})
         elif w == "face_area":
             for f in step["faces"]:
                 cmds.append({"command": "inspect.measure", "params": {"items": [
@@ -1049,6 +1054,18 @@ def measures(cli, tmp, scr, step, timeout):
         if a is None:
             return {}, "the flat pattern's outline is not one loop", secs
         return {"flat_area": a}, "", secs
+    if "min_thickness" in what:
+        r = replies[-1]
+        rows = [b for b in r.get("bodies") or [] if b.get("body") == step["body"]]
+        if len(rows) != 1 or rows[0].get("unmeasured") or not (rows[0].get("thinnest") or {}).get("thickness"):
+            return {}, "no thinnest wall reported for %s" % step["body"], secs
+        return {"min_thickness": rows[0]["thinnest"]["thickness"]}, "", secs
+    if "curvature" in what:
+        r = replies[-1]
+        items = r.get("items") or []
+        if len(items) != 1 or not items[0].get("min_radius"):
+            return {}, "no radius of curvature reported for the picked face", secs
+        return {"curvature": 1.0 / items[0]["min_radius"]}, "", secs
     if "face_area" in what:
         got = {}
         for k, r in enumerate(replies[-len(cmds):]):

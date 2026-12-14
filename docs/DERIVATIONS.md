@@ -1015,6 +1015,27 @@ quadratic in z has the prismatoid volume h (A0 + A1 + 4 Am)/6: from 0 to 20, 20 
 The band on a piece's volume is τ times the stock's area and the part's (bounded by 4790)
 and 1e-9 of the volume. cadexact.verify checks core, cavity and part on their own.
 
+## Analysis readouts
+
+query.analysis:
+- thickness_shell: the block 60 x 40 x 25 hollowed to 2 with its top open (60000 −
+  56 · 36 · 23 = 13632): from any point of a wall's face the inward normal crosses the
+  wall in 2, and from the floor's or the rim's faces in 2 or more (the rim's in 25), so
+  the least thickness is 2.
+- thickness_tube: radii 20 and 17: from the outer face inward and from the inner face
+  outward the material is 3 thick, from an end face 50: 3. Volume 111π · 50.
+- curvature_cylinder, curvature_sphere: the principal curvatures of a cylinder of radius
+  15 are 1/15 and 0, of a sphere of radius 12 both 1/12. Band: the radius moved by τ
+  moves 1/R by τ/R².
+- undercut_groove: the groove from (55, 0, 10) to (60, 40, 20). From a point of the
+  groove's top face (z = 20) the line along +Z runs into the block above it and the line
+  along −Z crosses the groove and runs into the block below it at z = 10; the groove's
+  floor (z = 10) likewise; from a point of its back face (x = 55) both lines run into the
+  block. Every other face has, at each point, a line along +Z or −Z that never enters the
+  inside: the top and bottom faces outward, the four sides along their own planes (the
+  +X faces above and below the groove too: at x = 60 the groove is open). Three faces.
+  Area 11100, volume 70000.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value
