@@ -1095,6 +1095,18 @@ radius 7 (h = 15), A 24000 + 735π and B 48000 − 735π; the height 20 (r = 5),
 500π and B 48000 − 500π. The trap: B keeping the hole of the boss before the edit (375π).
 cadexact.verify checks A and B on their own.
 
+## Lattices
+
+lattice.cubic: the bars along X are the points with y in a strut's band and z in a strut's
+band; those along Y have x and z in bands; so any two families meet exactly where all
+three coordinates are in bands, the node cubes, and so do all three. Inclusion and
+exclusion: |X ∪ Y ∪ Z| = |X| + |Y| + |Z| − 3 N + N.
+- cube_2: cell 20, strut 4, side 44: each family 9 bars of 16 · 44, 6336; 27 nodes of 64:
+  3 · 6336 − 2 · 1728 = 15552.
+- block_3x2x1: cell 10, strut 2, sides 32, 22, 12: |X| = 3 · 2 · 4 · 32 = 768, |Y| =
+  4 · 2 · 4 · 22 = 704, |Z| = 4 · 3 · 4 · 12 = 576; 24 nodes of 8: 2048 − 384 = 1664.
+The reference solid is the union of the bars.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

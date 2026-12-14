@@ -681,6 +681,8 @@ def command(st, bodies):
     if op in ("link", "combine"):
         raise Unsupported("a linked copy of a body (SolidCraft links whole designs, component.insert_design and "
                           "component.update_links, across documents; this adapter does not drive them)")
+    if op == "lattice":
+        raise Unsupported("no strut lattice command (solid.cell_grid cuts a 2D grid of cells through a face)")
     if op == "mold_split":
         raise Unsupported("no core and cavity command (the plastic.* features shape a part, they make no mold)")
     raise Unsupported("no command for %r" % op)
