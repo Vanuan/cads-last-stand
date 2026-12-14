@@ -35,7 +35,22 @@ them. The process is ended after the item; a crash or a hang loses only that ite
   cutting the body named.
 - Fillets, chamfers, shells and drafts act on the picked edges and faces only
   (`tangent_chain` false), as the recipe asks.
+- fillet_variable: MitCad's variable Fillet, law `natural` (straight from the start to
+  the end radius when no mid radius is given: the recipe's linear radius; the default
+  `level` law is level at both ends). Its start vertex is named as MitCad names
+  vertices, by the faces meeting there: V{a|b|f} for the picked edge E{a|b} and each
+  other face f, the names the `measure` query finds being the edge's ends, the one at
+  the recipe's point taken.
+- helix_sweep: MitCad's Helix (a screw motion of the profile sketched in the plane
+  through the axis; overlapping turns are their union), not its Coil.
 - vertex_chamfer has no MitCad feature: unsupported.
+- Sheet metal: Sheet Rules (thickness, bend radius, K-factor, material on the normal's
+  side; the reliefs the rules require, which the recipe does not give, as the
+  reference's example has them) and a base Face of the sketched profile. A flange is
+  MitCad's Flange on the boundary the `sheet_reference` query names for the picked
+  edge, position `inside` and length mode `outer` (both from the outer virtual sharp).
+  flat_area: `set_flat_pattern` with its defaults, then the `flat_pattern` query's
+  `area`.
 - Sheets are MitCad's surface features: extrude, revolve, sweep and loft with
   `surface: true` (a closed profile by its region, an open chain by its curves; a loft of
   chains of curves, so a loft to a point is unsupported), Patch of a sketch region,
@@ -70,8 +85,11 @@ them. The process is ended after the item; a crash or a hang loses only that ite
   MitCad's Combine, the tool not kept.
 - std_hole: an ISO 273 clearance hole's diameter is the `hole_sizes` query's for the size
   and fit (the recipe's medium is MitCad's normal), cut as a hole whose `clearance`
-  names it, as the Hole panel does. ISO 2306 is unsupported: MitCad's tapped hole bores
-  at the thread's basic minor diameter, and no table of it gives the tap drill.
+  names it, as the Hole panel does. ISO 2306: MitCad's own tapped hole for the size's
+  ISO metric coarse thread (the first designation `thread_sizes` lists for the size, its
+  default internal class, the thread cosmetic). MitCad bores a tapped hole at the
+  thread's basic minor diameter D1, not at the ISO 2306 tap drill, and no table of it
+  gives the tap drill: the row records what it builds.
 - pipe: the polyline sketched, each inner corner rounded by `sketch.fillet` at the bend
   radius (MitCad's way to bend a pipe: its reference says a bend of a radius at a corner
   is a fillet at that corner of the path's sketch), then Pipe (circular, `thickness` the
@@ -120,12 +138,7 @@ import _run  # noqa: E402
 
 AXES = {"+x": [1.0, 0.0, 0.0], "+y": [0.0, 1.0, 0.0], "+z": [0.0, 0.0, 1.0]}
 PROBE = 0.0001          # half the side of the cube a pick is measured against
-NO_COMMAND = {"fillet_variable": "the adapter does not name the start vertex a variable fillet needs",
-              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances",
-              "sheet_base": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
-                            "panel's generated curve, which a pick by a point does not reach)",
-              "sheet_flange": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
-                              "panel's generated curve, which a pick by a point does not reach)",
+NO_COMMAND = {"vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances",
               "frame": "MitCad's frame members (BUILD's build_place along lines) are profiles placed from a parts "
                        "library, none of which ships with mitcad-cli; it makes no member of a section drawn in the "
                        "design",
@@ -140,9 +153,6 @@ NO_ASK = {"draft_angle": "MitCad's draft analysis classes a body's triangles by 
                       "counts undercut faces",
           "cut_length": "MitCad's cut list (build_cut_list) is of the library members BUILD places; the adapter "
                         "makes no frame"}
-STD_HOLE_NO = {"ISO 2306": "MitCad has no ISO 2306 tap drill: its tapped hole bores at the thread's basic minor "
-                           "diameter D1 (the hole_sizes query's thread_bore), and thread_sizes gives a tap drill "
-                           "only for taper pipe threads"}
 # what a version says about a type, a value, a field, a command or a query it does not know
 UNKNOWN = ("unknown variant `", "unknown field `", "unknown command ", "unknown query ", "unknown argument ")
 
@@ -707,30 +717,17 @@ def _configurations(doc, st, names):
 
 
 def _helix(doc, st, names):
-    """MitCad's Coil: its section is a circle or a square in the plane through the axis
-    (or an equilateral triangle, which no recipe profile is), centred on the coil's
-    diameter; so a disc profile, or a square profile with sides along u and v, can be
-    given, and any other profile is unsupported. The coil's plane is square to the axis
-    at the section's centre, its x axis toward the profile, turning counter-clockwise
-    about the normal (clockwise false), the recipe's right-hand rule."""
-    o, x, y, _ = _frame(st["plane"])
-    prof = st["profile"]
-    if prof["kind"] == "circle":
-        cu, cv = F(prof["center"][0]), F(prof["center"][1])
-        section, size = "circular", 2 * F(prof["r"])
-    elif prof["kind"] == "polygon" and len(prof["points"]) == 4:
-        us = sorted({F(p[0]) for p in prof["points"]})
-        vs = sorted({F(p[1]) for p in prof["points"]})
-        if len(us) != 2 or len(vs) != 2 or us[1] - us[0] != vs[1] - vs[0]:
-            raise Unsupported("a coil's section is a circle, a square or an equilateral triangle")
-        cu, cv = (us[0] + us[1]) / 2, (vs[0] + vs[1]) / 2
-        section, size = "square", us[1] - us[0]
-    else:
-        raise Unsupported("a coil's section is a circle, a square or an equilateral triangle")
-    origin = [o[i] + cv * y[i] for i in range(3)]
-    d = {"type": "coil", "plane": _fixed_plane(origin, y, x), "center": [0, 0], "diameter": 2 * cu,
-         "helix": {"type": "revolutions_and_pitch", "revolutions": F(st["turns"]), "pitch": F(st["pitch"])},
-         "angle": 0, "clockwise": False, "section": section, "section_position": "on_center", "section_size": size}
+    """MitCad's Helix: the profile sketched in the recipe's plane (which holds the axis)
+    turns about the axis while it moves along it, `revolutions` turns rising `pitch` each,
+    right-handed about the direction of travel. Every section of the result in a plane
+    through the axis is the profile turned there (a screw motion), and where the turns
+    overlap the tool is their union (its reference says both). Any profile is taken; the
+    Coil, which takes only a circle, a square or an equilateral triangle and refuses
+    turns that overlap, is not used."""
+    sk, reg = _sketch(doc, st["plane"], st["profile"])
+    d = {"type": "helix", "profiles": [{"sketch": sk, "region": reg}],
+         "axis": {"origin": V(st["axis"]["point"]), "direction": V(st["axis"]["dir"])},
+         "pitch": F(st["pitch"]), "revolutions": F(st["turns"]), "left_handed": False, "flip": False}
     return doc.add(_operation(st, names, d))
 
 
@@ -760,9 +757,15 @@ def _hole(doc, st, names, extra=None):
 def _std_hole(doc, st, names):
     """An ISO 273 clearance hole: the diameter the hole_sizes query gives for the size and
     fit, cut as a plain hole whose `clearance` names where it came from (the Hole panel's
-    way)."""
+    way). An ISO 2306 hole: MitCad's own tapped hole for the size's ISO metric coarse
+    thread (the first designation the thread_sizes query lists for the size, its default
+    internal class), the thread cosmetic. MitCad bores a tapped hole at the thread's basic
+    minor diameter D1, not at the ISO 2306 tap drill (its reference says so): what it
+    builds is recorded."""
+    if st["standard"] == "ISO 2306":
+        return _tapped_hole(doc, st, names)
     if st["standard"] != "ISO 273":
-        raise Unsupported(STD_HOLE_NO.get(st["standard"], "a hole of the standard %s" % st["standard"]))
+        raise Unsupported("a hole of the standard %s" % st["standard"])
     fit = {"fine": "fine", "medium": "normal", "coarse": "coarse"}[st["fit"]]
     r = doc.q({"query": "hole_sizes", "size": st["size"]})
     rows = [s for s in r.get("sizes") or [] if s.get("size") == st["size"]]
@@ -770,6 +773,90 @@ def _std_hole(doc, st, names):
         raise Refused("the hole_sizes query gives no %s clearance hole for %s" % (fit, st["size"]))
     h = dict(st, kind="simple", d=rows[0]["clearance"][fit])
     return _hole(doc, h, names, {"clearance": {"size": st["size"], "fit": fit}})
+
+
+def _sheet_base(doc, st, names, feats):
+    """MitCad's sheet metal: Sheet Rules of the recipe's thickness, inner bend radius and
+    K-factor, the material on the sketch normal's side (`front`), and a base Face of the
+    profile sketched on the recipe's plane: a new sheet-metal body. The rules require a
+    bend relief and a corner relief, which the recipe does not give: those of the
+    reference's example (a relief is cut only where a flange ends inside the sheet or two
+    bends meet at a corner)."""
+    rules = doc.add({"type": "sheet_rules", "thickness": F(st["t"]), "bend_radius": F(st["R"]),
+                     "allowance": {"type": "k_factor", "k": F(st["k"])}, "reference_side": "front",
+                     "bend_relief": {"type": "round", "width": 1, "depth": 3},
+                     "corner_relief": {"type": "rectangular", "width": 1, "depth": 3}})
+    sk, reg = _sketch(doc, st["plane"], st["profile"])
+    uid = doc.add({"type": "sheet_face", "rules": rules, "profiles": [{"sketch": sk, "region": reg}]})
+    names[st["name"]] = doc.new_body(uid)
+    feats[st["name"]] = uid
+
+
+def _sheet_flange(doc, st, names):
+    """MitCad's Flange on the boundary the picked edge stands for: the `sheet_reference`
+    query of the edge (at the picked point) answers it in the Flange's own form. Position
+    `inside` (the stationary tangent at minus the outer setback: the outer virtual sharp
+    on the edge), length mode `outer` (the straight length is the entered length less
+    (r + t) tan(a/2): measured from the outer virtual sharp), the angle 2 atan(tan_half),
+    positive: towards the side the base Face's material lies on."""
+    b = _ref(st, names)
+    edge = doc.picks("edge", b, [st["edge"]])
+    if len(edge) != 1:
+        raise Refused("%d edges at the flange's pick" % len(edge))
+    r = doc.q({"query": "sheet_reference", "body": b, "edge": edge[0], "at": V(st["edge"]["point"])})
+    if not r.get("boundary"):
+        raise Refused("the picked edge is no panel's boundary: %s" % json.dumps(r)[:300])
+    doc.add({"type": "sheet_flange", "body": b, "boundary": r["boundary"], "angle": 2 * math.atan(F(st["tan_half"])),
+             "length": {"mode": "outer", "value": F(st["H"])}, "position": "inside"})
+
+
+def _fillet_variable(doc, st, names):
+    """MitCad's variable Fillet of the picked edge from `r0` at its start vertex to `r1`
+    at the other end, law `natural` (the natural cubic spline of the radii by arc length,
+    straight from the start to the end radius where there are no mid radii: the recipe's
+    linear radius; the default `level` law is level at both ends). MitCad names a vertex
+    by the faces that meet there, V{a|b|f}: of the picked edge E{a|b} with each other face
+    f of the body, the names the `measure` query finds are the edge's ends, and the start
+    vertex is the one at the recipe's point."""
+    b = _ref(st, names)
+    edge = doc.picks("edge", b, [st["edge"]])
+    pair = edge[0][2:-1].split("|") if len(edge) == 1 and edge[0][:2] == "E{" and edge[0][-1:] == "}" else []
+    if len(pair) != 2:
+        raise Refused("the picked edge %r is not named by two faces" % edge)
+    p, ends = V(st["start"]["point"]), []
+    for f in doc.q({"query": "faces", "body": b}):
+        if f["names"][0] in pair:
+            continue
+        v = "V{%s|%s|%s}" % (pair[0], pair[1], f["names"][0])
+        try:
+            at = doc.q({"query": "measure", "a": {"body": b, "vertex": v}})["a"]["point"]
+        except Refused:
+            continue
+        ends.append((math.sqrt(sum((at[k] - p[k]) ** 2 for k in range(3))), v))
+    ends.sort()
+    if not ends or ends[0][0] > PROBE:
+        raise Refused("no vertex of the picked edge at the start point %r" % (p,))
+    doc.add({"type": "fillet", "body": b, "sets": [{"edges": edge, "tangent_chain": False, "size": {
+        "type": "variable", "start": F(st["r0"]), "end": F(st["r1"]), "start_vertex": ends[0][1], "law": "natural"}}]})
+
+
+def _tapped_hole(doc, st, names):
+    size = st["size"].strip()
+    num = size[1:] if size[:1] in ("M", "m") else size
+    r = doc.q({"query": "thread_sizes", "standard": "iso_metric"})
+    std = [s for s in r.get("standards") or [] if s.get("standard") == "iso_metric"]
+    rows = [z for s in std for z in s.get("sizes") or [] if z.get("size") == num]
+    if len(rows) != 1 or not rows[0].get("designations"):
+        raise Refused("the thread_sizes query lists no ISO metric thread of size %s" % size)
+    thread = {"standard": "iso_metric", "designation": rows[0]["designations"][0], "modeled": False}
+    if std[0].get("default_class_internal"):
+        thread["class"] = std[0]["default_class_internal"]
+    # the bore the hole_sizes query gives for the thread (a hole with a thread ignores `diameter`)
+    r = doc.q({"query": "hole_sizes", "size": size,
+               "thread": {"standard": "iso_metric", "size": num, "designation": thread["designation"]}})
+    if not r.get("thread_bore"):
+        raise Refused("the hole_sizes query gives no bore for the thread %s" % thread["designation"])
+    return _hole(doc, dict(st, kind="simple", d=r["thread_bore"]), names, {"thread": thread})
 
 
 def _pipe(doc, st, names):
@@ -1178,6 +1265,15 @@ def step(doc, st, names, feats):
     if op == "std_hole":
         _std_hole(doc, st, names)
         return
+    if op == "sheet_base":
+        _sheet_base(doc, st, names, feats)
+        return
+    if op == "sheet_flange":
+        _sheet_flange(doc, st, names)
+        return
+    if op == "fillet_variable":
+        _fillet_variable(doc, st, names)
+        return
     if op == "mate":
         _mate(doc, st, names)
         return
@@ -1447,7 +1543,7 @@ def query_body(doc, body, st, what):
 
 
 # the questions ask_more answers
-MORE_QUERIES = ("face_area", "volume_at", "min_thickness", "curvature", "short_edges", "compare")
+MORE_QUERIES = ("face_area", "volume_at", "min_thickness", "curvature", "short_edges", "compare", "flat_area")
 
 
 def ask_more(cli, doc, ws, names, st, what):
@@ -1518,6 +1614,14 @@ def ask_more(cli, doc, ws, names, st, what):
         if r.get("volume_only_mitcad") is None or r.get("volume_only_step") is None:
             raise Refused("compare-step gave no volume only one side has")
         return {"only_a": r["volume_only_mitcad"], "only_b": r["volume_only_step"]}
+    if what == "flat_area":
+        # the developed area of the sheet's Flat Pattern, made with set_flat_pattern's
+        # defaults (the body's first panel fixed, its own x axis, the front side)
+        doc.cmd({"cmd": "set_flat_pattern", "body": names[st["body"]]})
+        r = doc.q({"query": "flat_pattern", "body": names[st["body"]]})
+        if r.get("status") != "valid" or r.get("area") is None:
+            raise Refused("no flat pattern of the sheet (%s): %s" % (r.get("status"), json.dumps(r.get("diagnostics"))[:300]))
+        return {"flat_area": r["area"]}
     raise Unsupported("MitCad has no query for %r" % what)
 
 
