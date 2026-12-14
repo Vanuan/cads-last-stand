@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `2003999/100 + 3996001/400*pi`, first used by `blend.fillet_edges.bf6bc17dcc`. -/
+theorem v_bd59419ce89c : Encloses (128561271158359171 / 2500000000000) (102849016926687337 / 2000000000000) (2003999 / 100) (3996001 / 400) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `-144`, first used by `prim.cylinder.262091b451`. -/
 theorem v_bd6e2688116e : Encloses (-(144)) (-(144)) (-(144)) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_c6ceb3a3780f : Encloses (117139061990118453 / 1000) (58569530995059227
 
 /-- `1500*pi`, first used by `contact.coaxial.cf57ec9abd`. -/
 theorem v_c6df64feab84 : Encloses (94247779607693797 / 20000000000000) (235619449019234493 / 50000000000000) (0) (1500) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `3/50 - 679/1000000*pi`, first used by `feature.hole.7406bb296d`. -/
-theorem v_c6dfc3345b9b : Encloses (578668585882125303 / 10000000000000000000) (72333573235265663 / 1250000000000000000) (3 / 50) (-(679 / 1000000)) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

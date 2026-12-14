@@ -197,7 +197,7 @@ ASK = {
                     "between them (clearance: 0 when they touch or overlap).",
 }
 # questions asked of a finished body: the question itself is in the brief
-for _k in ("contains", "distance", "section", "edge_length", "topology"):
+for _k in ("contains", "distance", "section", "edge_length", "topology", "flat_area"):
     ASK[_k] = ""
 
 

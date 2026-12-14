@@ -851,6 +851,24 @@ is the right trapezoid of area (60 + 30) · 40 / 2 = 1800: 18000. Sides 40, 80, 
 the triangle inequality (40 + 30 < 80): no triangle exists, and the item must be refused.
 The trap is the rough start extruded unsolved (its area by the shoelace formula).
 
+## Sheet metal
+
+sheet.flange: a sheet t = 2 thick on a 100 × 60 rectangle, inner bend radius R = 3, K = 1/2,
+a flange bent up through a from the edge y = 60, H = 20 from the outer virtual sharp. The
+outer faces of the sheet and the flange, continued, meet in the edge; the bend's outer
+arc (radius R + t) is tangent to both, so it starts and ends (R + t) tan(a/2) from the
+sharp. The flat lengths are 60 − 5 tan(a/2) and 20 − 5 tan(a/2); the bend is a sector of
+the ring between radii 3 and 5 through a, of area (a/2)(5² − 3²) = 8a. So
+V = 2 · 100 · (80 − 10 tan(a/2)) + 800 a, and the flat pattern, whose bend is developed
+along the neutral arc of radius R + K t = 4, is 100 × (80 − 10 tan(a/2) + 4a) in area.
+a = 90° (tan(a/2) = 1): 14000 + 400π, flat 7000 + 200π. a = atan(4/3) (tan(a/2) =
+sin a / (1 + cos a) = (4/5)/(8/5) = 1/2): 15000 + 800 atan(4/3), flat 7500 + 400 atan(4/3).
+a = π − atan(4/3) (tan(a/2) = (4/5)/(2/5) = 2): 12000 + 800 a, flat 6000 + 400 a. A channel
+with two square flanges on the edges y = 0 and y = 60: 2 · 100 · (50 + 15 + 15) + 800π =
+16000 + 800π, flat 8000 + 400π. A square flange with H = 4 < 5 has no flat part at all:
+no solid has those faces, and it must be refused. The flat area's band is τ times the
+blank's perimeter (each edge moved by τ).
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

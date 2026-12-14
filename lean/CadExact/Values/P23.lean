@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `59900`, first used by `edit.vertex_chamfer.5224c4a73a`. -/
+theorem v_cf9c07a5d550 : Encloses (59900) (59900) (59900) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `1691/200000*pi + 1/12500*pi^2`, first used by `chain.boss.6aca9a805f`. -/
 theorem v_cfa60fde1313 : Encloses (54703468476377701 / 2000000000000000000) (136758671190944253 / 5000000000000000000) (0) (1691 / 200000) (1 / 12500) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_d7d8df9bfdbc : Encloses (9800004000) (9800004000) (9800004000) (0) (0)
 
 /-- `2133000999000429/225000075000025`, first used by `sketch.loft_top.aef4baa1fd`. -/
 theorem v_d7e44f34c457 : Encloses (474000064000021333 / 50000000000000000) (948000128000042667 / 100000000000000000) (2133000999000429 / 225000075000025) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `1/25*pi`, first used by `prim.sphere.9c3bd2b465`. -/
-theorem v_d80dceed40b9 : Encloses (125663706143591729 / 1000000000000000000) (12566370614359173 / 100000000000000000) (0) (1 / 25) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

@@ -5,6 +5,18 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `52800`, first used by `isect.cone_ball.a89f221586`. -/
+theorem v_fb40b68c3eba : Encloses (52800) (52800) (52800) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `6547/125000 + 1807/1000000*pi + 9/400000*pi^2`, first used by `chain.crown.a046d150b4`. -/
+theorem v_fb4b5e62b314 : Encloses (582749240240612669 / 10000000000000000000) (58274924024061267 / 1000000000000000000) (6547 / 125000) (1807 / 1000000) (9 / 400000) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `-5000054/25`, first used by `mass.inertia.51d5172abe`. -/
+theorem v_fb509d7a7072 : Encloses (-(5000054 / 25)) (-(5000054 / 25)) (-(5000054 / 25)) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `9800 + 1249999/3125*pi`, first used by `topo.membrane.d4137679b7`. -/
 theorem v_fb6e7f40ae4d : Encloses (110566360561262681 / 10000000000000) (55283180280631341 / 5000000000000) (9800) (1249999 / 3125) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -235,6 +247,10 @@ theorem v_fe539755a530 : Encloses (24137142857142857 / 20000000000000000) (60342
 
 /-- `64/15625`, first used by `combo.fillet_shell.ffa8e2ba88`. -/
 theorem v_fe5a316aef24 : Encloses (64 / 15625) (64 / 15625) (64 / 15625) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `16000 + 800*pi`, first used by `sheet.flange.2d791f5d66`. -/
+theorem v_fe63939ad4cb : Encloses (37026548245743669 / 2000000000000) (92566370614359173 / 5000000000000) (16000) (800) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 /-- `2431254528/3125*pi^2`, first used by `mass.inertia.03c665129b`. -/

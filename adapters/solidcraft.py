@@ -438,6 +438,14 @@ def commands(st, bodies, k, signs=None):
         return _loft(st, k)
     if op == "helix_sweep":
         return _helix(st, k)
+    if op == "sheet_base":
+        # the sheet's rule (thickness, K-factor, inner bend radius), then a base flange of the profile
+        rule = "corpus_%s" % st["name"]
+        sk = "sk%d" % k
+        return [("sheet.manage_rules", {"name": rule, "thickness": "%r mm" % F(st["t"]), "k_factor": repr(F(st["k"])),
+                                        "bend_radius": "%r mm" % F(st["R"]), "active": True})] + \
+            _sketched(sk, st["plane"], st["profile"]) + \
+            [("sheet.flange", {"sketch": sk, "rule": rule, "name": st["name"], "body_name": st["name"]})]
     return [command(st, bodies)]
 
 
@@ -506,6 +514,12 @@ def command(st, bodies):
         return "solid.chamfer", {"edges": [V(e["point"]) for e in st["edges"]], "distance": F(st["d"]),
                                  "angle": "%r deg" % math.degrees(math.atan(F(st["tan"]))), "tangent_chain": False,
                                  "body": st["body"]}
+    if op == "sheet_flange":
+        # an edge flange whose outer virtual sharp is on the edge (position inside), its height
+        # from that sharp (height_from outer), bent through twice the angle whose tangent is tan_half
+        deg = math.degrees(2 * math.atan(F(st["tan_half"])))
+        return "sheet.flange", {"edges": [V(st["edge"]["point"])], "height": F(st["H"]), "angle": "%r deg" % deg,
+                                "position": "inside", "height_from": "outer", "body": st["body"]}
     if op == "full_round":
         raise Unsupported("solid.fillet has no full round (its radius is always given)")
     if op == "shell":
@@ -788,6 +802,8 @@ def _ask_commands(step, names=None):
         elif w == "edge_length":
             cmds.append({"command": "inspect.measure", "params": {"items": [
                 {"type": "edge", "body": step["body"], "point": V(step["edge"]["point"])}]}})
+        elif w == "flat_area":
+            cmds.append({"command": "sheet.flat_pattern", "params": {"body": step["body"]}})
         elif w == "topology":
             # the bodies' own topology counts (inspect.measure's kernel block), then each face's
             # loops (inspect.face_kernel_info): Euler-Poincare gives the genus (adapters/README.md)
@@ -798,6 +814,16 @@ def _ask_commands(step, names=None):
         else:
             raise Unsupported("no command for the measure %r" % w)
     return cmds
+
+
+def _outline_area(flat):
+    """The area of a flat pattern's outline (sheet.flat_pattern's `outline`: one loop of
+    points here, with no cut-outs), by the shoelace formula on the program's own points."""
+    loops = flat.get("outline") or []
+    if len(loops) != 1 or flat.get("cutout_shapes") or len(loops[0]) < 3:
+        return None
+    pts = loops[0]
+    return abs(sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))) / 2
 
 
 def _topology(replies):
@@ -860,6 +886,11 @@ def measures(cli, tmp, scr, step, timeout):
     if "contains" in what:
         rows = replies[-1].get("results") or []
         return {"contains.%d" % k: r.get("class") for k, r in enumerate(rows)}, "", secs
+    if "flat_area" in what:
+        a = _outline_area(replies[-1])
+        if a is None:
+            return {}, "the flat pattern's outline is not one loop", secs
+        return {"flat_area": a}, "", secs
     if "edge_length" in what:
         items = replies[-1].get("items") or []
         if len(items) != 1 or items[0].get("length_mm") is None:

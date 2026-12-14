@@ -82,7 +82,11 @@ import _run  # noqa: E402
 AXES = {"+x": [1.0, 0.0, 0.0], "+y": [0.0, 1.0, 0.0], "+z": [0.0, 0.0, 1.0]}
 PROBE = 0.0001          # half the side of the cube a pick is measured against
 NO_COMMAND = {"fillet_variable": "the adapter does not name the start vertex a variable fillet needs",
-              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances"}
+              "vertex_chamfer": "MitCad has no feature that cuts a corner off by three distances",
+              "sheet_base": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
+                            "panel's generated curve, which a pick by a point does not reach)",
+              "sheet_flange": "the adapter does not drive sheet metal (MitCad's sheet_flange names its edge by the "
+                              "panel's generated curve, which a pick by a point does not reach)"}
 # what a version says about a type, a value, a field, a command or a query it does not know
 UNKNOWN = ("unknown variant `", "unknown field `", "unknown command ", "unknown query ", "unknown argument ")
 

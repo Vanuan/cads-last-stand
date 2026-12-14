@@ -4,9 +4,9 @@
       "convention": 157,
       "degenerate": 667,
       "empty": 71,
-      "invalid": 35,
+      "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6790,
+      "regular": 6794,
       "subtol": 2422
     },
     "family": {
@@ -111,6 +111,7 @@
       "seam.pole_notch": 148,
       "seam.slot_cyl": 132,
       "seam.torus_meridian": 148,
+      "sheet.flange": 5,
       "sketch.constrained": 4,
       "sketch.extrude": 18,
       "sketch.extrude_on": 12,
@@ -144,7 +145,7 @@
     "label": {
       "application": 390,
       "kernel": 9534,
-      "modeler": 423
+      "modeler": 428
     },
     "subsystem": {
       "assembly": 296,
@@ -167,19 +168,20 @@
       "primitive": 69,
       "query": 45,
       "seam": 428,
+      "sheet": 5,
       "sketch": 536,
       "surface": 258,
       "topology": 17,
       "validation": 14
     }
   },
-  "items": 10347,
+  "items": 10352,
   "relative_allowance": "0.000000001",
-  "scored": 10190,
-  "sha256": "731790e9c306213f1892b9a82e46bfff9dabfa900fd7de8cb93cf15b2a7776b7",
+  "scored": 10195,
+  "sha256": "ebbff42d19a449a08516739de7cb667e8ccd5b588a05ab0455ed5ef602673497",
   "size_box_mm": "500000",
-  "tier_A": 7757,
-  "tier_B": 1365,
+  "tier_A": 7759,
+  "tier_B": 1367,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",
