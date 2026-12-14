@@ -656,6 +656,20 @@ def measure(bodies, st):
     sols = [s for b in bodies.values() for s in b.Solids]
     got = {}
     for what in st["what"]:
+        if what == "mesh":
+            # MeshPart's mesher at the chord asked (LinearDeflection, absolute), written as STL
+            # for the adapter to measure with cadexact.mesh
+            import Mesh
+            import MeshPart
+            if st.get("format") != "stl":
+                raise Unsupported("a %s mesh" % st.get("format"))
+            mesh = Mesh.Mesh()
+            for s in sols:
+                mesh.addMesh(MeshPart.meshFromShape(Shape=s, LinearDeflection=F(st["chord"]), Relative=False))
+            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "asked.stl")
+            mesh.write(path)
+            got["_stl"] = path
+            continue
         if what == "inertia":
             if len(sols) != 1:
                 raise Refused("the inertia of %d solids" % len(sols))
@@ -835,13 +849,21 @@ def run(build):
         elif op == "measure":
             asked.update(measure(bodies, st))
         elif op == "roundtrip":
-            if st["format"] != "step" or st.get("unit", "mm") != "mm":
-                raise Unsupported("a %s file in %s" % (st["format"], st.get("unit", "mm")))
-            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed.step")
-            Part.makeCompound(list(bodies.values())).exportStep(path)
+            if st.get("unit", "mm") != "mm" or st["format"] not in ("step", "iges"):
+                raise Unsupported("a %s file in %s (Part's exportStep and exportIges take no length unit)"
+                                  % (st["format"], st.get("unit", "mm")))
+            path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "filed." + st["format"])
+            comp = Part.makeCompound(list(bodies.values()))
+            if st["format"] == "iges":
+                # the preference "write solids and shells as solids (BREP)" (Part/IGES BrepMode 1):
+                # the default writes trimmed surfaces only, which come back as faces
+                App.ParamGet("User parameter:BaseApp/Preferences/Mod/Part/IGES").SetInt("BrepMode", 1)
+                comp.exportIges(path)
+            else:
+                comp.exportStep(path)
             back = Part.read(path)
             if back.isNull() or not back.Solids:
-                raise Refused("the STEP file read back holds no solid")
+                raise Refused("the %s file read back holds no solid" % st["format"].upper())
             was = list(bodies)
             bodies.clear()
             if len(was) == 1 and len(back.Solids) == 1:

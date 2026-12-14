@@ -873,6 +873,27 @@ with two square flanges on the edges y = 0 and y = 60: 2 · 100 · (50 + 15 + 15
 no solid has those faces, and it must be refused. The flat area's band is τ times the
 blank's perimeter (each edge moved by τ).
 
+## File exchange
+
+io.iges and io.step_inch: the body that comes back is the body that went in: a holed
+block 60000 − 625π, a torus 2π² · 20 · 25 = 1000π². The inch file's trap is the file read
+as millimetres, the volume divided by 25.4³.
+
+io.mesh: the mesh is judged by its own volume, measured exactly from the file, against a
+band proven from the chord c asked. Premise: no point of a facet is farther than c from
+the body's boundary ∂B, every point of ∂B is within c of a facet (the tessellation covers
+every face), and each facet approximates the patch of the face it was made from, so the
+closed mesh winds once around every point farther than c from ∂B inside B and zero times
+around every such point outside. Then the solid M the mesh bounds differs from B only
+within c of ∂B: B Δ M lies in the shell N_c(∂B). Its volume is at most 2c · A for the
+faces, plus π c² per unit length of edge and (4/3) π c³ per vertex; for these two bodies
+(A ≥ 2500, edges under 600 long, c = 0.01) the extra terms are under c · A / 100, so
+|V(M) − V(B)| ≤ 3c · A. STL holds 32-bit numbers: each coordinate is rounded by at most
+2⁻²⁴ of 64, under 4 · 10⁻⁶, which is absorbed by using c + τ for c. The band is therefore
+3 (c + τ) A: 313.2 for the holed block (A = 9500 + 200π) and 75.5 for the cylinder
+(A = 800π). A missing hole (1963) or a mesh that is not closed is far outside it.
+`watertight` is 1 with a band of 1/2.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

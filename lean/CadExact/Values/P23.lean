@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `8821/960000*pi - 1717/16000000*pi^2`, first used by `chain.boss.28b4b27557`. -/
+theorem v_cf8dd5c1762f : Encloses (278075230749118129 / 10000000000000000000) (27807523074911813 / 1000000000000000000) (0) (8821 / 960000) (-(1717 / 16000000)) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `59900`, first used by `edit.vertex_chamfer.5224c4a73a`. -/
 theorem v_cf9c07a5d550 : Encloses (59900) (59900) (59900) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_d7d39f1b5b86 : Encloses (-(905142857142857143 / 1000000000000000000)) 
 
 /-- `9800004000`, first used by `offset.face.cf7a4de317`. -/
 theorem v_d7d8df9bfdbc : Encloses (9800004000) (9800004000) (9800004000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `2133000999000429/225000075000025`, first used by `sketch.loft_top.aef4baa1fd`. -/
-theorem v_d7e44f34c457 : Encloses (474000064000021333 / 50000000000000000) (948000128000042667 / 100000000000000000) (2133000999000429 / 225000075000025) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

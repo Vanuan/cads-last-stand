@@ -788,9 +788,35 @@ NO_COMMAND = {"distance": "no command measures from a point in space to a body (
               "section": "no command gives the area of a plane section (inspect.section only shows one)"}
 
 
+def mesh_measure(cli, tmp, scr, step, timeout):
+    """The STL the program writes at the chord asked (run --out x.stl --chord c), measured
+    by cadexact.mesh: ({mesh_volume, watertight}, message, seconds)."""
+    path = os.path.join(tmp, "asked.json")
+    out = os.path.join(tmp, "asked.stl")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(scr, f)
+    t0 = time.perf_counter()
+    try:
+        p = subprocess.run([cli, "run", path, "--out", out, "--chord", repr(F(step["chord"])), "--quiet"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {}, "no mesh in %d s" % timeout, time.perf_counter() - t0
+    secs = time.perf_counter() - t0
+    if p.returncode != 0 or not os.path.exists(out):
+        return {}, first_error(p.stderr + p.stdout), secs
+    m = _run.measure_mesh(out)
+    if m.get("volume") is None:
+        return {}, str(m.get("error")), secs
+    return {"mesh_volume": m["volume"], "watertight": 1 if m.get("watertight") else 0}, "", secs
+
+
 def _ask_commands(step, names=None):
     """The inspection commands for the measures a closing step asks for."""
     cmds = []
+    if step["what"] == ["mesh"]:
+        if step.get("format") != "stl":
+            raise Unsupported("a %s mesh" % step.get("format"))
+        return cmds
     for w in step["what"]:
         if w in NO_COMMAND:
             raise Unsupported(NO_COMMAND[w])
@@ -851,6 +877,8 @@ def measures(cli, tmp, scr, step, timeout):
     """The measures a closing step asks for: ({name: value}, message, seconds). The script is
     run once more with one inspection command per measure, and their replies are read."""
     what = step["what"]
+    if what == ["mesh"]:
+        return mesh_measure(cli, tmp, scr, step, timeout)
     names = None
     secs0 = 0.0
     if "topology" in what:
@@ -965,8 +993,12 @@ def _observe(cli, version, item, opts, workdir):
         after = steps[rt + 1:] if filed else []
         if filed:
             fmt = steps[rt].get("format", "step")
-            if fmt != "step" or steps[rt].get("unit", "mm") != "mm":
-                obs.update(status="unsupported", message="a round trip through %s in %s" % (fmt, steps[rt].get("unit", "mm")))
+            if fmt != "step":
+                obs.update(status="unsupported", message="SolidCraft writes no %s file (file.export has no such "
+                                                         "format)" % fmt.upper())
+                return obs
+            if steps[rt].get("unit", "mm") != "mm":
+                obs.update(status="unsupported", message="file.export_step takes no length unit")
                 return obs
             steps = steps[:rt]
             try:

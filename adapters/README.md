@@ -66,7 +66,7 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `sheet_base` | `name`, `plane`, `profile`, `t`, `R`, `k` | a flat sheet-metal body of thickness `t` filling the profile, on the side of the plane its normal points to, with the sheet's rule: inner bend radius `R` and K-factor `k` (the neutral sheet lies `k t` from the inside of a bend) |
 | `sheet_flange` | `body`, `edge` (a pick on an edge of the sheet's face on the normal's side), `tan_half`, `H` | bend a flange up (toward the normal's side) from the picked edge through the bend angle a with tan(a/2) = `tan_half` (90 degrees is 1), round the rule's radius. Its outer virtual sharp lies on the edge (the folded part's outer faces, continued, meet in it: the bend is set back inside the sheet's outline), and `H` is measured from that sharp along the flange's outer face to its far edge. A flange too short to leave a flat part is refused |
 | `move` | `rotation` (3 rows), `translation` | apply `x -> R x + t` to every body; the last step that builds anything |
-| `roundtrip` | `format` (`step`) | write every body to one file in that format, discard the model, read the file back; every later step and measure acts on what came back. The bodies keep the names they had before it: a program that renames them on import maps each recipe name to the body read back (where one body went in and one came back, that one) |
+| `roundtrip` | `format` (`step` or `iges`), `unit` (`mm`, the default, or `inch`) | write every body to one file in that format, its lengths in that unit, discard the model, read the file back; every later step and measure acts on what came back. The bodies keep the names they had before it: a program that renames them on import maps each recipe name to the body read back (where one body went in and one came back, that one) |
 | `resize_hole` | `body`, `face` (a pick), `r` | give the picked cylindrical face (a hole's wall) the radius `r` about the same axis, the faces at its ends following. The program's own hole edit counts; so does its face offset of the wall by the old radius less `r`, the old radius read with the program's own measure of the face (SolidCraft `solid.offset_face`, MitCad `offset_face`, Fusion Offset Faces) |
 | `measure` | `what`, `body` | report the numbers named in `what` (below) |
 | `sheet_extrude` | `name`, `plane`, `curve`, `d1`, `d2` | a sheet: the curve swept straight `d1` along the plane's normal and `d2` against it; walls only, no ends |
@@ -128,6 +128,11 @@ are. Steps may follow a `roundtrip` (face edits of the body read back, with no h
 - `section`, with `plane` {`point`, `normal`}: the area of the part of the plane inside
   the body (every piece together).
 - `edge_length`, with `edge` (a pick): the length of the picked edge.
+- `mesh`, with `format` (`stl`) and `chord`: export every body as one mesh file in that
+  format, no point of a facet more than `chord` from the body's faces, with the program's
+  own export; the adapter measures the file with `cadexact.mesh` and reports
+  `mesh_volume` and `watertight` (1 when every edge is shared by exactly two triangles,
+  else 0).
 - `flat_area`: the area of the body's flat pattern (every bend developed at the rule's
   K-factor), from the program's own flat pattern command.
 

@@ -5,6 +5,14 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `12500043/250`, first used by `sketch.extrude.5e999b39c4`. -/
+theorem v_fb3abd8608a5 : Encloses (12500043 / 250) (12500043 / 250) (12500043 / 250) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `18290811067046667/250000000000*pi`, first used by `isect.sphere_torus.79662fa244`. -/
+theorem v_fb3c3c3d99c6 : Encloses (7182784709554087 / 31250000000) (45969822141146157 / 200000000000) (0) (18290811067046667 / 250000000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `52800`, first used by `isect.cone_ball.a89f221586`. -/
 theorem v_fb40b68c3eba : Encloses (52800) (52800) (52800) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])

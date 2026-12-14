@@ -197,7 +197,7 @@ ASK = {
                     "between them (clearance: 0 when they touch or overlap).",
 }
 # questions asked of a finished body: the question itself is in the brief
-for _k in ("contains", "distance", "section", "edge_length", "topology", "flat_area"):
+for _k in ("contains", "distance", "section", "edge_length", "topology", "flat_area", "mesh"):
     ASK[_k] = ""
 
 
@@ -205,6 +205,9 @@ def _closing(build):
     if not build or build[-1]["op"] not in CLOSING:
         return ""
     st = build[-1]
+    if st["op"] == "roundtrip" and (st.get("format", "step"), st.get("unit", "mm")) != ("step", "mm"):
+        return (" Last, write every body to one %s file%s, discard the model and read the file back."
+                % (st["format"].upper(), " in inches" if st.get("unit", "mm") == "inch" else ""))
     return ASK["roundtrip" if st["op"] == "roundtrip" else st["what"][0]]
 
 

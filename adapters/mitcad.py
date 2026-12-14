@@ -1174,6 +1174,26 @@ def query_body(doc, body, st, what):
     raise Unsupported("MitCad has no query for %r" % what)
 
 
+def cli_export(cli, srv, doc, ws, out, extra):
+    """Save the design and write it to `out` (in the workspace) with mitcad-cli export."""
+    try:
+        srv.tool("document_save", doc.deadline, document=doc.D, path="saved.mitcad", overwrite=True)
+    except MCPError as e:
+        raise Refused("the design was not saved: %s" % e)
+    left = doc.deadline - time.perf_counter()
+    if left <= 0:
+        raise Late()
+    try:
+        p = subprocess.run([cli, "export", os.path.join(ws, "saved.mitcad"), os.path.join(ws, out)] + extra,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        raise Late()
+    if p.returncode != 0 or not os.path.exists(os.path.join(ws, out)):
+        text = (p.stderr + p.stdout).strip().splitlines() or ["exit %d" % p.returncode]
+        raise Refused("%s was not written: %s" % (out, text[0][:400]))
+
+
 def read_back(cli, tmp, step_path, deadline):
     """Another process reads the STEP file and saves what came back as a design."""
     out = os.path.join(os.path.dirname(step_path), "back.mitcad")
@@ -1230,9 +1250,9 @@ def _observe(cli, version, item, opts, workdir):
     filed = rt is not None
     after = steps[rt + 1:] if filed else []
     if filed:
-        if steps[rt].get("format", "step") != "step" or steps[rt].get("unit", "mm") != "mm":
-            obs.update(status="unsupported", message="a round trip through %s in %s" % (
-                steps[rt].get("format", "step"), steps[rt].get("unit", "mm")))
+        fmt, unit = steps[rt].get("format", "step"), steps[rt].get("unit", "mm")
+        if fmt not in ("step", "iges") or unit not in ("mm", "inch"):
+            obs.update(status="unsupported", message="a round trip through %s in %s" % (fmt, unit))
             return obs
         steps = steps[:rt]
     for st in after:
@@ -1270,12 +1290,18 @@ def _observe(cli, version, item, opts, workdir):
             # the file is written by this process and read back by another
             stage = "file"
             doc.deadline = time.perf_counter() + opts.timeout
-            try:
-                srv.tool("model_export", doc.deadline, document=doc.D, path="filed.step", format="step", overwrite=True)
-            except MCPError as e:
-                raise Refused("the STEP file was not written: %s" % e)
+            ext = {"step": "step", "iges": "igs"}[fmt]
+            if unit == "mm":
+                try:
+                    srv.tool("model_export", doc.deadline, document=doc.D, path="filed." + ext, format=fmt,
+                             overwrite=True)
+                except MCPError as e:
+                    raise Refused("the %s file was not written: %s" % (fmt.upper(), e))
+            else:
+                # the design saved, then written in inches by mitcad-cli export --unit in
+                cli_export(cli, srv, doc, ws, "filed." + ext, ["--unit", "in"])
             srv.tool("document_close", doc.deadline, document=doc.D, discard=True)
-            back = read_back(cli, tmp, os.path.join(ws, "filed.step"), doc.deadline)
+            back = read_back(cli, tmp, os.path.join(ws, "filed." + ext), doc.deadline)
             try:
                 opened = srv.tool("document_open", doc.deadline, path=back)["document"]
             except MCPError as e:
@@ -1298,6 +1324,17 @@ def _observe(cli, version, item, opts, workdir):
             stage = "ask"
             doc.deadline = time.perf_counter() + opts.timeout
             for w in asked["what"]:
+                if w == "mesh":
+                    # the design saved, then written as STL by mitcad-cli export with the chord
+                    # asked as its deviation (and 45 degrees as its angle), measured by cadexact.mesh
+                    if asked.get("format") != "stl":
+                        raise Unsupported("a %s mesh" % asked.get("format"))
+                    cli_export(cli, srv, doc, ws, "asked.stl", ["--deviation", repr(F(asked["chord"])), "--angle", "45"])
+                    m = _run.measure_mesh(os.path.join(ws, "asked.stl"))
+                    if m.get("volume") is None:
+                        raise Refused(str(m.get("error")))
+                    got.update(mesh_volume=m["volume"], watertight=1 if m.get("watertight") else 0)
+                    continue
                 if w == "inertia":
                     got.update(inertia(doc, names[asked["body"]]))
                 elif w in ("interference", "clearance") and "interference" not in got:
