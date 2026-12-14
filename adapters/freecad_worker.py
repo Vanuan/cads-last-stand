@@ -6,6 +6,12 @@ file sees no expected value. It uses FreeCAD's public Python API (the Part modul
 other built-in workbenches' features where Part has no command) the way a user of the
 Part workbench would.
 
+A shape FreeCAD makes without raising an error is kept as it is made, also when it fails
+FreeCAD's own check (Shape.isValid): the step is built and the observation's valid is
+false (adapters/README.md). So a Part primitive of size 0 (makeCylinder, makeSphere and
+makeTorus answer with an invalid solid of volume 0), and a sketched feature, a thickening
+or a helix that is not one valid solid, are not refused.
+
 Steps done with another built-in workbench's own feature:
   pattern_linear, pattern_circular   PartDesign's LinearPattern (a second direction is its
                                      Direction2) or PolarPattern of the feature, the feature
@@ -15,6 +21,25 @@ Steps done with another built-in workbench's own feature:
   std_hole                           PartDesign's Hole, ISO metric profile: the size's
                                      clearance hole at the fit (ISO 273) or, threaded with the
                                      thread not modelled, its tap drill (ISO 2306)
+  hole                               PartDesign's Hole with no thread, at the recipe's
+                                     diameter: through all, or to the depth with a flat
+                                     bottom or a 90 degree point below the depth (DrillForDepth
+                                     off); a counterbore (its diameter and depth) or a 90
+                                     degree countersink (its diameter); placed as std_hole
+  chamfer_angle                      PartDesign's Chamfer, Distance and Angle: Size the
+                                     setback, Angle the arctangent of the recipe's tangent;
+                                     FlipDirection where FreeCAD lays the setback on the
+                                     edge's other face
+  edit, configurations, undo, redo,  one document of PartDesign features in a Body (see
+  save_reopen                        parametric below), each step a transaction of its own:
+                                     an edit sets the feature's property and recomputes;
+                                     configurations is Spreadsheet's configuration table;
+                                     undo and redo are the document's; save_reopen saves an
+                                     FCStd file, closes the document and opens the file
+  sheet_extend                       the Surface workbench's Extend of the sheet's face past
+                                     the picked edge, at its default sampling (32 x 32) and
+                                     tolerance (0.1 mm); the length is made the fraction of
+                                     the face's parameter range the command takes
   mate                               the Assembly workbench: a grounded joint for each fixed
                                      part, a Cylindrical joint for concentric, a Distance joint
                                      between the planes for flush and coincident, an Angle joint
@@ -43,7 +68,6 @@ cut_length, compare and short_edges.
 Where the Part workbench has no command for a step:
   split                             the body is intersected with each half-space
   shell with no face removed         the body less its inward offset
-  hole                               cuts with a cylinder, and a cone or a wider cylinder
   sweep of a tube                    the outer sweep less the inner one
   scale by unequal factors           transformGeometry, which rewrites every surface
   delete_face                        the kernel's defeaturing
@@ -59,12 +83,10 @@ Where the Part workbench has no command for a step:
   helix_sweep                        PartDesign's Additive Helix of a sketch of the profile (in a
                                      document of its own), joined or cut with Part's booleans
   fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
-  chamfer_angle, full_round          unsupported (Part's makeChamfer takes two distances; no full round)
-  edit                               unsupported: the worker builds Part shapes, which keep no history
-                                     (but see link above)
+  full_round                         unsupported (no full round)
   constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
                                      solved by Sketcher's solve() (anything but 0 is a refusal)
-  resize_hole, configurations        unsupported (no Part command)
+  resize_hole                        unsupported (no Part command)
   roundtrip                          Part's exportStep (or exportIges, the writer set to the IGES
                                      preference's B-REP mode) of all bodies as one compound, in
                                      inches where asked (the export preference's unit), then
@@ -83,7 +105,6 @@ Where the Part workbench has no command for a step:
                                      sheet by a surface); the piece at the point is kept, and a
                                      fuse that does not cut the sheet apart is refused
   sheet_offset                       makeOffsetShape without fill
-  sheet_extend                       unsupported
 """
 import json
 import math
@@ -513,11 +534,11 @@ def sheet_of(st):
 
 
 def side_sign(sheet, side):
-    """+1 when the direction points the way the sheet's own normal does at the point."""
+    """+1 when the direction points the way the sheet's own normal does at the point: at
+    the point of the sheet nearest it, which is the point itself unless FreeCAD has fitted
+    the sheet's surface anew (an extended sheet lies within its fit's tolerance of it)."""
     pt, d = P(side["point"]), P(side["dir"])
     face = min(sheet.Faces, key=lambda f: dist(f, pt))
-    if dist(face, pt) > 1e-6 * max(1.0, sheet.BoundBox.DiagonalLength):
-        raise Refused("the point is not on the sheet")
     u, v = face.Surface.parameter(pt)
     n = face.normalAt(u, v)
     return 1 if n.dot(d) > 0 else -1
@@ -598,15 +619,15 @@ def trim_sheet(bodies, st):
 
 def solid_of(shape, what):
     """The solid a sketched feature made. Which way round the sketch's face is turned is
-    this file's choice, not the recipe's: a solid that comes out inside out is turned."""
+    this file's choice, not the recipe's: a solid that comes out inside out is turned.
+    What FreeCAD made is kept: a solid that fails isValid is built (the observation's
+    valid says so), and a shape that is not one solid is kept whole."""
     checked(shape, what)
     if len(shape.Solids) != 1:
-        raise Refused("%s made %d solids" % (what, len(shape.Solids)))
+        return shape
     s = shape.Solids[0]
     if s.Volume < 0:
         s = s.reversed()
-    if not s.isValid() or s.Volume <= 0:
-        raise Refused("%s is not a solid" % what)
     return s
 
 
@@ -696,32 +717,167 @@ def loft(st):
     return solid_of(Part.makeLoft(secs, True, True), "the loft")
 
 
-def hole(shape, st):
-    """Part has no hole command: the hole is cut with a cylinder, and a cone or a wider
-    cylinder where the recipe asks for a point, a countersink or a counterbore."""
+def setp(obj, **props):
+    """Set a feature's properties, in the order given. A property this FreeCAD's feature
+    does not have, or a choice its enumeration does not offer, makes the step unsupported:
+    the release has no such command."""
+    for name, value in props.items():
+        if name not in obj.PropertiesList:
+            raise Unsupported("FreeCAD %s's %s has no %s" % (".".join(App.Version()[:3]), obj.TypeId, name))
+        if isinstance(value, str) and obj.getTypeIdOfProperty(name) == "App::PropertyEnumeration" \
+                and value not in obj.getEnumerationsOfProperty(name):
+            raise Unsupported("FreeCAD %s's %s offers no %s %r" % (".".join(App.Version()[:3]), obj.TypeId,
+                                                                     name, value))
+        setattr(obj, name, value)
+
+
+def set_hole(h, st):
+    """The recipe's hole as PartDesign Hole's settings: no thread, the recipe's diameter;
+    through all, or to the depth with a flat bottom or a 90 degree point below the depth
+    (DrillForDepth off: the depth is the cylinder's); a counterbore (its diameter and
+    depth) or a 90 degree countersink (its diameter)."""
+    setp(h, ThreadType="None", Diameter=F(st["d"]))
+    if st["depth"] is None:
+        setp(h, DepthType="ThroughAll")
+    else:
+        setp(h, DepthType="Dimension", Depth=F(st["depth"]))
+    if st["tip"] == "cone":
+        setp(h, DrillPoint="Angled", DrillPointAngle=90.0, DrillForDepth=False)
+    elif st["tip"] == "flat":
+        setp(h, DrillPoint="Flat")
+    else:
+        raise Unsupported("a hole with a %s tip" % st["tip"])
+    if st["kind"] == "counterbore":
+        setp(h, HoleCutType="Counterbore", HoleCutDiameter=F(st["cb_d"]), HoleCutDepth=F(st["cb_depth"]))
+    elif st["kind"] == "countersink":
+        setp(h, HoleCutType="Countersink", HoleCutDiameter=F(st["cs_d"]), HoleCutCountersinkAngle=90.0)
+    elif st["kind"] != "simple":
+        raise Unsupported("a %s hole" % st["kind"])
+    setp(h, Refine=False)                       # as Part's booleans: faces are not merged
+
+
+def hole_in(body, st):
+    """PartDesign's Hole in the body, placed by a sketch on the recipe's point square to its
+    direction (the hole runs against the sketch's normal) that holds a circle at the
+    centre, as in std_hole."""
     p, d = P(st["at"]["point"]), P(st["dir"])
     d.normalize()
-    r = F(st["d"]) / 2
-    if r <= 0:
-        raise Refused("a hole of diameter %r" % (2 * r))
-    tools = []
-    if st["depth"] is None:
-        tools.append(Part.makeCylinder(r, 2 * shape.BoundBox.DiagonalLength + 1, p, d))
-    else:
-        depth = F(st["depth"])
-        if depth <= 0:
-            raise Refused("a hole of depth %r" % depth)
-        tools.append(Part.makeCylinder(r, depth, p, d))
-        if st["tip"] == "cone":                  # a 90 degree point below the shoulder
-            tools.append(Part.makeCone(r, 0, r, p + d * depth, d))
-    if st["kind"] == "counterbore" and F(st["cb_depth"]) > 0:
-        tools.append(Part.makeCylinder(F(st["cb_d"]) / 2, F(st["cb_depth"]), p, d))
-    if st["kind"] == "countersink" and F(st["cs_d"]) / 2 > r:      # 90 degrees: as deep as it is wider
-        R = F(st["cs_d"]) / 2
-        tools.append(Part.makeCone(R, r, R - r, p, d))
-    for t in tools:
-        shape = checked(shape.cut(t), "the hole")
-    return shape
+    sk = body.newObject("Sketcher::SketchObject", "Position")
+    sk.Placement = App.Placement(p, App.Rotation(V(0, 0, 1), -d))
+    sk.addGeometry(Part.Circle(V(0, 0, 0), V(0, 0, 1), 1.0), False)
+    body.Document.recompute()
+    h = body.newObject("PartDesign::Hole", "Hole")
+    h.Profile = (sk, ["Edge1"])
+    set_hole(h, st)
+    return h
+
+
+def hole(shape, st):
+    """PartDesign's Hole (hole_in) in a Body whose base feature is the body."""
+    doc = App.newDocument("hole")
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = shape
+        body = doc.addObject("PartDesign::Body", "Body")
+        body.BaseFeature = base
+        h = hole_in(body, st)
+        doc.recompute()
+        if not h.isValid() or h.Shape.isNull():
+            raise Refused("the hole did not build: %s" % h.getStatusString())
+        return h.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def chamfer_angle(shape, st):
+    """PartDesign's Chamfer, Distance and Angle, in a Body whose base feature is the body:
+    Size is the setback on one face of the edge and Angle the angle from that face (the
+    arctangent of the recipe's tangent). FreeCAD lays the setback on the first face of the
+    edge, or with FlipDirection on the other: the chamfer is built the first way and, if
+    the edge it makes on the picked face is not the setback from the picked edge, the other
+    way. If neither way puts it there, the first is kept as built."""
+    edges = [e for pk in st["edges"] for e in edges_at(shape, pk)]
+    names = ["Edge%d" % (next(i for i, g in enumerate(shape.Edges) if g.isSame(e)) + 1) for e in edges]
+    d = F(st["d"])
+    pe, pf = P(st["edges"][0]["point"]), P(st["d_face"]["point"])
+    try:
+        t = edges[0].tangentAt(edges[0].Curve.parameter(pe))
+    except Exception:
+        t = edges[0].tangentAt(edges[0].FirstParameter)
+    u = pf - pe
+    u = u - t * u.dot(t)
+    u.normalize()
+    want = pe + u * d                           # on the picked face, the setback from the edge
+    doc = App.newDocument("chamfer")
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = shape
+        body = doc.addObject("PartDesign::Body", "Body")
+        body.BaseFeature = base
+        c = body.newObject("PartDesign::Chamfer", "Chamfer")
+        c.Base = (base, names)
+        setp(c, ChamferType="Distance and Angle", Size=d, Angle=math.degrees(math.atan(F(st["tan"]))), Refine=False)
+        built, status = [], ""
+        for flip in (False, True):
+            setp(c, FlipDirection=flip)
+            doc.recompute()
+            if not c.isValid() or c.Shape.isNull():
+                status = c.getStatusString()
+                continue
+            s = c.Shape.copy()
+            if any(dist(e, want) < max(1e-9, d * 1e-6) for e in s.Edges):
+                return s
+            built.append(s)
+        if not built:
+            raise Refused("the chamfer did not build: %s" % status)
+        return built[0]
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def extend_sheet(sheet, st):
+    """The Surface workbench's Extend (Surface::Extend) of the sheet's face past the picked
+    edge: FreeCAD samples the face's surface over its parameter range made longer on that
+    side (32 x 32 points, its default) and fits a B-spline surface through the points (at
+    its default tolerance, 0.1 mm). The command takes the extension as a fraction of the
+    face's parameter range: the recipe's length divided by the range and by the surface's
+    speed across the edge (constant along the parameter on a plane, a cylinder and a
+    cone)."""
+    import Surface  # noqa: F401
+    faces = sheet.Faces
+    if len(faces) != 1:
+        raise Unsupported("an extension of a sheet of %d faces" % len(faces))
+    face = faces[0]
+    pt = P(st["edge"]["point"])
+    edge = min(edges_at(face, st["edge"]), key=lambda e: dist(e, pt))
+    u0, u1, v0, v1 = face.ParameterRange
+    srf = face.Surface
+    uvs = [srf.parameter(edge.valueAt(edge.FirstParameter + k * (edge.LastParameter - edge.FirstParameter) / 4))
+           for k in (1, 2, 3)]
+    tol = 1e-7 * max(1.0, u1 - u0, v1 - v0)
+    sides = [s for s, k, at in (("UNeg", 0, u0), ("UPos", 0, u1), ("VNeg", 1, v0), ("VPos", 1, v1))
+             if all(abs(uv[k] - at) < tol for uv in uvs)]
+    if len(sides) != 1:
+        raise Unsupported("the picked edge is not one side of the face's parameter range")
+    side = sides[0]
+    u, v = uvs[1]
+    speed = srf.getDN(u, v, 1, 0).Length if side[0] == "U" else srf.getDN(u, v, 0, 1).Length
+    span = (u1 - u0) if side[0] == "U" else (v1 - v0)
+    doc = App.newDocument("extend")
+    try:
+        f = doc.addObject("Part::Feature", "Sheet")
+        f.Shape = face
+        e = doc.addObject("Surface::Extend", "Extend")
+        e.Face = (f, ["Face1"])
+        setp(e, ExtendUSymetric=False, ExtendVSymetric=False)
+        setp(e, ExtendUNeg=0.0, ExtendUPos=0.0, ExtendVNeg=0.0, ExtendVPos=0.0)
+        setp(e, **{"Extend" + side: F(st["d"]) / (speed * span)})
+        doc.recompute()
+        if not e.isValid() or e.Shape.isNull():
+            raise Refused("the extension did not build: %s" % e.getStatusString())
+        return e.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def scale(shape, st):
@@ -1112,13 +1268,13 @@ def run(build):
                 bodies[st["name"]] = checked(sh.makeOffsetShape(side_sign(sh, st["toward"]) * F(st["d"]), 1e-7),
                                              "the offset")
             else:
-                raise Unsupported("no Part command extends a sheet past an edge")
+                bodies[st["body"]] = extend_sheet(bodies[st["body"]], st)
             stages.append(total())
             continue
         tool = SKETCHED[op](st) if op in SKETCHED else tool_of(st)
         if tool is not None:
-            if not tool.isValid() or tool.Volume <= 0:
-                raise Refused("the %s is not a solid" % op)
+            # used as FreeCAD made it: a tool that fails isValid is built with, and the
+            # observation's valid says so
             before = bodies.get(st.get("target"))
             if st["mode"] == "new":
                 bodies[st["name"]] = tool
@@ -1167,8 +1323,8 @@ def run(build):
         elif op == "scale":
             for k in st["bodies"]:
                 bodies[k] = scale(bodies[k], st)
-        elif op == "edit":
-            raise Unsupported("the worker builds Part shapes, which keep no history to edit")
+        elif op == "chamfer_angle":
+            bodies[st["body"]] = chamfer_angle(bodies[st["body"]], st)
         elif op == "fillet_variable":
             b = bodies[st["body"]]
             found = edges_at(b, st["edge"])
@@ -1316,8 +1472,228 @@ def linked(build):
         App.closeDocument(doc.Name)
 
 
+HISTORY = ("edit", "configurations", "undo", "redo", "save_reopen")
+
+
+def values_of(feature, step, values):
+    """The feature properties a recipe's values set: a box's size is its Length, Width and
+    Height, a cylinder's r and h its Radius and Height."""
+    kind = feature.TypeId if feature is not None else ""
+    out = []
+    for field, value in values.items():
+        if field == "size" and kind.endswith("Box"):
+            out += list(zip(("Length", "Width", "Height"), [F(x) for x in value]))
+        elif field == "r" and kind.endswith("Cylinder"):
+            out.append(("Radius", F(value)))
+        elif field == "h" and kind.endswith("Cylinder"):
+            out.append(("Height", F(value)))
+        else:
+            raise Unsupported("a change of %s of the step %s" % (field, step))
+    return out
+
+
+def pattern_in(body, feat, st):
+    """PartDesign's LinearPattern or PolarPattern of the feature in its body, set as in
+    pattern() above."""
+    def line(point, direction):
+        ln = body.newObject("PartDesign::Line", "Line")
+        ln.Placement = App.Placement(point, App.Rotation(V(0, 0, 1), direction))
+        return (ln, [""])
+
+    n = int(st["count"])
+    if st["op"] == "pattern_linear":
+        pat = body.newObject("PartDesign::LinearPattern", "Pattern")
+        pat.Originals = [feat]
+        pat.Direction = line(V(0, 0, 0), P(st["dir"]))
+        pat.Mode, pat.Offset, pat.Occurrences = "Spacing", F(st["pitch"]), n
+        pat.Spacings = [-1.0] * (n - 1)
+        n2 = int(st.get("count2", 1))
+        if n2 > 1:
+            pat.Direction2 = line(V(0, 0, 0), P(st["dir2"]))
+            pat.Mode2, pat.Offset2, pat.Occurrences2 = "Spacing", F(st["pitch2"]), n2
+            pat.Spacings2 = [-1.0] * (n2 - 1)
+    else:
+        pat = body.newObject("PartDesign::PolarPattern", "Pattern")
+        pat.Originals = [feat]
+        pat.Axis = line(P(st["axis"]["point"]), P(st["axis"]["dir"]))
+        pat.Mode, pat.Angle, pat.Occurrences = "Extent", 360, n
+    pat.Refine = False
+    # a pattern made with no Originals is not taken as the Body's next solid feature, so
+    # its tip stays where it was: FreeCAD's own pattern command sets the tip itself
+    body.Tip = pat
+    return pat
+
+
+def configure(doc, st, feature_of, recompute):
+    """Spreadsheet's configuration table, done from the console as its dialog does it: the
+    rows' values in a sheet, each row's name in column A from A2; an enumeration
+    Configuration on the Body whose items are those names (Enum, an expression on the
+    names); the sheet's A1 the active name and its first row bound to the active row (a
+    Bind through hiddenref of the enumeration, as the dialog writes it); and each value a
+    row sets driven by an expression on its cell in that first row. Each configuration
+    asked for is made active in turn and the document recomputed."""
+    cols, rows = [], []
+    for row in st["rows"]:
+        vals = {}
+        for step, values in row["set"].items():
+            f = feature_of(step)
+            for prop, v in values_of(f, step, values):
+                if (f.Name, prop) not in cols:
+                    cols.append((f.Name, prop))
+                vals[(f.Name, prop)] = v
+        rows.append((row["name"], vals))
+    if not cols or len(cols) > 25:
+        raise Unsupported("a configuration table of %d values" % len(cols))
+    letters = [chr(ord("B") + k) for k in range(len(cols))]
+    sheet = doc.addObject("Spreadsheet::Sheet", "Configurations")
+    for r, (name, vals) in enumerate(rows):
+        sheet.set("A%d" % (r + 2), name)
+        for k, key in enumerate(cols):
+            v = vals[key] if key in vals else getattr(doc.getObject(key[0]), key[1]).Value
+            sheet.set("%s%d" % (letters[k], r + 2), repr(v))
+    recompute()
+    holder = doc.getObject(cols[0][0]).getParentGeoFeatureGroup()      # the Body
+    holder.addProperty("App::PropertyEnumeration", "Configuration")
+    holder.setExpression(".Configuration.Enum", "%s.cells[<<A2:A%d>>]" % (sheet.Name, len(rows) + 1))
+    recompute()
+    ref = "hiddenref(%s.Configuration)" % holder.Name
+    sheet.set("A1", "=hiddenref(%s.Configuration.String)" % holder.Name)
+    sheet.setExpression(".cells.Bind.B1.%s1" % letters[-1],
+                        "tuple(.cells; address(2 + %s; 2; 4); address(2 + %s; %d; 4))" % (ref, ref, len(cols) + 1))
+    recompute()
+    for k, (name, prop) in enumerate(cols):
+        doc.getObject(name).setExpression(prop, "%s.%s1" % (sheet.Name, letters[k]))
+    recompute()
+    for name in st["activate"]:
+        holder.Configuration = name
+        recompute()
+
+
+def parametric(build):
+    """A recipe that changes an earlier step (edit), sets up configurations, undoes or
+    redoes steps, or saves the model and opens it again, built as one FreeCAD document as a
+    user of PartDesign builds it: a Body for each body, its steps the Body's features
+    (box and cylinder: AdditiveBox or AdditiveCylinder, or the Subtractive one for a cut;
+    fillet: Fillet; hole: Hole, as hole_in; shell: Thickness of the open faces, inward;
+    pattern_linear, pattern_circular: LinearPattern, PolarPattern of the feature), the
+    picks named in the shape of the Body's tip as the step is made (FreeCAD carries the
+    names through later changes), each step a transaction of its own.
+      edit             the step's feature property set (values_of) and the document
+                       recomputed
+      configurations   Spreadsheet's configuration table (configure)
+      undo, redo       the document's undo() and redo(), as many times as asked
+      save_reopen      saveAs to an FCStd file, closeDocument, openDocument"""
+    path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "model.FCStd")
+    live = {"doc": App.newDocument("model")}
+    live["doc"].UndoMode = 1
+    try:
+        bodies, feats, stages, asked = {}, {}, [], {}       # recipe names: object names
+
+        def obj(name):
+            return live["doc"].getObject(name)
+
+        def recompute():
+            live["doc"].recompute()
+            for o in live["doc"].Objects:
+                if not o.isValid():
+                    raise Refused("%s did not recompute: %s" % (o.TypeId, o.getStatusString()))
+
+        def shapes():
+            return {k: obj(n).Shape.copy() for k, n in bodies.items()}
+
+        def feature_of(step):
+            if step not in feats:
+                raise Unsupported("a change of the step %s (only a box or a cylinder is changed)" % step)
+            return obj(feats[step])
+
+        def names(feature, picks, kind):
+            shape = feature.Shape
+            if kind == "Edge":
+                found, every = [e for pk in picks for e in edges_at(shape, pk)], shape.Edges
+            else:
+                found, every = [face_at(shape, pk) for pk in picks], shape.Faces
+            return ["%s%d" % (kind, next(i for i, g in enumerate(every) if g.isSame(x)) + 1) for x in found]
+
+        for st in build:
+            op = st["op"]
+            doc = live["doc"]
+            if op in ("undo", "redo"):
+                for _ in range(int(st["count"])):
+                    (doc.undo if op == "undo" else doc.redo)()
+                recompute()
+            elif op == "save_reopen":
+                name = doc.Name
+                doc.saveAs(path)
+                live["doc"] = None
+                App.closeDocument(name)
+                live["doc"] = App.openDocument(path)
+            elif op == "measure":
+                asked.update(measure(shapes(), st))
+            else:
+                doc.openTransaction(op)
+                if op in ("box", "cylinder"):
+                    if st["mode"] == "new":
+                        body = doc.addObject("PartDesign::Body", "Body")
+                        bodies[st["name"]] = body.Name
+                        kind = "Additive"
+                    elif st["mode"] in ("join", "cut"):
+                        body = obj(bodies[st["target"]])
+                        kind = "Additive" if st["mode"] == "join" else "Subtractive"
+                    else:
+                        raise Unsupported("mode %r in the document a history is built in" % st["mode"])
+                    f = body.newObject("PartDesign::%s%s" % (kind, op.capitalize()), op.capitalize())
+                    if op == "box":
+                        f.Length, f.Width, f.Height = [F(x) for x in st["size"]]
+                        f.Placement = App.Placement(P(st["min"]), App.Rotation())
+                    else:
+                        f.Radius, f.Height = F(st["r"]), F(st["h"])
+                        axis = AXES[st["axis"]] if isinstance(st["axis"], str) else P(st["axis"])
+                        f.Placement = App.Placement(P(st["base"]), App.Rotation(V(0, 0, 1), axis))
+                    f.Refine = False
+                    feats[st["name"]] = f.Name
+                elif op == "fillet":
+                    body = obj(bodies[st["body"]])
+                    tip = body.Tip
+                    f = body.newObject("PartDesign::Fillet", "Fillet")
+                    f.Base = (tip, names(tip, st["edges"], "Edge"))
+                    setp(f, Radius=F(st["r"]), Refine=False)
+                elif op == "hole":
+                    hole_in(obj(bodies[st["body"]]), st)
+                elif op == "shell":
+                    if not st["open"]:
+                        raise Unsupported("a shell with no face open (PartDesign's Thickness removes faces)")
+                    body = obj(bodies[st["body"]])
+                    tip = body.Tip
+                    t = body.newObject("PartDesign::Thickness", "Shell")
+                    t.Base = (tip, names(tip, st["open"], "Face"))
+                    setp(t, Value=F(st["t"]), Reversed=True, Refine=False)        # Reversed: inward
+                elif op in ("pattern_linear", "pattern_circular"):
+                    feat = feature_of(st["feature"])
+                    pattern_in(feat.getParentGeoFeatureGroup(), feat, st)
+                elif op == "edit":
+                    f = feature_of(st["step"])
+                    for prop, v in values_of(f, st["step"], st["set"]):
+                        setattr(f, prop, v)
+                elif op == "configurations":
+                    configure(doc, st, feature_of, recompute)
+                else:
+                    raise Unsupported("no command for %r in the document a history is built in" % op)
+                recompute()
+                doc.commitTransaction()
+            stages.append(sum(s.Volume for b in shapes().values() for s in b.Solids))
+        return shapes(), stages, asked
+    finally:
+        if live["doc"] is not None:
+            App.closeDocument(live["doc"].Name)
+
+
 def observe(build):
-    bodies, stages, asked = (linked if any(st["op"] == "link" for st in build) else run)(build)
+    if any(st["op"] == "link" for st in build):
+        bodies, stages, asked = linked(build)
+    elif any(st["op"] in HISTORY for st in build):
+        bodies, stages, asked = parametric(build)
+    else:
+        bodies, stages, asked = run(build)
     sols = [s for b in bodies.values() for s in b.Solids]
     obs = {"status": "built", "bodies": len(sols), "stage_volumes": stages}
     if asked:
