@@ -1107,6 +1107,16 @@ exclusion: |X ∪ Y ∪ Z| = |X| + |Y| + |Z| − 3 N + N.
   4 · 2 · 4 · 22 = 704, |Z| = 4 · 3 · 4 · 12 = 576; 24 nodes of 8: 2048 − 384 = 1664.
 The reference solid is the union of the bars.
 
+## Subdivision forms
+
+subdiv.creased: with every edge infinitely sharp, the subdivision rules for a sharp edge
+use only its two ends, and a vertex with three or more sharp edges is a corner and stays
+where it is; so each edge stays the segment between its corners, and a face, refined by
+affine combinations of its own planar points, stays in its plane and inside its edges.
+The limit surface is the cage, and the solid is the cage's polyhedron: its volume is the
+sum over the triangles (each quad cut in two) of det(a, b, c)/6. Cube of side 30: 27000;
+the L of area 400 + 200 = 600 times 20: 12000, area 2 · 600 + 140 · 20.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

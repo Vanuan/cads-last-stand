@@ -294,6 +294,7 @@ is shown to be wrong, never to match a program.
 | feature | feature.std_hole | holes named by standard and size (`std_hole`): ISO 273 clearance holes in three fits and an ISO 2306 tap drill, only sizes stated with confidence |
 | link | link.follow | a block cut by a linked copy of a plate with a boss (`link`, `combine`); the boss's radius or height edited: the block's hole follows |
 | lattice | lattice.cubic | a block filled with a cubic lattice of square struts (`lattice`): inclusion and exclusion of axis-aligned bars |
+| subdivision | subdiv.creased | fully creased subdivision cages (`subdiv`: a cube, an L-shaped prism of quads) converted to solids: the cage's own polyhedron |
 | validation | refuse.input | input checking: the program must say no |
 
 Every item also carries a **label**, the part of a program it loads: `kernel` (geometry

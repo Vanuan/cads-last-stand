@@ -6,7 +6,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6844,
+      "regular": 6846,
       "subtol": 2422
     },
     "family": {
@@ -139,6 +139,7 @@
       "sketch.sweep_bend": 52,
       "sketch.taper": 184,
       "state.undo": 3,
+      "subdiv.creased": 2,
       "surface.extend": 15,
       "surface.loft": 18,
       "surface.loft_tip": 15,
@@ -160,7 +161,7 @@
     },
     "label": {
       "application": 419,
-      "kernel": 9544,
+      "kernel": 9546,
       "modeler": 443
     },
     "subsystem": {
@@ -193,17 +194,18 @@
       "sheet": 5,
       "sketch": 544,
       "state": 3,
+      "subdivision": 2,
       "surface": 261,
       "topology": 17,
       "validation": 14
     }
   },
-  "items": 10406,
+  "items": 10408,
   "relative_allowance": "0.000000001",
-  "scored": 10245,
-  "sha256": "313c82b42d2704a6959bfa5c7021dd2f09755e86cd3cfc2f0a380b2b2d572372",
+  "scored": 10247,
+  "sha256": "8bfe32e08983105e17123defb35c786c7c3af3f6c29d2b6623e50b33c55ff8cb",
   "size_box_mm": "500000",
-  "tier_A": 7815,
+  "tier_A": 7817,
   "tier_B": 1368,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
