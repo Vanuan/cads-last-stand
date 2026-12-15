@@ -219,6 +219,12 @@ side face the other way and, along x or y, puts the seam elsewhere, and all five
 build the solid where it stands, which later steps can answer differently; so the FreeCAD
 adapter builds Part's Box, Cylinder, Cone, Sphere and Torus objects.
 
+A `split` is the program's own command that cuts a body by a plane and keeps the pieces, at
+its defaults: in FreeCAD, Part's Split > Slice apart, its tool Part's Plane primitive laid in
+the recipe's plane (a square reaching past the body), and not two intersections with
+half-spaces. Whatever pieces it gives are the result: one where the plane only touches the
+body, none where it misses it.
+
 A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
 tapped hole of the size, its thread not modelled: the adapter names the thread and never a
 diameter, and never cuts a plain hole of a diameter it chooses where the program has a

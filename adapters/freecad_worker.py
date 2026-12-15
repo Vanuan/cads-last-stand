@@ -87,6 +87,8 @@ Steps done with another built-in workbench's own feature:
   split_face                         Part's Projection on surface (Edges mode) of the profile
                                      onto the picked face, then Part's Slice of the body by
                                      the projected edges, each edge a tool of its own
+  split                              Part's Slice apart of the body by Part's Plane laid in
+                                     the recipe's plane, a square reaching past the body
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -103,7 +105,6 @@ cut_length, compare and short_edges.
 
 Where the Part workbench has no command for a step (Shape.common, cut and generalFuse in
 these compositions are the adapter's, not a recipe's boolean):
-  split                             the body is intersected with each half-space
   shell with no face removed         the body less its inward offset
   sweep of a tube                    the outer sweep less the inner one
   scale by unequal factors           transformGeometry, which rewrites every surface
@@ -151,7 +152,7 @@ import traceback
 
 import FreeCAD as App
 import Part
-from BOPTools import BOPFeatures
+from BOPTools import BOPFeatures, SplitFeatures
 
 V = App.Vector
 AXES = {"+x": V(1, 0, 0), "+y": V(0, 1, 0), "+z": V(0, 0, 1)}
@@ -454,19 +455,37 @@ def draft(shape, st):
 
 
 def split(shape, plane):
+    """Part's Slice apart (Part > Split > Slice apart: BOPTools' Slice feature in Split mode,
+    whose pieces the command then explodes into an object each) of the body by Part's Plane
+    primitive laid in the recipe's plane: a square centred where the plane meets the line
+    through the centre of the body's bounding box along the normal, its side twice the box's
+    diagonal, so that it reaches past the body all round. The slice is recomputed at the
+    settings a new one has (Tolerance 0); one that does not recompute is refused in
+    FreeCAD's words. Whatever pieces it gives are the result: the body whole where the plane
+    only touches it, and nothing where the plane misses it (the slice is then an empty
+    compound)."""
     n = P(plane["normal"])
     n.normalize()
     bb = shape.BoundBox
-    size = 4 * bb.DiagonalLength + 1
-    half = Part.makeBox(2 * size, 2 * size, size, V(-size, -size, 0))
-    sols = []
-    for sign in (1, -1):
-        h = half.copy()
-        h.Placement = App.Placement(P(plane["point"]), App.Rotation(V(0, 0, 1), n * sign))
-        sols += shape.common(h).Solids
-    if len(sols) < 2:
-        raise Refused("the plane does not split the body")
-    return Part.makeCompound(sols)
+    centre = bb.Center - n * (bb.Center - P(plane["point"])).dot(n)
+    side = 2 * bb.DiagonalLength
+    turn = App.Rotation(V(0, 0, 1), n)
+    doc = App.newDocument("split")
+    try:
+        App.setActiveDocument(doc.Name)             # the Slice is made in the active document
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = shape
+        tool = doc.addObject("Part::Plane", "Plane")
+        tool.Length, tool.Width = side, side
+        tool.Placement = App.Placement(centre - turn.multVec(V(side / 2, side / 2, 0)), turn)
+        f = SplitFeatures.makeSlice(name="Slice")
+        f.Base, f.Tools, f.Mode = base, [tool], "Split"
+        doc.recompute()
+        if not f.isValid() or f.Shape.isNull():
+            raise Refused("the slice did not build: %s" % f.getStatusString())
+        return f.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def frame(pl):
