@@ -872,6 +872,29 @@ t = 2πn; nothing is added or capped.
 tests/test_helix.py integrates the swept set directly (the union of the shifted
 sections over a grid in r and φ), for every helix item, to 0.2%.
 
+New designs in 0.7.0, by the same formulas with the other sizes as parameters:
+- helix.spring: discs of radius r, R from the axis, n turns at pitch p > 2r (so no turn
+  meets the next) and R > r: π r² · 2π R · n, for eighteen sets from a quarter turn of a
+  disc of 8 at pitch 40 to ten turns of a disc of 1 round a radius of 10, with a gap of 0.1
+  (r 1.5, pitch 3.1) and of 0.01 (r 2.5, pitch 5.01) between turns, and a disc only 1 from
+  the axis (r 10, R 11).
+- helix.pitch: a w × h rectangle from R0 to R0 + w, n turns at pitch h + g: π ((R0 + w)² −
+  R0²) h n for g ≥ 0 and π ((R0 + w)² − R0²) ((n − 1) p + h) for g < 0. That holds for a
+  part turn too: at the share f of the angles that the last part turn covers there are
+  ⌊n⌋ + 1 copies, elsewhere ⌊n⌋, so the mean union is (⌊n⌋ − 1 + f) p + h = (n − 1) p + h.
+  Thirteen sets: g = 0 on 1 × 4 and 0.5 × 2 rectangles (degenerate), ±0.000005 (subtol),
+  ±0.00002 (just past the tolerance), ±0.01, 0.5, 10, −1, −3 and −9 (pitch 1 under a
+  rectangle 10 tall, one and a half turns).
+- helix.thread: a cylinder of radius Rc and height H with a square s × s on its wall
+  (ridge), in it (groove), or a triangle s out and s tall on it, from z0, at pitch p > s,
+  n turns, the last ending below the top: the cylinder's π Rc² H plus or less 2π n A r̄
+  (A = s², r̄ = Rc ± s/2 for the squares; A = s²/2, r̄ = Rc + s/3 for the triangle).
+  Seventeen sets, among them sixty turns of a groove 0.5 wide at pitch 0.55, a groove
+  2.5 deep in a cylinder of radius 3, and a ridge 10 out on a cylinder of radius 40.
+The test also reads from each new design's build that the profile is clear of the axis,
+that for a spring or a thread the pitch is more than the profile's height, and that a
+thread lies within the cylinder's height, a ridge outside its wall and a groove inside.
+
 ## Variable rounds, full rounds and angle chamfers
 
 - blend.fillet_variable: if the section square to the edge at s is a quarter circle of

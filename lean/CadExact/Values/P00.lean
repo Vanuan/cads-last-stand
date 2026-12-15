@@ -21,6 +21,10 @@ theorem v_002431cc4797 : Encloses (262827527221023009 / 10000000000000) (2628275
 theorem v_003fc522524d : Encloses (5880) (5880) (5880) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
+/-- `200*pi^2`, first used by `helix.spring.c27be65780`. -/
+theorem v_0040df7a893b : Encloses (49348022005446793 / 25000000000000) (197392088021787173 / 100000000000000) (0) (0) (200) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `200030000001/2000000`, first used by `sketch.taper.b3efd49feb`. -/
 theorem v_00414aaaedb6 : Encloses (200030000001 / 2000000) (200030000001 / 2000000) (200030000001 / 2000000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -351,6 +355,10 @@ theorem v_033de325a863 : Encloses (117248458967478193 / 1000000000000000000) (58
 
 /-- `-249999787/1250`, first used by `sketch.extrude.5716c8498d`. -/
 theorem v_0340cd91a6ca : Encloses (-(249999787 / 1250)) (-(249999787 / 1250)) (-(249999787 / 1250)) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `34164*pi`, first used by `helix.thread.15bad0117d`. -/
+theorem v_0356144c6d51 : Encloses (3354042856788803 / 31250000000) (107329371417241697 / 1000000000000) (0) (34164) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 /-- `467698499997/25000000 + 100801500003/100000000*pi`, first used by `chain.tray.6599d3733a`. -/
@@ -795,14 +803,6 @@ theorem v_074d72f19605 : Encloses (8149487692952773 / 3125000000000000000) (2607
 
 /-- `6000000000000*pi`, first used by `contact.coaxial.e09e7a75fd`. -/
 theorem v_0750277f73e6 : Encloses (94247779607693797 / 5000) (37699111843077519 / 2000) (0) (6000000000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `-8000/9 + 2000/3*pi`, first used by `isect.viviani.6133a3edbd`. -/
-theorem v_075a5fe93959 : Encloses (6027531067521533 / 5000000000000) (120550621350430661 / 100000000000000) (-(8000 / 9)) (2000 / 3) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `597/1960`, first used by `sketch.extrude_on.1a91196c7c`. -/
-theorem v_07618971ba88 : Encloses (304591836734693877 / 1000000000000000000) (152295918367346939 / 500000000000000000) (597 / 1960) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

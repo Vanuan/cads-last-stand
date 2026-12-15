@@ -1,14 +1,14 @@
 {
-  "core": 4070,
+  "core": 4118,
   "counts": {
     "class": {
       "convention": 180,
-      "degenerate": 691,
+      "degenerate": 693,
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7338,
-      "subtol": 2437
+      "regular": 7382,
+      "subtol": 2439
     },
     "family": {
       "asm.ball_plate": 25,
@@ -77,9 +77,9 @@
       "feature.hole_limit": 42,
       "feature.std_hole": 20,
       "frame.members": 4,
-      "helix.pitch": 7,
-      "helix.spring": 2,
-      "helix.thread": 3,
+      "helix.pitch": 20,
+      "helix.spring": 20,
+      "helix.thread": 20,
       "history.edit": 5,
       "io.iges": 2,
       "io.mesh": 2,
@@ -165,7 +165,7 @@
     "label": {
       "application": 424,
       "kernel": 10009,
-      "modeler": 534
+      "modeler": 582
     },
     "subsystem": {
       "assembly": 301,
@@ -181,7 +181,7 @@
       "exchange": 100,
       "feature": 85,
       "frame": 4,
-      "helix": 12,
+      "helix": 60,
       "history": 5,
       "interaction": 1204,
       "intersection": 2107,
@@ -205,15 +205,15 @@
       "validation": 14
     }
   },
-  "items": 10967,
+  "items": 11015,
   "relative_allowance": "0.000000001",
-  "scored": 10787,
-  "sha256": "b60e465b445e5a8287e2d089c7125860c27020ca34ec320ac8140fd2a725bdc4",
+  "scored": 10835,
+  "sha256": "918b7e14cb70ec496825df2d92156912254a0e7322e706a3722aaeae5a644cf3",
   "size_box_mm": "500000",
-  "tier_A": 8319,
+  "tier_A": 8367,
   "tier_B": 1416,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",
-  "weak": 1216
+  "weak": 1218
 }

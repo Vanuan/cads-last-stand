@@ -445,8 +445,35 @@ def _fillet_variable_job(it):
     return it["id"], [] if ok else ["slices take %.12g, the closed form %.12g" % (removed, want)]
 
 
+def _helix_job(it):
+    """What the helical closed forms take for granted, read from the build: the profile clear
+    of the axis; for a spring or a thread, turns that do not meet (the pitch more than the
+    profile's height); for a thread, the swept profile inside the cylinder's height, a ridge
+    outside its wall and a groove inside it. (tests/test_helix.py integrates the volumes.)"""
+    st = _steps(it, "helix_sweep")[0]
+    prof, p, n = st["profile"], Q(st["pitch"]), Q(st["turns"])
+    if prof["kind"] == "circle":
+        (cu, cv), r = [Q(x) for x in prof["center"]], Q(prof["r"])
+        ulo, uhi, vlo, vhi = cu - r, cu + r, cv - r, cv + r
+    else:
+        us, vs = [Q(x[0]) for x in prof["points"]], [Q(x[1]) for x in prof["points"]]
+        ulo, uhi, vlo, vhi = min(us), max(us), min(vs), max(vs)
+    bad = [] if ulo > 0 else ["the profile reaches the axis"]
+    if it["family"] != "helix.pitch" and p <= vhi - vlo:
+        bad.append("the turns meet")
+    cyl = _steps(it, "cylinder")
+    if cyl:
+        R, H = Q(cyl[0]["r"]), Q(cyl[0]["h"])
+        if not (0 < vlo and vhi + p * n < H):
+            bad.append("the thread leaves the cylinder's height")
+        if (st["mode"] == "join" and ulo != R) or (st["mode"] == "cut" and uhi != R):
+            bad.append("the profile is not on the wall")
+    return it["id"], bad
+
+
 MEASURE_JOBS = {"sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
-                "blend.fillet_variable": _fillet_variable_job}
+                "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
+                "helix.thread": _helix_job}
 
 
 def _call(job):
