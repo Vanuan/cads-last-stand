@@ -469,3 +469,88 @@ def unplaced(ref_json):
 def mid(m):
     """The middle of a measure's certified bounds, as a float."""
     return (float(Q(m["lo"])) + float(Q(m["hi"]))) / 2
+
+
+# --- the faces of a block or of half a cylinder, sampled ----------------------------------
+# A face is (name, on, sample): on(p) says whether an exact point lies on it, sample(m)
+# gives about m^2 points on it with the area each stands for.
+
+def _box_faces(lo, hi):
+    out = []
+    for k in range(3):
+        i, j = [a for a in range(3) if a != k]
+        for side, c in (("-", lo[k]), ("+", hi[k])):
+            def on(p, k=k, i=i, j=j, c=c):
+                return p[k] == c and lo[i] <= p[i] <= hi[i] and lo[j] <= p[j] <= hi[j]
+
+            def sample(m, k=k, i=i, j=j, c=c):
+                a, b = float(hi[i] - lo[i]), float(hi[j] - lo[j])
+                w = a * b / (m * m)
+                for s, t in lattice(m):
+                    p = [0.0, 0.0, 0.0]
+                    p[k], p[i], p[j] = float(c), float(lo[i]) + a * s, float(lo[j]) + b * t
+                    yield p, w
+            out.append(("xyz"[k] + side, on, sample))
+    return out
+
+
+def _half_faces(R, h):
+    """Half a cylinder: radius R, height h along Z on the origin, the half with y >= 0."""
+    def on_round(p):
+        return p[0] ** 2 + p[1] ** 2 == R * R and p[1] >= 0 and 0 <= p[2] <= h
+
+    def round_(m):
+        w = math.pi * float(R) * float(h) / (m * m)
+        for s, t in lattice(m):
+            a = math.pi * (s - 0.5)
+            yield [float(R) * math.sin(a), float(R) * math.cos(a), float(h) * t], w
+
+    def on_flat(p):
+        return p[1] == 0 and -R <= p[0] <= R and 0 <= p[2] <= h
+
+    def flat(m):
+        w = 2 * float(R) * float(h) / (m * m)
+        for s, t in lattice(m):
+            yield [float(R) * (2 * s - 1), 0.0, float(h) * t], w
+
+    def caps(c):
+        def on(p):
+            return p[2] == c and p[1] >= 0 and p[0] ** 2 + p[1] ** 2 <= R * R
+
+        def sample(m):
+            w = 2 * float(R) ** 2 / (m * m)
+            for s, t in lattice(m):
+                x, y = float(R) * (2 * s - 1), float(R) * t
+                if x * x + y * y < float(R) ** 2:
+                    yield [x, y, float(c)], w
+        return on, sample
+    return [("round", on_round, round_), ("flat", on_flat, flat), ("bottom",) + caps(0), ("top",) + caps(h)]
+
+
+def body_faces(ref_json):
+    """The faces of a reference solid that is a box, or a cylinder along Z on the origin cut
+    to its half y >= 0 by a box; and a test for points strictly inside it."""
+    node = unplaced(ref_json)
+    if node[0] == "box":
+        lo, hi = node[1], node[2]
+        return _box_faces(lo, hi), lambda p: all(float(lo[k]) < p[k] < float(hi[k]) for k in range(3))
+    assert node[0] == "inter" and node[1][0][0] == "cyl", node
+    R, h = node[1][0][1], node[1][0][2]
+    lo, hi = node[1][1][1], node[1][1][2]
+    assert (lo, hi) == ((-R, 0, 0), (R, R, h)), (lo, hi)
+    r, z = float(R), float(h)
+    return _half_faces(R, h), lambda p: p[0] ** 2 + p[1] ** 2 < r * r and p[1] > 0 and 0 < p[2] < z
+
+
+def in_profile(prof, u, v):
+    """Whether (u, v) is inside a sketch profile: a circle, or a polygon (even-odd rule)."""
+    if prof["kind"] == "circle":
+        cu, cv = (float(Q(x)) for x in prof["center"])
+        return (u - cu) ** 2 + (v - cv) ** 2 < float(Q(prof["r"])) ** 2
+    pts = [(float(Q(a)), float(Q(b))) for a, b in prof["points"]]
+    inside = False
+    for k in range(len(pts)):
+        (x1, y1), (x2, y2) = pts[k - 1], pts[k]
+        if (y1 > v) != (y2 > v) and u < x1 + (v - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside

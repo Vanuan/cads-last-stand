@@ -105,7 +105,10 @@ def _taper_moment(A, B, s, h):
          dict(shape="ell", a="60", b="40", h1="20", h2="0"),
          dict(shape="ell", a="60", b="40", h1="5", h2="15", _scales=["1"]),
          dict(shape="disc", a="30", b="30", h1="20", h2="0"),
-         dict(shape="disc", a="30", b="30", h1="20", h2="5", _scales=["1"])],
+         dict(shape="disc", a="30", b="30", h1="20", h2="5", _scales=["1"]),
+         # 0.7.0: a long thin triangle extruded both ways, and a tall narrow L
+         dict(shape="tri", a="80", b="5", h1="3", h2="7", _since="0.7.0"),
+         dict(shape="ell", a="10", b="90", h1="40", h2="0", _since="0.7.0")],
         "A flat profile pushed out of its plane, on one side or on both: a rectangle, a right "
         "triangle, an L and a disc. The plain road to a block and a cylinder, and the base "
         "line for the sketch families: a program that fails here fails before any limit.")
@@ -148,6 +151,13 @@ def _on_cases():
         out.append(dict(BLOCK, kind=kind, **extra))
     for c in out[1:]:
         c["_scales"] = ["1"]
+    # 0.7.0: a boss over the whole top (a taller block), a notch at a corner, a boss flush
+    # with two sides at a corner, and a channel across the top
+    for kind, extra in (("boss", dict(u0="0", v0="0", u1="60", v1="40", d="5")),
+                        ("pocket", dict(u0="0", v0="0", u1="15", v1="10", d="8")),
+                        ("boss", dict(u0="40", v0="25", u1="60", v1="40", d="15")),
+                        ("pocket", dict(u0="45", v0="0", u1="55", v1="40", d="10"))):
+        out.append(dict(BLOCK, kind=kind, _since="0.7.0", **extra))
     return out
 
 
@@ -194,7 +204,9 @@ def sketch_extrude_on(a, b, c, kind, u0, v0, u1, v1, d):
 POCKET = ["-0.01", "-0.00001", "0", "0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 
-@family("sketch.pocket_floor", "sketch", ["a", "b", "c"], ladder(BLOCK, "g", POCKET),
+@family("sketch.pocket_floor", "sketch", ["a", "b", "c"], ladder(BLOCK, "g", POCKET)
+        # 0.7.0: a long narrow plate with a floor 0.5 thick under the pocket
+        + [dict(a="30", b="80", c="6", g="0.5", _scales=["1"], _since="0.7.0")],
         "A pocket sketched on the top of a block and cut down until a floor of thickness g is "
         "left. At g = 0 the pocket ends exactly on the bottom face, and for g < 0 it is asked "
         "to go deeper than the block: both are a hole through. A floor thinner than the "
@@ -475,7 +487,10 @@ def sketch_sweep_bend(r, l, g):
          dict(kind="arc", r="5", l="0", rb="15", t="0", _scales=["1"]),
          dict(kind="loop", r="5", l="0", rb="15", t="0"),
          dict(kind="square", r="3", l="20", rb="15", t="0", _scales=["1"]),
-         dict(kind="tube", r="5", l="20", rb="15", t="1")],
+         dict(kind="tube", r="5", l="20", rb="15", t="1"),
+         # 0.7.0: a U whose legs pass 1 apart, and a thin tube round a bend 1.25 times its radius
+         dict(kind="u", r="5", l="40", rb="5.5", t="0", _since="0.7.0"),
+         dict(kind="tube", r="4", l="30", rb="5", t="0.5", _since="0.7.0")],
         "A section swept along a path of lines and arcs that meet tangent: a U, an S whose "
         "curvature changes side half way, a bare quarter turn, a whole circle (which closes on "
         "itself and has no ends), a square section round a bend, and a hollow tube. By "
@@ -562,7 +577,9 @@ def _at(z):
 @family("sketch.loft", "sketch", ["a", "b", "h", "e"],
         [dict(kind="frustum", a="60", b="40", h="20", e="15"), dict(kind="shift", a="60", b="40", h="20", e="15"),
          dict(kind="cone", a="40", b="40", h="20", e="5"), dict(kind="oblique", a="40", b="40", h="20", e="15"),
-         dict(kind="pyramid", a="30", b="30", h="20", e="0"), dict(kind="tip", a="30", b="30", h="20", e="0")],
+         dict(kind="pyramid", a="30", b="30", h="20", e="0"), dict(kind="tip", a="30", b="30", h="20", e="0"),
+         # 0.7.0: a narrow block leaning 30 over a height of 8
+         dict(kind="shift", a="10", b="40", h="8", e="30", _since="0.7.0")],
         "Two sections joined by straight lines: a rectangle to a smaller one (a frustum), to "
         "the same one moved sideways (a leaning block), a circle to a smaller one (a cone's "
         "frustum), to the same one moved sideways (a leaning cylinder, whose wall is no longer "
@@ -632,7 +649,11 @@ def sketch_loft(kind, a, b, h, e):
 LOFT_TOP = ["0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 
-@family("sketch.loft_top", "sketch", ["a", "h"], ladder(dict(a="30", h="20"), "g", LOFT_TOP),
+@family("sketch.loft_top", "sketch", ["a", "h"], ladder(dict(a="30", h="20"), "g", LOFT_TOP)
+        # 0.7.0: a tall narrow frustum, a flat wide one, and a top half the tolerance across on
+        # a third proportion
+        + [dict(a="10", h="40", g="0.05", _since="0.7.0"), dict(a="50", h="5", g="0.01", _since="0.7.0"),
+           dict(a="20", h="30", g="0.000005", _since="0.7.0")],
         "A square joined by straight lines to a small square of side g above its middle. As g "
         "falls the top face shrinks toward the apex of a pyramid; under the tolerance it is a "
         "face no wider than the tolerance, which a program may drop.")

@@ -1,14 +1,14 @@
 {
-  "core": 3818,
+  "core": 3903,
   "counts": {
     "class": {
       "convention": 161,
       "degenerate": 670,
       "empty": 71,
-      "invalid": 36,
+      "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7110,
-      "subtol": 2422
+      "regular": 7186,
+      "subtol": 2425
     },
     "family": {
       "asm.ball_plate": 25,
@@ -128,17 +128,17 @@
       "seam.slot_cyl": 132,
       "seam.torus_meridian": 148,
       "sheet.flange": 5,
-      "sketch.constrained": 4,
-      "sketch.extrude": 18,
-      "sketch.extrude_on": 12,
-      "sketch.loft": 21,
-      "sketch.loft_top": 12,
-      "sketch.offset": 5,
-      "sketch.pocket_floor": 19,
-      "sketch.project": 3,
+      "sketch.constrained": 20,
+      "sketch.extrude": 24,
+      "sketch.extrude_on": 24,
+      "sketch.loft": 24,
+      "sketch.loft_top": 21,
+      "sketch.offset": 20,
+      "sketch.pocket_floor": 20,
+      "sketch.project": 20,
       "sketch.revolve": 41,
       "sketch.revolve_axis": 156,
-      "sketch.sweep": 17,
+      "sketch.sweep": 23,
       "sketch.sweep_bend": 52,
       "sketch.taper": 184,
       "state.undo": 3,
@@ -164,8 +164,8 @@
     },
     "label": {
       "application": 424,
-      "kernel": 9765,
-      "modeler": 486
+      "kernel": 9802,
+      "modeler": 534
     },
     "subsystem": {
       "assembly": 301,
@@ -197,7 +197,7 @@
       "query": 50,
       "seam": 428,
       "sheet": 5,
-      "sketch": 544,
+      "sketch": 629,
       "state": 3,
       "subdivision": 2,
       "surface": 261,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 10675,
+  "items": 10760,
   "relative_allowance": "0.000000001",
-  "scored": 10514,
-  "sha256": "08fbf6cc4115c7f684720e394a3a4e10ce7af60c3933df2c3f1fc2179e32a07a",
+  "scored": 10599,
+  "sha256": "7b03cc12ed5c875388e20ed9ae2710c0dcbc8b246c4568cb099dc9602a98d611",
   "size_box_mm": "500000",
-  "tier_A": 8036,
+  "tier_A": 8115,
   "tier_B": 1416,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

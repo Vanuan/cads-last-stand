@@ -534,6 +534,20 @@ is normal × x. The solids are the ones above, reached through a sketch.
   band); a section to a point is a pyramid or a cone, a third of base × height.
 - **sketch.loft_top**: the frustum with a top of side g.
 
+New parameter sets in 0.7.0, by the formulas above: sketch.extrude, a right triangle with
+legs 80 and 5 extruded 3 up and 7 down (2000; hypotenuse √6425), and an L 10 × 90
+extruded 40; sketch.extrude_on, a boss over the whole top 5 high (the block made 30 tall),
+a pocket 15 × 10 × 8 at a corner (open to two side faces), a boss 20 × 15 × 15 flush with
+two side faces at a corner, and a channel 10 wide and 10 deep across the top (open to both
+side faces); sketch.pocket_floor, a 30 × 80 × 6 plate with a floor 0.5 thick under its
+pocket (built at size 1 only: g is not scaled, so a smaller copy would be another part);
+sketch.sweep, a U of radius 5 whose legs, bent round a radius of 5.5, pass 1 apart, and a
+tube of radius 4 and wall 0.5 round a bend of radius 5; sketch.loft, a 10 × 40 rectangle
+moved 30 sideways over a height of 8 (3200 by Cavalieri); sketch.loft_top, a frustum 10
+across and 40 high with a top 0.05 across, one 50 across and 5 high with a top 0.01
+across, and one 20 across and 30 high with a top 0.000005 across: half the tolerance, so
+subtol, as the rungs of the ladder below τ are.
+
 ## Sheets
 
 A sheet has no volume; every surface.* item ends in a solid made from sheets
@@ -902,6 +916,44 @@ is the right trapezoid of area (60 + 30) · 40 / 2 = 1800: 18000. Sides 40, 80, 
 the triangle inequality (40 + 30 < 80): no triangle exists, and the item must be refused.
 The trap is the rough start extruded unsolved (its area by the shoelace formula).
 
+New sets in 0.7.0. Each valid one has exactly 2n − 3 constraints for its n points, as the
+four above do, so no program meets a redundant set; the extrusion is 10, so the volume is
+10 A and the area 2A + 10 P.
+- rectangle: lines 0 ⊥ 1, 1 ⊥ 2, 2 ⊥ 3 make 0 ∥ 2 and 1 ∥ 3; closing the polygon gives
+  line 2 the length of line 0 and line 3 that of line 1: 50 × 20, A = 1000, P = 140.
+- isosceles: 60, 50, 50 (SSS): height 40, A = 1200, P = 160.
+- scalene: 28, 30, 26 (SSS): (0, 0), (28, 0), (10, 24); A = 336, P = 84.
+- right_legs: legs 24 and 7 square to each other (SAS): A = 84, hypotenuse 25, P = 56.
+- obtuse: 51, 27, 30 (SSS; 51² > 27² + 30²): (0, 0), (45, 24), (18, 24); A = 324, P = 108.
+- right_trapezoid: as the trapezoid above, sides 50, 26 and 32: the other way round side 1
+  crosses side 3, so (0, 0), (50, 0), (26, 32), (0, 32); A = 1216, side 1 is 40, P = 148.
+- isosceles_trapezoid: sides 0 and 2 parallel, 60 and 20; with side 2 running back, sides
+  1 and 3 add up to −40 along side 0, and being equal (25) both run −20 along it, side 1
+  rising 15 and side 3 coming down 15: (0, 0), (60, 0), (40, 15), (20, 15). Side 2 running forward would need sides 1 and 3 to make up −80 along side 0,
+  more than 25 + 25. A = 600, P = 130.
+- parallelogram_right: two pairs of parallel sides and a right angle: a 70 × 15 rectangle,
+  A = 1050, P = 170.
+- right_hypotenuse: a leg of 20 and a hypotenuse of 29: the other leg is √(29² − 20²) = 21;
+  A = 210, P = 70.
+- right_sss: 15, 8, 17 (SSS): A = 60, P = 40.
+- cut_corner: sides 0, 1, 3, 4 of 40, 20, 25, 40 with right angles between 0 and 1, 3 and
+  4, 4 and 0: side 4 runs along ±Y and side 3 along ±X, and side 2 closes the polygon. Of
+  the eight ways round, only (0, 0), (40, 0), (40, 20), (25, 40), (0, 40) and its mirror
+  image are simple; in the others side 2 crosses side 0 or side 4. A = 1600 − 150 = 1450,
+  side 2 is 25, P = 150.
+- right_isosceles: two equal legs of 20 square to each other (SAS): A = 200,
+  P = 40 + √800.
+- rectangle_unequal: three right angles and a line 1 of 20 make lines 0 and 2 parallel and,
+  to close, equally long; 50 and 40 are not. Line 1 has its length, so it cannot shrink to
+  nothing and free the angles. Invalid.
+- flat_triangle: 40 + 30 = 70, so the only triangle is flat, with no area. Invalid.
+- square_conflict: four equal sides, but lines 0 and 1 told to be 40 and 30. Invalid.
+- short_hypotenuse: a right angle between a leg of 30 and line 1 makes line 2 at least 30
+  long; it is told to be 20. Invalid.
+An L given only by right angles and lengths was tried and left out: of the ways to give it
+exactly 9 constraints, every one also lets a second simple polygon through (one with the
+same area and a longer perimeter), which the check found.
+
 ## Sheet metal
 
 sheet.flange: a sheet t = 2 thick on a 100 × 60 rectangle, inner bend radius R = 3, K = 1/2,
@@ -981,6 +1033,25 @@ the L. An inward offset of 12 is past the inradius: every side's offset passes b
 the incentre and no point is 12 inside all three sides, so no reading gives a profile:
 invalid.
 
+New sets in 0.7.0. A right triangle with legs p along X and q along Y and a whole
+hypotenuse h (5-12-13, 8-15-17, 20-21-29, 9-40-41, 7-24-25) is tangential with its
+incentre at (ρ, ρ), ρ = (p + q − h)/2, so its offset by d is the triangle scaled by
+k = (ρ + d)/ρ about the incentre: area k² pq/2 and perimeter k (p + q + h). Outward 3 on
+5-12-13 (ρ = 2), inward 2 on 8-15-17 (ρ = 3), outward 1.5 on 20-21-29 (ρ = 6), inward 3
+on 9-40-41 (ρ = 4), inward 2.9 on 7-24-25 (ρ = 3, k = 1/30: a sliver 0.8 × 0.23) and
+inward 2 on 5-12-13, exactly the inradius: k = 0, one point, invalid. A polygon whose
+sides all run along X or Y has four more convex corners than reflex ones (its turns add up
+to 360°), so Σ cot(a_i/2) = 4 and the offset is A + P d + 4 d² with perimeter P + 8 d,
+while no side vanishes: a T outward 2.5, a U inward 2, a plus outward 1, a three-step
+staircase outward 3, a 50 × 30 rectangle inward 14 (22 × 2 left), an 80 × 6 strip
+outward 7, a 40 square outward 0.001, the L above inward 9.99 (arms 0.02 wide) and inward
+10, where both arms close to nothing: invalid. The reference solid is the union of the
+offsets of a few rectangles that cover the polygon, chosen so that every point of its
+offset lies in one of theirs (an inward offset of a union can be more than the union of
+the offsets). The test builds every offset again
+from the item's own polygon, each side's line moved d and neighbours met, and checks the
+area, the perimeter and that no side turns round.
+
 ## Assembly by mates
 
 asm.mate: the parts never join, so the volume is the sum of the parts' volumes, and the
@@ -1027,6 +1098,43 @@ test.
   800 asin(3/5) = 800 (π/2 − atan(4/3)). The rest of the round face (1200π in all) is
   1200π less these. The points picked lie on the circle x² + y² = 400: (0, 20), (5.6,
   19.2), (16, 12), (−12, 16).
+New designs in 0.7.0 (the projection always runs along the sketch plane's normal):
+- On a block's flat faces, projected square to the face, the piece is the profile itself:
+  a 60 × 15 rectangle on an 80 × 50 top (900), a right triangle with legs 30 (450), a
+  circle of radius 12 2 from one edge of a 40 × 30 top (144π), a hexagon of area
+  600 + 2 · 75 = 750 on a plate 5 thick, a circle of radius 8 on the face x = 50 of a
+  50 × 48 × 24 block (64π) and a parallelogram of base 30 and height 20 projected up onto
+  a bottom face (600). The rest is the face less the piece.
+- box_tilted: a circle of radius 10 in a plane whose normal (0, 0.6, 0.8) leans from Z,
+  projected along that normal onto the top face. Projection along the normal maps the
+  plane's y axis (0, 0.8, −0.6) to a step of 1/0.8 in y on the face and leaves x alone, so
+  the circle lands as an ellipse with half axes 10 and 12.5: 125π = 100π / 0.8.
+- A half cylinder's round face, a rectangle from x0 to x1 and z0 to z1:
+  R (asin(x1/R) − asin(x0/R)) (z1 − z0). R 20, x 0 to 10, z 5 to 55: 20 · π/6 · 50 =
+  500π/3. x −12 to 16, z 10 to 30: asin(4/5) + asin(3/5) = π/2, so 200π. x −16 to −5.6,
+  z 5 to 45: 800 (asin(4/5) − asin(7/25)). x 16 to 19.2, z 20 to 40, a band where the
+  lines meet the face at a grazing angle: 400 (asin(24/25) − asin(4/5)). R 13, x 5 to 12,
+  z 10 to 30: 260 (asin(12/13) − asin(5/13)).
+- A polygon on the round face: where a side runs z = a + b x, the area between it and a
+  level z0 gains R ∫ (a + b x − z0) / √(R² − x²) dx = R [(a − z0) asin(x/R) − b √(R² − x²)].
+  cyl_triangle (R 25; (−15, 10), (20, 10), (−15, 40); the height over z = 10 is
+  (6/7)(20 − x)): (150/7) [20 asin(x/25) + √(625 − x²)] from −15 to 20 = (150/7)
+  (20 · π/2 − 5) = (1500π − 750)/7. cyl_trapezoid (R 20; (−12, 10), (12, 10), (16, 50),
+  (−16, 50)): 40 high over x from −12 to 12, and 160 ∓ 10x over the two runs from ±12 to
+  ±16: 20 [80 asin(3/5) + 2 (160 (asin(4/5) − asin(3/5)) − 40)] = 6400 asin(4/5) −
+  4800 asin(3/5) − 1600. cyl_parallelogram ((−12, 10), (12, 20), (12, 50), (−12, 40)): 30
+  high at every x, so 20 · 2 asin(3/5) · 30 = 1200 asin(3/5), the rectangle's area by
+  Cavalieri.
+- The half cylinder's flat face (a 20 × 40 rectangle on it, 800) and its top half disc (a
+  circle of radius 5, 25π of 200π).
+The points picked on round faces lie on x² + y² = R²: (5.6, 19.2), (18.72, 7.04),
+(10.4, 7.8) for R 13, (−19.2, 5.6) and the like. A pick's margin is less than its distance
+to every other face, through the body too (the hexagon's plate is 5 thick, so its picks
+have margins of 4). The test measures each piece again on the face itself: points on a
+lattice over the face, each carried back along the projection to the sketch plane and
+tested against the profile from the build, and it checks every pick's face, piece and
+margin.
+
 The band on a piece's area is τ times its boundary's length (the dividing curve moved by
 τ) and 1e-5.
 

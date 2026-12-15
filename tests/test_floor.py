@@ -6,7 +6,7 @@ A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For eac
     lengths of lines along Z inside that solid agree with it to 0.1% (and, where the solid is
     not all thin wall, cadexact.numeric's adaptive integral to 0.4%, as cadexact.verify);
   - its area agrees with the weighted count of boundary crossings to 0.2%;
-  - its other sizes are the same design: volume times s^3 and area times s^2, exactly;
+  - each size it is built in is measured, not only size 1;
   - it is not a scaled copy of another design of its family.
 Families whose items have no reference solid, or ask for other measures, have their own
 checks below.
@@ -121,6 +121,20 @@ def _scale1(design):
     return xs[0] if xs else None
 
 
+def _sizes(design):
+    """One item of a design at each size it is built in (the origin one where there is one):
+    its placements share the unplaced solid. A size is not always a scaled copy of the
+    others (a family may keep a gap fixed while the part grows), so every size is measured."""
+    out = {}
+    for it in sorted(DESIGNS.get(design, []), key=lambda i: i["axes"]["pose"] != "origin"):
+        out.setdefault(it["axes"]["scale"], it)
+    return [out[k] for k in sorted(out)]
+
+
+def _scaled(zoom, s):
+    return [(tuple(Q(x) * s for x in lo), tuple(Q(x) * s for x in hi), m) for lo, hi, m in zoom]
+
+
 def _volume_job(it):
     node = I.unplaced(it["reference"])
     root = it.get("root")
@@ -153,6 +167,263 @@ def _area_job(args):
     want = I.mid(it["expected"]["area"])
     ok = abs(got - want) <= AREA_TOL * abs(want)
     return it["id"], [] if ok else ["crossing count %.9g vs closed form %.9g (%.2e)" % (got, want, got / want - 1)]
+
+
+def _project_job(it):
+    """The two pieces of a face split by a projected profile, measured on the face itself:
+    points on a lattice over the face, each carried back along the projection to the sketch
+    plane and tested against the profile. Every pick is checked to lie on its face, in its
+    piece, and farther than its margin from every other face (lattice points on them)."""
+    split = _steps(it, "split_face")[0]
+    ask = _steps(it, "measure")[0]
+    faces, inside_body = I.body_faces(it["reference"])
+    f = lambda v: [float(Q(x)) for x in v]                                  # noqa: E731
+    p0, xa, n, d = f(split["plane"]["point"]), f(split["plane"]["x"]), f(split["plane"]["normal"]), f(split["dir"])
+    ya = [n[1] * xa[2] - n[2] * xa[1], n[2] * xa[0] - n[0] * xa[2], n[0] * xa[1] - n[1] * xa[0]]
+    dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]             # noqa: E731
+    bad = []
+    nd = dot(n, d)
+    if abs(abs(nd) - 1) > 1e-12:
+        bad.append("the projection does not run along the plane's normal")
+
+    def piece(q):
+        t = dot(n, [p0[k] - q[k] for k in range(3)]) / nd
+        m = [q[k] + t * d[k] for k in range(3)]
+        r = [m[k] - p0[k] for k in range(3)]
+        return t, I.in_profile(split["profile"], dot(r, xa), dot(r, ya))
+
+    exact = lambda pk: [Q(x) for x in pk["point"]]                          # noqa: E731
+    target = [g for g in faces if g[1](exact(split["face"]))]
+    if len(target) != 1:
+        return it["id"], ["the split pick is on %d faces" % len(target)]
+    name, on, sample = target[0]
+    picks = [(exact(split["face"]), Q(split["face"]["margin"]), None)] + \
+        [(exact(pk), Q(pk["margin"]), k == 0) for k, pk in enumerate(ask["faces"])]
+    near = [float("inf")] * len(picks)
+    m = 1000
+    got = [0.0, 0.0]
+    for q, w in sample(m):
+        t, inner = piece(q)
+        if t >= 0:
+            bad.append("the sketch plane is not behind the face at %s" % q)
+            break
+        got[0 if inner else 1] += w
+        if inner and any(inside_body([q[k] + t * d[k] * s / 8 for k in range(3)]) for s in range(1, 8)):
+            bad.append("a projecting line meets the body before the face at %s" % q)
+            break
+        for j, (pk, _, want) in enumerate(picks):
+            if want is not None and inner != want:
+                near[j] = min(near[j], math.dist(q, [float(x) for x in pk]))
+    gap = 3 * math.sqrt(max(w for _, w in sample(4)) * 16 / (m * m))
+    for g in faces:
+        if g[0] == name:
+            continue
+        for q, w in g[2](500):
+            for j, (pk, _, _) in enumerate(picks):
+                near[j] = min(near[j], math.dist(q, [float(x) for x in pk]))
+    for j, (pk, margin, want) in enumerate(picks):
+        if not on(pk):
+            bad.append("pick %d is not on the face" % j)
+        if want is not None and piece([float(x) for x in pk])[1] != want:
+            bad.append("pick %d is in the other piece" % j)
+        if near[j] - gap <= margin:
+            bad.append("pick %d: another face is %.3g away, the margin %s" % (j, near[j], margin))
+    for k, key in enumerate(("face_area.0", "face_area.1")):
+        want = I.mid(it["expected"]["measures"][key])
+        if abs(got[k] - want) > AREA_TOL * want:
+            bad.append("%s: lattice %.9g vs closed form %.9g (%.2e)" % (key, got[k], want, got[k] / want - 1))
+    return it["id"], bad
+
+
+def _shoelace(pts):
+    return sum(pts[k - 1][0] * pts[k][1] - pts[k][0] * pts[k - 1][1] for k in range(len(pts))) / 2
+
+
+def _cross(a, b):
+    return a[0] * b[1] - a[1] * b[0]
+
+
+def _simple(pts, tol=1e-9):
+    """Whether a closed polygon is simple: no side of zero length, no side folding back on the
+    one before it, and no two sides that are not neighbours meeting."""
+    n = len(pts)
+    size = max(max(abs(x), abs(y)) for x, y in pts) + 1
+    sides = [(pts[k], pts[(k + 1) % n]) for k in range(n)]
+    for (a, b) in sides:
+        if math.dist(a, b) < tol * size:
+            return False
+    for k in range(n):
+        (a, b), (c, d) = sides[k - 1], sides[k]
+        u, v = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1])
+        if abs(_cross(u, v)) < tol * size * size and u[0] * v[0] + u[1] * v[1] < 0:
+            return False
+    for i in range(n):
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            (a, b), (c, d) = sides[i], sides[j]
+            d1 = _cross((b[0] - a[0], b[1] - a[1]), (c[0] - a[0], c[1] - a[1]))
+            d2 = _cross((b[0] - a[0], b[1] - a[1]), (d[0] - a[0], d[1] - a[1]))
+            d3 = _cross((d[0] - c[0], d[1] - c[1]), (a[0] - c[0], a[1] - c[1]))
+            d4 = _cross((d[0] - c[0], d[1] - c[1]), (b[0] - c[0], b[1] - c[1]))
+            flat = tol * size * size
+            if abs(d1) < flat and abs(d2) < flat:        # on one line: do the two overlap?
+                u = (b[0] - a[0], b[1] - a[1])
+                t = sorted(((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / (u[0] ** 2 + u[1] ** 2) for p in (c, d))
+                if t[0] <= 1 and t[1] >= 0:
+                    return False
+            elif d1 * d2 <= 0 and d3 * d4 <= 0:
+                return False
+    return True
+
+
+def _prism(it, area, perimeter):
+    """Volume and area of a prism 10 high (the extrude's d1 + d2) on a profile, against the
+    item's expected values."""
+    st = it["build"][0]
+    h = float(Q(st["d1"]) + Q(st["d2"]))
+    bad = []
+    for key, got in (("volume", area * h), ("area", 2 * area + perimeter * h)):
+        want = I.mid(it["expected"][key])
+        if abs(got - want) > 1e-9 * abs(want):
+            bad.append("%s: %.12g from the build vs closed form %.12g" % (key, got, want))
+    return bad
+
+
+def _offset_job(it):
+    """The offset built from the item's own polygon: each side's line moved d along its
+    outward normal, the corners where neighbouring lines meet. It is the profile while every
+    side keeps its direction and the polygon stays simple; otherwise nothing is left."""
+    prof = it["build"][0]["profile"]
+    pts = [(float(Q(x)), float(Q(y))) for x, y in prof["of"]["points"]]
+    if _shoelace(pts) < 0:
+        pts.reverse()
+    d = float(Q(prof["d"]))
+    n = len(pts)
+    lines = []
+    for k in range(n):
+        (x1, y1), (x2, y2) = pts[k], pts[(k + 1) % n]
+        L = math.hypot(x2 - x1, y2 - y1)
+        nx, ny = (y2 - y1) / L, (x1 - x2) / L
+        lines.append((nx, ny, nx * x1 + ny * y1 + d))
+    new = []
+    for k in range(n):
+        (a1, b1, c1), (a2, b2, c2) = lines[k - 1], lines[k]
+        det = a1 * b2 - a2 * b1
+        new.append(((c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det))
+    kept = all(((new[(k + 1) % n][0] - new[k][0]) * (pts[(k + 1) % n][0] - pts[k][0])
+                + (new[(k + 1) % n][1] - new[k][1]) * (pts[(k + 1) % n][1] - pts[k][1])) > 1e-9
+               for k in range(n)) and _simple(new)
+    if it["class"] == "invalid":
+        return it["id"], [] if not kept else ["the offset is a profile of area %.9g" % _shoelace(new)]
+    if not kept:
+        return it["id"], ["the offset loses a side"]
+    per = sum(math.dist(new[k - 1], new[k]) for k in range(n))
+    return it["id"], _prism(it, _shoelace(new), per)
+
+
+def _residuals(cons, xs):
+    pts = [(xs[2 * k], xs[2 * k + 1]) for k in range(len(xs) // 2)]
+    n = len(pts)
+    side = [(pts[(k + 1) % n][0] - pts[k][0], pts[(k + 1) % n][1] - pts[k][1]) for k in range(n)]
+    size = [math.hypot(*e) + 1e-300 for e in side]
+    out = []
+    for c in cons:
+        if c["type"] == "length":
+            out.append(size[c["line"]] - float(Q(c["value"])))
+        else:
+            i, j = c["lines"]
+            if c["type"] == "equal":
+                out.append(size[i] - size[j])
+            elif c["type"] == "perpendicular":
+                out.append(100 * (side[i][0] * side[j][0] + side[i][1] * side[j][1]) / (size[i] * size[j]))
+            else:
+                out.append(100 * _cross(side[i], side[j]) / (size[i] * size[j]))
+    return out
+
+
+def _solve(cons, xs, steps=300):
+    """Levenberg and Marquardt's damped least squares from a start; the end and its residual."""
+    lam = 1e-3
+    r = _residuals(cons, xs)
+    f = sum(v * v for v in r)
+    m = len(xs)
+    for _ in range(steps):
+        if f < 1e-26:
+            break
+        J = []
+        for k in range(m):
+            h = 1e-7 * (abs(xs[k]) + 1)
+            up, dn = list(xs), list(xs)
+            up[k] += h
+            dn[k] -= h
+            ru, rd = _residuals(cons, up), _residuals(cons, dn)
+            J.append([(a - b) / (2 * h) for a, b in zip(ru, rd)])
+        g = [sum(J[k][i] * r[i] for i in range(len(r))) for k in range(m)]
+        A = [[sum(J[a][i] * J[b][i] for i in range(len(r))) for b in range(m)] for a in range(m)]
+        while True:
+            M = [row[:] + [-g[a]] for a, row in enumerate(A)]
+            for a in range(m):
+                M[a][a] += lam * (1 + A[a][a])
+            for c in range(m):                       # Gauss-Jordan with partial pivoting
+                p = max(range(c, m), key=lambda i: abs(M[i][c]))
+                M[c], M[p] = M[p], M[c]
+                for i in range(m):
+                    if i != c and M[c][c] != 0:
+                        t = M[i][c] / M[c][c]
+                        M[i] = [x - t * y for x, y in zip(M[i], M[c])]
+            step = [M[a][m] / M[a][a] if M[a][a] else 0.0 for a in range(m)]
+            trial = [x + s for x, s in zip(xs, step)]
+            rt = _residuals(cons, trial)
+            ft = sum(v * v for v in rt)
+            if ft < f:
+                xs, r, f, lam = trial, rt, ft, max(lam / 10, 1e-12)
+                break
+            lam *= 10
+            if lam > 1e12:
+                return xs, f
+    return xs, f
+
+
+def _constrained_job(it):
+    """The constraints solved again, from the item's rough start and from 60 random starts:
+    every solution that is a simple polygon must have the area the closed form says (the
+    set fixes the polygon up to a rigid motion and a mirror image), and an inconsistent set
+    must leave no simple polygon with area."""
+    import random
+    prof = it["build"][0]["profile"]
+    cons = prof["constraints"]
+    start = [float(Q(c)) for p in prof["points"] for c in p]
+    rng = random.Random(7)
+    starts = [start] + [[rng.uniform(0, 100) for _ in start] for _ in range(60)]
+    found = []
+    for xs in starts:
+        xs, f = _solve(cons, xs)
+        pts = [(xs[2 * k], xs[2 * k + 1]) for k in range(len(xs) // 2)]
+        if f < 1e-20 and _simple(pts, 1e-6) and abs(_shoelace(pts)) > 1e-6:
+            n = len(pts)
+            found.append((abs(_shoelace(pts)), sum(math.dist(pts[k - 1], pts[k]) for k in range(n))))
+    if it["class"] == "invalid":
+        return it["id"], [] if not found else ["a simple polygon of area %.9g has these constraints" % found[0][0]]
+    if not found:
+        return it["id"], ["no start reached a solution"]
+    bad = []
+    if len(cons) != 2 * len(prof["points"]) - 3:
+        bad.append("%d constraints on %d points: not exactly constrained" % (len(cons), len(prof["points"])))
+    for area, per in found:
+        b = _prism(it, area, per)
+        if b:
+            bad.append("a solution of area %.9g: %s" % (area, b))
+            break
+    return it["id"], bad
+
+
+MEASURE_JOBS = {"sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job}
+
+
+def _call(job):
+    fn, it = job
+    return fn(it)
 
 
 def _scaled_copy(fam, p1, p2):
@@ -199,27 +470,15 @@ class Floor(unittest.TestCase):
                 self.assertFalse(_scaled_copy(fam, params, other),
                                  "%s: %s is %s at another size" % (fam["name"], params, other))
 
-    def test_sizes_are_one_design(self):
-        for fam, params, design in NEW:
-            one = _scale1(design)
-            if one is None or not one.get("expected"):
-                continue
-            for it in DESIGNS[design]:
-                s = Q(it["axes"]["scale"])
-                for key, power in (("volume", 3), ("area", 2)):
-                    m1, m = one["expected"].get(key), it["expected"].get(key)
-                    if m1 is None:
-                        continue
-                    if "qpi" in m1:
-                        want = {k: str(Q(v) * s ** power) for k, v in m1["qpi"].items()}
-                        self.assertEqual(m["qpi"], want, it["id"])
-                    else:
-                        for end in ("lo", "hi"):
-                            r = Q(m[end]) / (Q(m1[end]) * s ** power)
-                            self.assertLess(abs(r - 1), Q(1, 10 ** 18), it["id"])
+    def test_measures_by_second_methods(self):
+        jobs = [(MEASURE_JOBS[fam["name"]], it) for fam, params, design in NEW if fam["name"] in MEASURE_JOBS
+                for it in _sizes(design)]
+        with Pool() as pool:
+            bad = [(n, p) for n, p in pool.map(_call, jobs, chunksize=1) if p]
+        self.assertEqual(bad, [])
 
     def test_volumes_against_the_reference_solids(self):
-        jobs = [it for fam, params, design in NEW for it in DESIGNS.get(design, [])
+        jobs = [it for fam, params, design in NEW for it in _sizes(design)
                 if it.get("reference") is not None and it.get("expected") and not it.get("overlap")]
         with Pool() as pool:
             bad = [(n, p) for n, p in pool.map(_volume_job, jobs, chunksize=1) if p]
@@ -228,11 +487,10 @@ class Floor(unittest.TestCase):
     def test_volumes_by_chords(self):
         jobs = []
         for fam, params, design in NEW:
-            it = _scale1(design)
-            if not _measurable(it):
-                continue
-            n, zoom = _grid(fam["name"], params, VOLUME_GRIDS, 300)
-            jobs.append((it, n, zoom))
+            for it in _sizes(design):
+                if _measurable(it):
+                    n, zoom = _grid(fam["name"], params, VOLUME_GRIDS, 300)
+                    jobs.append((it, n, _scaled(zoom, Q(it["axes"]["scale"]))))
         with Pool() as pool:
             bad = [(n, p) for n, p in pool.map(_chord_job, jobs, chunksize=1) if p]
         self.assertEqual(bad, [])
@@ -240,13 +498,10 @@ class Floor(unittest.TestCase):
     def test_areas_by_crossings(self):
         jobs = []
         for fam, params, design in NEW:
-            it = _scale1(design)
-            if not _measurable(it):
-                continue
-            if "area" not in it["expected"]:
-                continue
-            n, zoom = _grid(fam["name"], params)
-            jobs.append((it, n, zoom))
+            for it in _sizes(design):
+                if _measurable(it) and "area" in it["expected"]:
+                    n, zoom = _grid(fam["name"], params)
+                    jobs.append((it, n, _scaled(zoom, Q(it["axes"]["scale"]))))
         with Pool() as pool:
             bad = [(n, p) for n, p in pool.map(_area_job, jobs, chunksize=1) if p]
         self.assertEqual(bad, [])
