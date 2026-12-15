@@ -8,11 +8,13 @@ their present figures); the comparisons made here do not depend on the differenc
 
 ## Decided
 
-- **Core keeps four items of a design, not three.** The fourth is still to be chosen. On
-  the five programs' results on corpus 0.6.0, the item that finds the most failing designs
-  the first three miss is the part moved far and not turned, at size 1 (49 more, summed
-  over the five programs), then far at size 1000 (43) and far at size 0.01 (40). The item
-  counts and scores below were measured with three and are to be measured again with four.
+- **Core keeps four items of a design, not three.** The three of the proposal below, and
+  as the fourth the part moved far and not turned, at size 1. On the five programs' results
+  on corpus 0.6.0 that item finds the most failing designs the first three miss (49 more,
+  summed over the five programs; far at size 1000 finds 43, far at size 0.01 finds 40). The
+  item counts and scores below were measured with three and are to be measured again with four.
+- **The floor of 20 core items holds for every family**, including the 64 must-build
+  families every program passes today. No family is left thin because it is easy.
 - **The headline is the score with every subsystem weighing the same.** The score over all
   items stays beside it as the smaller figure.
 
