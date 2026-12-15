@@ -404,7 +404,8 @@ the site all use it. Five choices keep the numbers from flattering anyone:
   items lost, on the items both were asked, never only the net.
 - **A headline on the core set.** A run is quoted by its must-build exact rate on the
   core items (at most four of a design and 48 of a family, marked by a fixed rule, never
-  by results) with every subsystem weighing the same (`metrics.headline`). The rate over
+  by results) with every subsystem weighing the same and, inside a subsystem, every family
+  (`metrics.headline`). The rate over
   every item, one by one, stays beside it as the smaller figure; every item is still run
   and judged. A corpus from before 0.7.0 marks no core set, and then every item is core.
 

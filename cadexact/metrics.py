@@ -18,7 +18,8 @@ group, and the defect rate is over every scored item the program was asked.
 
 `exact_by_family` is the must-build exact rate with every family weighing the same, so
 the figure does not follow how many variants the corpus happens to hold of each family.
-`exact_by_subsystem` is the same with every subsystem weighing the same.
+`exact_by_subsystem` is the mean of the subsystems' rates, a subsystem's rate being the
+mean of its families' rates: every subsystem weighs the same, and inside one every family.
 
 `headline` is what a run is quoted by: the must-build exact rate on the core items (the
 item field `set`) with every subsystem weighing the same. The core set holds four items
@@ -92,7 +93,7 @@ def tally(rows, only=None):
     refuse = {"n": 0, "refused": 0, "defects": 0}
     lat = {c: dict({"n": 0, "defects": 0, "unaccepted": 0}, **{k: 0 for k in CHOICES}) for c in LATITUDE}
     kinds = {k: 0 for k in KINDS}
-    fam, sub = {}, {}
+    fam, sub, sub_fams = {}, {}, {}
     designs = {}                        # design -> [all right so far, has a scored item]
     defects = 0
     for it, j in a.values():
@@ -115,10 +116,13 @@ def tally(rows, only=None):
             key = {"exact": "exact", "gap": "gaps", "defect": "defects"}[o]
             build[key] += 1
             build["refused"] += j["verdict"] == "refused"
-            for tab, name in ((fam, it["family"]), (sub, it["subsystem"])):
-                t = tab.setdefault(name, [0, 0])
-                t[0] += o == "exact"
-                t[1] += 1
+            t = fam.setdefault(it["family"], [0, 0])
+            t[0] += o == "exact"
+            t[1] += 1
+            t = sub.setdefault(it["subsystem"], [0, 0])
+            t[0] += o == "exact"
+            t[1] += 1
+            sub_fams.setdefault(it["subsystem"], set()).add(it["family"])
         elif g == "refuse":
             refuse["n"] += 1
             refuse["refused" if o == "refused" else "defects"] += 1
@@ -127,7 +131,8 @@ def tally(rows, only=None):
             t["n"] += 1
             t["defects" if o == "defect" else o] += 1
     by_family = sum(float(e) / n for e, n in fam.values()) / len(fam) if fam else 0.0
-    by_subsystem = sum(float(e) / n for e, n in sub.values()) / len(sub) if sub else 0.0
+    rate = {f: float(e) / n for f, (e, n) in fam.items()}
+    by_subsystem = sum(sum(rate[f] for f in fs) / len(fs) for fs in sub_fams.values()) / len(sub_fams) if sub_fams else 0.0
     scored = [ok for ok, has in designs.values() if has]
     skipped = [it for i, (it, j) in rows.items()
                if j["verdict"] == "skipped" and it.get("scored") and (only is None or i in only)]
