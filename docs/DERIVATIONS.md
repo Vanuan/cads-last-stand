@@ -1691,6 +1691,25 @@ The bodies overlap, so the volume is the two bodies' sum and the band on each di
 is that of a shared volume (τ times both bodies' area, and 1e-9 of the value); the
 feature is checked on its own by cadexact.verify.
 
+New designs in 0.7.0, on the 60 × 40 × 25 block unless named. A hole of radius r through
+L takes πr²L from B (A − B), its area + 2πrL − 2πr²; a blind one leaves its floor, so only
++ 2πrL. A boss of radius r and length h joined on a face gives B − A = πr²h, area + 2πrh.
+A round of radius r on an edge L long takes (1 − π/4)r²L, area − 2rL − 2r² + π(rL + r²)/2.
+- holes: radius 3 at (10, 10), 225π; radius 15 at (30, 20), 5625π; radius 5 and 15 deep
+  from the top, 375π; radius 6 along X at y = 20, z = 12.5, 2160π; radius 5 along Y at
+  x = 30, 1000π; two of radius 4 at (15, 20) and (45, 20), 800π; on a 100 × 50 × 10
+  plate, radius 20, 4000π.
+- bosses: radius 5, 40 high on the top, 1000π; radius 8, 10 long on the end face x = 60,
+  640π; radius 6, 10 under the bottom, 360π; radius 1, 1 high, π; on a 20 × 20 × 100
+  tower, radius 5, 20 high, 500π.
+- a hole of radius 5 at (15, 20) and a boss of radius 5, 10 high, at (45, 20): A − B =
+  625π and B − A = 250π.
+- rounds: the top edge radius 10, 6000 − 1500π; the vertical edge at (60, 40), radius 5,
+  25 long, 625 − 625π/4; the bottom edge radius 3, 540 − 135π; on an 80 × 60 × 30 block,
+  the top edge radius 15, 18000 − 4500π.
+tests/test_floor.py measures A − B and B − A by chords on solids built from the pieces,
+and the area of A and of B (rebuilt from them) by crossing counts.
+
 ## Model checking
 
 check.short_edges: only planar faces and straight edges, so the count does not depend on

@@ -1,5 +1,5 @@
 {
-  "core": 4435,
+  "core": 4452,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 45,
       "nonmanifold": 205,
-      "regular": 7690,
+      "regular": 7707,
       "subtol": 2443
     },
     "family": {
@@ -54,7 +54,7 @@
       "combo.fillet_hole": 288,
       "combo.fillet_shell": 84,
       "combo.hole_shell": 288,
-      "compare.feature": 3,
+      "compare.feature": 20,
       "config.table": 20,
       "contact.apex": 126,
       "contact.ball": 48,
@@ -163,7 +163,7 @@
       "topo.void": 20
     },
     "label": {
-      "application": 547,
+      "application": 564,
       "kernel": 10188,
       "modeler": 597
     },
@@ -173,7 +173,7 @@
       "boolean": 72,
       "chain": 2868,
       "check": 2,
-      "compare": 3,
+      "compare": 20,
       "configuration": 20,
       "contact": 967,
       "draft": 77,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11332,
+  "items": 11349,
   "relative_allowance": "0.000000001",
-  "scored": 11152,
-  "sha256": "3771b0c26d9189f405e7f253144c55058b20b4638e37d55f6f189adaf621b520",
+  "scored": 11169,
+  "sha256": "fc79ca9d5fe3b0a93f6c025dd84eadb990ed23d19970623c35b13c148f0a787d",
   "size_box_mm": "500000",
-  "tier_A": 8677,
+  "tier_A": 8694,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

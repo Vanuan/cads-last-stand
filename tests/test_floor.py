@@ -631,13 +631,13 @@ def _stages_job(it):
     return it["id"], bad
 
 
-def _deltas_job(it):
+def _deltas_job(it, n=300):
     """Each body the item names, measured by chords on its own reference solid, and each
     measure that asks for one of them (link.follow's volume_at.k, the k-th body) equal to it."""
     bad = []
     deltas = it.get("deltas") or []
     for d in deltas:
-        got, want = I.chord_volume(I.unplaced(d["reference"]), 300), I.mid(d["volume"])
+        got, want = I.chord_volume(I.unplaced(d["reference"]), n), I.mid(d["volume"])
         if abs(got - want) > VOLUME_TOL * abs(want):
             bad.append("%s: chords %.9g vs closed form %.9g" % (d["name"], got, want))
     for key, m in it["expected"].get("measures", {}).items():
@@ -646,12 +646,37 @@ def _deltas_job(it):
     return it["id"], bad
 
 
+def _compare_job(it):
+    """compare.feature: A less B and B less A as solids, measured by chords (a body named
+    in deltas on its own reference, a side with nothing alone must have no delta)."""
+    _, bad = _deltas_job(it, 600)
+    names = {d["name"] for d in it.get("deltas") or []}
+    for key, name in (("only_a", "only a"), ("only_b", "only b")):
+        zero = it["expected"]["measures"][key]["exact"] == "0"
+        if zero == (name in names):
+            bad.append("%s: %s but %s" % (key, "zero" if zero else "not zero", "a delta" if zero else "no delta"))
+        for d in it.get("deltas") or []:
+            if d["name"] == name and d["volume"]["exact"] != it["expected"]["measures"][key]["exact"]:
+                bad.append("%s is not the delta %s" % (key, name))
+    # the area: A, and B rebuilt as A less what only A has with what only B has, by crossing counts
+    box = _steps(it, "box")[0]
+    lo = [Q(x) for x in box["min"]]
+    a = S.box(lo, [x + Q(y) for x, y in zip(lo, box["size"])])
+    parts = {d["name"]: I.unplaced(d["reference"]) for d in it.get("deltas") or []}
+    b = S.diff(a, parts["only a"]) if "only a" in parts else a
+    b = S.union(b, parts["only b"]) if "only b" in parts else b
+    got, want = I.area(a, 300) + I.area(b, 300), I.mid(it["expected"]["area"])
+    if abs(got - want) > AREA_TOL * abs(want):
+        bad.append("crossing count %.9g vs closed form %.9g" % (got, want))
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
-                "history.edit": _stages_job, "link.follow": _deltas_job}
+                "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job}
 
 
 def _call(job):
