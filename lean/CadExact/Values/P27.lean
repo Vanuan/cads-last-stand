@@ -5,6 +5,22 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `47000`, first used by `mesh.solid.c3f725347d`. -/
+theorem v_b8c4e2c87023 : Encloses (47000) (47000) (47000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `42*pi^2`, first used by `helix.spring.9a8ad17f60`. -/
+theorem v_b8e5f6647dd7 : Encloses (414523384845753061 / 1000000000000000) (207261692422876531 / 500000000000000) (0) (0) (42) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `3840000000000*pi^2`, first used by `prim.torus.a2a8b13c9a`. -/
+theorem v_b8e76fd798d6 : Encloses (37899280900183137 / 1000) (378992809001831371 / 10000) (0) (0) (3840000000000) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `12015650000015875003/468750781250312500`, first used by `sketch.taper.e5e61409ad`. -/
+theorem v_b8e910886d81 : Encloses (25633343944443537 / 1000000000000000) (256333439444435371 / 10000000000000000) (12015650000015875003 / 468750781250312500) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `46009000000000/3*pi - 212500000000*pi^2`, first used by `chain.flange.1b5c03bf37`. -/
 theorem v_b8eebd351274 : Encloses (460832211977727769 / 10000) (46083221197772777 / 1000) (0) (46009000000000 / 3) (-(212500000000)) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -457,6 +473,10 @@ theorem v_bcaa88acfdae : Encloses (250079 / 5) (250079 / 5) (250079 / 5) (0) (0)
 theorem v_bcb3258f37df : Encloses (603926990816987241 / 10000000000000000000) (301963495408493621 / 5000000000000000000) (3 / 50) (1 / 8000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
+/-- `19800 + 225*pi`, first used by `sheet.flange.5c1732f229`. -/
+theorem v_bcb416439995 : Encloses (102534291735288517 / 5000000000000) (41013716694115407 / 2000000000000) (19800) (225) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `1324/3*pi`, first used by `asm.socket.1b9e3c974a`. -/
 theorem v_bcb6ff6258b2 : Encloses (138648955778429541 / 100000000000000) (69324477889214771 / 50000000000000) (0) (1324 / 3) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -783,26 +803,6 @@ theorem v_bf742e55ddfa : Encloses (191779510294966497 / 10000000000000000000) (9
 
 /-- `5499999997/5*pi`, first used by `contact.coaxial.4f385f685b`. -/
 theorem v_bf75f626360d : Encloses (345575191706381697 / 100000000) (172787595853190849 / 50000000) (0) (5499999997 / 5) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `-331776/5*pi`, first used by `mass.inertia.c0c79c905d`. -/
-theorem v_bfba9908c539 : Encloses (-(208461008847481449 / 1000000000000)) (-(26057626105935181 / 125000000000)) (0) (-(331776 / 5)) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `6200 + 482*pi`, first used by `state.undo.07cfccacf0`. -/
-theorem v_bfce1605b7e7 : Encloses (385712382951514017 / 50000000000000) (154284953180605607 / 20000000000000) (6200) (482) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `11/25000*pi + 33/200000*pi^2`, first used by `surface.sweep.e4eb00128f`. -/
-theorem v_bfdf355cf972 : Encloses (301078549375925319 / 100000000000000000000) (7526963734398133 / 2500000000000000000) (0) (11 / 25000) (33 / 200000) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `78000 + 500*pi`, first used by `history.edit.67e792b9c6`. -/
-theorem v_c01202ce4f43 : Encloses (397853981633974483 / 5000000000000) (795707963267948967 / 10000000000000) (78000) (500) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `100045`, first used by `prim.box.394c7a86b1`. -/
-theorem v_c01f7ca564b2 : Encloses (100045) (100045) (100045) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

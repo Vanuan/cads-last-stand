@@ -757,6 +757,34 @@ def _refuse_job(it):
     return it["id"], bad
 
 
+def _sheet_job(it):
+    """sheet.flange: every section across X is the same, so the volume is the width times the
+    section's area, found by lines along Z at 60000 places across it. The section is the
+    sheet's middle line thickened by t on straight parts and on ring sectors alike, so its
+    area over t is the middle line's length; the flat pattern takes the line at K t instead
+    of t / 2, which moves each bend's arc by (K - 1/2) t a, a = 2 atan(tan_half)."""
+    if not it.get("expected"):
+        return it["id"], []
+    base = _steps(it, "sheet_base")[0]
+    t, K = float(Q(base["t"])), float(Q(base["k"]))
+    w = max(float(Q(p[0])) for p in base["profile"]["points"])
+    lines, lo, hi = I._lines(I.unplaced(it["reference"]))
+    m = 60000
+    dy = (hi[1] - lo[1]) / m
+    sec = dy * sum(t1 - t0 for k in range(m)
+                   for t0, _, t1, _ in lines.chord((w / 2, lo[1] + (k + 0.5) * dy, lo[2] - 1.0), (0.0, 0.0, 1.0)))
+    bad = []
+    want = float(I.mid(it["expected"]["volume"]))
+    if abs(w * sec - want) > VOLUME_TOL * want:
+        bad.append("volume: lines %.9g vs closed form %.9g" % (w * sec, want))
+    flat = w * sec / t + sum((K - 0.5) * t * w * 2 * math.atan(float(Q(f["tan_half"])))
+                             for f in _steps(it, "sheet_flange"))
+    want = float(I.mid(it["expected"]["measures"]["flat_area"]))
+    if abs(flat - want) > VOLUME_TOL * want:
+        bad.append("flat area: from the section %.9g vs closed form %.9g" % (flat, want))
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
@@ -764,7 +792,7 @@ MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.off
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
                 "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job,
                 "mold.split": _mold_job, "frame.members": _frame_job,
-                "refuse.input": _refuse_job}
+                "refuse.input": _refuse_job, "sheet.flange": _sheet_job}
 
 
 def _call(job):

@@ -1,13 +1,13 @@
 {
-  "core": 4509,
+  "core": 4524,
   "counts": {
     "class": {
       "convention": 181,
       "degenerate": 695,
       "empty": 75,
-      "invalid": 49,
+      "invalid": 52,
       "nonmanifold": 205,
-      "regular": 7758,
+      "regular": 7770,
       "subtol": 2443
     },
     "family": {
@@ -127,7 +127,7 @@
       "seam.pole_notch": 148,
       "seam.slot_cyl": 132,
       "seam.torus_meridian": 148,
-      "sheet.flange": 5,
+      "sheet.flange": 20,
       "sketch.constrained": 20,
       "sketch.extrude": 24,
       "sketch.extrude_on": 24,
@@ -165,7 +165,7 @@
     "label": {
       "application": 615,
       "kernel": 10194,
-      "modeler": 597
+      "modeler": 612
     },
     "subsystem": {
       "assembly": 301,
@@ -196,7 +196,7 @@
       "primitive": 105,
       "query": 110,
       "seam": 428,
-      "sheet": 5,
+      "sheet": 20,
       "sketch": 629,
       "state": 20,
       "subdivision": 20,
@@ -205,13 +205,13 @@
       "validation": 20
     }
   },
-  "items": 11406,
+  "items": 11421,
   "relative_allowance": "0.000000001",
-  "scored": 11225,
-  "sha256": "2b47afbb5e71b549efcc8cc877e59f0f7bee5203d5597c2bc8ea239395e80eae",
+  "scored": 11240,
+  "sha256": "316757c6047f5f1e5425468fe74f830ab026e729c287dc034e8aafd385d6bf38",
   "size_box_mm": "500000",
-  "tier_A": 8740,
-  "tier_B": 1425,
+  "tier_A": 8743,
+  "tier_B": 1434,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",

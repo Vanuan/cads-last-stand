@@ -1185,6 +1185,24 @@ with two square flanges on the edges y = 0 and y = 60: 2 · 100 · (50 + 15 + 15
 no solid has those faces, and it must be refused. The flat area's band is τ times the
 blank's perimeter (each edge moved by τ).
 
+New designs in 0.7.0, the same rule for a sheet t thick on w × lb, inner radius R, K-factor
+K, a bend whose half angle has tangent θ (cos a = (1 − θ²)/(1 + θ²), sin a = 2θ/(1 + θ²)):
+the setback (R + t)θ comes off the sheet and off the flange of height H, so with one
+flange V = t w (lb + H − 2(R + t)θ) + (a/2)((R + t)² − R²) w and the flat pattern w (lb +
+H − 2(R + t)θ + a (R + K t)); a channel has both, its sheet lb − 2(R + t)θ. Designs (w, lb,
+t, R, K, θ, H): square_thick (80, 50, 3, 2, 0.4, 1, 25), 15600 + 420π, flat 5200 + 128π;
+square_thin (120, 70, 1, 1, 0.3, 1, 15); acute_k25 (100, 60, 2, 4, 0.25, 0.5, 30);
+obtuse_big_R (60, 40, 1.5, 10, 0.5, 2, 40); shallow (100, 60, 2, 3, 0.5, 0.25, 20), a =
+atan(8/15); steep (50, 80, 1, 2, 0.5, 4, 30), a = π − atan(8/15); open_112 (90, 50, 2, 2,
+0.4, 1.5, 25), a = π − atan(12/5); low_23 (70, 45, 2.5, 5, 0.33, 0.2, 18), a = atan(5/12);
+near_74 (110, 55, 1.2, 1.8, 0.45, 0.75, 22), a = atan(24/7); channels channel_thin (150,
+80, 1, 1, 0.5, 1, 30), channel_acute (100, 100, 2, 3, 0.5, 0.5, 25) and channel_obtuse
+(80, 120, 1.5, 2.5, 0.4, 2, 35). Refused: short_obtuse (θ = 2, H = 8 < 10), short_thin (R
+= 4, t = 1, θ = 0.5, H = 2 < 2.5), short_base (a sheet 4 long under a setback of 5).
+tests/test_floor.py measures each part's section across X by lines along Z (the volume
+is w times it) and takes the flat pattern from it: the section's area over t is its
+middle line, moved by (K − 1/2) t a at each bend.
+
 ## File exchange
 
 io.iges and io.step_inch: the body that comes back is the body that went in: a holed

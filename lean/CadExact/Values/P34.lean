@@ -5,6 +5,26 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `141/31250*pi`, first used by `chain.chamfer_cap.0fce335581`. -/
+theorem v_e81f455d034e : Encloses (14174866052997147 / 1000000000000000000) (141748660529971471 / 10000000000000000000) (0) (141 / 31250) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `54200`, first used by `sketch.revolve_axis.ed44f86692`. -/
+theorem v_e820bda64231 : Encloses (54200) (54200) (54200) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `722/15625*pi`, first used by `isect.torus_cyl.4662a0dcdd`. -/
+theorem v_e82fd581dcc0 : Encloses (29033342667415433 / 200000000000000000) (72583356668538583 / 500000000000000000) (0) (722 / 15625) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `320000000000000 - 2468750000*pi`, first used by `bool.blind.69f27c6a79`. -/
+theorem v_e84e45ba7cf3 : Encloses (6399844883862729 / 20) (319992244193136451 / 1000) (320000000000000) (-(2468750000)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `527/62500 + 1/800*pi`, first used by `chain.tray.795089b445`. -/
+theorem v_e863809116b2 : Encloses (24717981633974483 / 2000000000000000000) (3862184630308513 / 312500000000000000) (527 / 62500) (1 / 800) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `79999999999999999/5000`, first used by `contact.edge.8e8cfb76a1`. -/
 theorem v_e86565669d33 : Encloses (79999999999999999 / 5000) (79999999999999999 / 5000) (79999999999999999 / 5000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -783,26 +803,6 @@ theorem v_ef4e79750308 : Encloses (-(6250234000243 / 31250000)) (-(6250234000243
 
 /-- `3456*pi`, first used by `pattern.circular.7fcbd48be6`. -/
 theorem v_ef5e99c3da91 : Encloses (54286721054031627 / 5000000000000) (21714688421612651 / 2000000000000) (0) (3456) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `134216 - 14400*pi`, first used by `topo.cross_holes.5a09e9af99`. -/
-theorem v_ef5ee5f87aa0 : Encloses (889770657883069773 / 10000000000000) (444885328941534887 / 5000000000000) (134216) (-(14400)) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `2251/125000 + 1/2500*pi`, first used by `chain.mirror_tray.76e159a1fc`. -/
-theorem v_ef6a6e441997 : Encloses (48161592653589793 / 2500000000000000000) (192646370614359173 / 10000000000000000000) (2251 / 125000) (1 / 2500) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `15516000000400000000007/6000000000000*pi`, first used by `chain.chamfer_cap.8ff142508c`. -/
-theorem v_ef6f81aebc9b : Encloses (406207930119632241 / 50000000) (812415860239264483 / 100000000) (0) (15516000000400000000007 / 6000000000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `1728*pi`, first used by `mass.inertia.8c530f1cf1`. -/
-theorem v_ef6ffad9f7de : Encloses (542867210540316271 / 100000000000000) (33929200658769767 / 6250000000000) (0) (1728) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `899999880000003/100000000000*pi`, first used by `surface.thicken_axis.4efea8870d`. -/
-theorem v_ef7d7387ea97 : Encloses (28274330112397049 / 1000000000000) (282743301123970491 / 10000000000000) (0) (899999880000003 / 100000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

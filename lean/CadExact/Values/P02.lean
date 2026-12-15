@@ -429,6 +429,10 @@ theorem v_114660d3dec6 : Encloses (100352424579008037 / 10000000000000) (5017621
 theorem v_114df955a1d2 : Encloses (27641592527926087 / 2500000000000) (110566370111704349 / 10000000000000) (9800) (24999999 / 62500) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
+/-- `15600 + 420*pi`, first used by `sheet.flange.5311b136df`. -/
+theorem v_1150f66710f5 : Encloses (169194689145077131 / 10000000000000) (42298672286269283 / 2500000000000) (15600) (420) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `2325`, first used by `subdiv.creased.bc45681e92`. -/
 theorem v_11514b51547b : Encloses (2325) (2325) (2325) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_14a6b81a0d07 : Encloses (503073703594845557 / 100000) (251536851797422
 
 /-- `1999999999999/125000000`, first used by `contact.edge.0b2c691911`. -/
 theorem v_14a9a0e87e73 : Encloses (1999999999999 / 125000000) (1999999999999 / 125000000) (1999999999999 / 125000000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `54/625*pi`, first used by `bool.napkin.44ddac68da`. -/
-theorem v_14ac2f029581 : Encloses (54286721054031627 / 200000000000000000) (33929200658769767 / 125000000000000000) (0) (54 / 625) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

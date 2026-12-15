@@ -18,11 +18,12 @@ The angles have rational tangents of a half angle (tan(a / 2) = 1, 1/2, 2: a = 9
 A flange shorter than its setback has no flat part and no solid: it must be refused.
 One placement and one size per design.
 """
+import math
 from fractions import Fraction as Q
 
 from . import solid as S
 from .exact import PI, atan, q
-from .fam_base import family
+from .fam_base import family, fmt
 from .item import Core, D, P, pick, TAU
 
 SUB = "sheet"
@@ -57,14 +58,101 @@ def _core(case, text, build, ref, v, flat, per):
 
 
 CASES = ["square", "acute", "obtuse", "channel", "short"]
+# 0.7.0: (w, lb, t, R, K, tan(a/2), H, flanges): the sheet on (0, 0) to (w, lb), a flange from
+# the edge y = lb (1) or from both long edges (2); an H or lb shorter than the setback is refused
+ADDED = {
+    "square_thick": (80, 50, 3, 2, "0.4", 1, 25, 1),
+    "square_thin": (120, 70, 1, 1, "0.3", 1, 15, 1),
+    "acute_k25": (100, 60, 2, 4, "0.25", "0.5", 30, 1),
+    "obtuse_big_R": (60, 40, "1.5", 10, "0.5", 2, 40, 1),
+    "shallow": (100, 60, 2, 3, "0.5", "0.25", 20, 1),
+    "steep": (50, 80, 1, 2, "0.5", 4, 30, 1),
+    "open_112": (90, 50, 2, 2, "0.4", "1.5", 25, 1),
+    "low_23": (70, 45, "2.5", 5, "0.33", "0.2", 18, 1),
+    "near_74": (110, 55, "1.2", "1.8", "0.45", "0.75", 22, 1),
+    "channel_thin": (150, 80, 1, 1, "0.5", 1, 30, 2),
+    "channel_acute": (100, 100, 2, 3, "0.5", "0.5", 25, 2),
+    "channel_obtuse": (80, 120, "1.5", "2.5", "0.4", 2, 35, 2),
+    "short_obtuse": (100, 60, 2, 3, "0.5", 2, 8, 1),
+    "short_thin": (80, 50, 1, 4, "0.5", "0.5", 2, 1),
+    "short_base": (100, 4, 2, 3, "0.5", 1, 20, 1),
+}
 
 
-@family("sheet.flange", SUB, [], [dict(ONE, case=c) for c in CASES],
+def _angle(th):
+    """cos a, sin a, a and words for the bend whose half angle has tangent th."""
+    c, sn = (1 - th * th) / (1 + th * th), 2 * th / (1 + th * th)
+    if c == 0:
+        return c, sn, PI / 2, "90 degrees"
+    a = atan(sn / c) if c > 0 else PI - atan(sn / -c)
+    deg = math.degrees(2 * math.atan(float(th)))
+    return c, sn, a, "the angle whose tangent is %s (about %.2f degrees)" % (sn / c, deg)
+
+
+def _one_flange(w, lb, t, R, th, c, sn, H):
+    """The bend and the flange at the edge y = lb, where the flat sheet ends (y) and the
+    flange's flat length."""
+    yA, zA = lb - (R + t) * th, R + t
+    ls = H - (R + t) * th
+    ring = S.diff(S.cyl(R + t, w, base=(0, yA, zA), axis="+x"), S.cyl(R, w, base=(0, yA, zA), axis="+x"))
+    bend = S.inter(ring, S.half((0, -1, 0), -yA), S.half((0, c, sn), c * yA + sn * zA))
+    M = tuple(tuple(Q(x) for x in row) for row in ((1, 0, 0), (0, sn, c), (0, -c, sn)))
+    flange = S.place(S.box((0, R, 0), (w, R + t, ls)), (0, yA, zA), M)
+    return S.union(bend, flange), yA, ls
+
+
+def _added(case):
+    w, lb, t, R, K, th, H, n = (Q(x) for x in ADDED[case])
+    c, sn, a, said = _angle(th)
+    base = {"op": "sheet_base", "name": "A", "plane": PLANE,
+            "profile": {"kind": "polygon", "points": [P(0, 0), P(w, 0), P(w, lb), P(0, lb)]},
+            "t": D(t), "R": D(R), "k": D(K)}
+    head = ("A sheet %s thick on the rectangle (0, 0) to (%s, %s) in the plane z = 0, on its +Z side, with inner bend "
+            "radius %s and K-factor %s" % (fmt(t), fmt(w), fmt(lb), fmt(R), fmt(K)))
+
+    def flange(y):
+        return {"op": "sheet_flange", "body": "A", "edge": pick((w / 2, y, t), t), "tan_half": D(th), "H": D(H)}
+
+    ask = {"op": "measure", "what": ["flat_area"], "body": "A"}
+    setback = (R + t) * th
+    edges = [lb] if n == 1 else [lb, Q(0)]
+    build = [base] + [flange(y) for y in edges] + [ask]
+    where = ("from its edge y = %s" % fmt(lb)) if n == 1 else ("from its edges y = %s and y = 0" % fmt(lb))
+    if H <= setback or lb <= n * setback:
+        short = ("%s high from the outer virtual sharp (less than its bend's setback of %s)" % (fmt(H), fmt(setback))
+                 if H <= setback else "%s high from the outer virtual sharp, on a sheet only %s long (less than the "
+                 "bend's setback of %s)" % (fmt(H), fmt(lb), fmt(setback)))
+        text = head + "; a flange bent up %s through %s, %s. Then report the flat pattern's area." % (where, said, short)
+        return Core("sheet.flange", SUB, dict(case=case), text, build, "invalid")
+    one, yA, ls = _one_flange(w, lb, t, R, th, c, sn, H)
+    if n == 1:
+        ref = S.union(S.box((0, 0, 0), (w, yA, t)), one)
+        flat_len = yA + ls
+    else:
+        other = S.place(one, (w, lb, 0), tuple(tuple(Q(x) for x in row) for row in ((-1, 0, 0), (0, -1, 0), (0, 0, 1))))
+        ref = S.union(S.box((0, lb - yA, 0), (w, yA, t)), one, other)
+        flat_len = (2 * yA - lb) + 2 * ls
+    v = q(t * w * flat_len) + a * ((R + t) ** 2 - R * R) * w * n / 2
+    fl = q(w * flat_len) + a * (R + K * t) * w * n
+    text = head + ("; %s bent up %s through %s, %s %s high from %s outer virtual sharp (the outer faces, continued, "
+                   "meet in the rectangle's edge). Then report the flat pattern's area."
+                   % ("a flange" if n == 1 else "flanges", where, said, "" if n == 1 else "each", fmt(H),
+                      "its" if n == 1 else "its own"))
+    text = text.replace(",  ", ", ")
+    per = 2 * (w + lb + 2 * H)
+    measures = {"flat_area": (fl, TAU * per + Q(1, 10 ** 9) * 10 ** 4)}
+    return Core("sheet.flange", SUB, dict(case=case), text, build, ref=ref, volume=v,
+                area_hi=q(2 * (w + 2 * t) * (lb + 2 * H + 2 * t) + 4 * t * (lb + 2 * H) + 1000), measures=measures)
+
+
+@family("sheet.flange", SUB, [], [dict(ONE, case=c) for c in CASES] + [dict(ONE, case=c, _since="0.7.0") for c in ADDED],
         "A 2 thick sheet on a 100 x 60 rectangle with a flange bent up from one edge at 90 "
         "degrees, at a 3-4-5 angle and at its supplement, and from two opposite edges (a "
         "channel); the volume and the flat pattern's area from the bend allowance a (R + K t). "
         "A flange shorter than its setback must be refused.", label=LABEL)
 def sheet_flange(case):
+    if case in ADDED:
+        return _added(case)
     base = {"op": "sheet_base", "name": "A", "plane": PLANE,
             "profile": {"kind": "polygon", "points": [P(0, 0), P(W, 0), P(W, LB), P(0, LB)]},
             "t": D(T), "R": D(R), "k": D(K)}

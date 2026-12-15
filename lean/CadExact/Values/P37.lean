@@ -5,6 +5,26 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `3256499/1250 + 8993501/5000*pi`, first used by `blend.fillet_edges.bf6bc17dcc`. -/
+theorem v_fd3df23f50a8 : Encloses (825598253433049181 / 100000000000000) (412799126716524591 / 50000000000000) (3256499 / 1250) (8993501 / 5000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `1400*pi^2`, first used by `topo.torus.33fc1275b3`. -/
+theorem v_fd412ff3d358 : Encloses (6908723080762551 / 500000000000) (138174461615251021 / 10000000000000) (0) (0) (1400) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `4800 - 450*pi`, first used by `bool.hole.272ac7cbbc`. -/
+theorem v_fd423090fda3 : Encloses (42328541323557413 / 12500000000000) (67725666117691861 / 20000000000000) (4800) (-(450)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `15600081/1562500`, first used by `isect.cone_ball.7f1f0cd4dc`. -/
+theorem v_fd46b1c9f26d : Encloses (15600081 / 1562500) (15600081 / 1562500) (15600081 / 1562500) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `3000`, first used by `prim.box.86f617deb0`. -/
+theorem v_fd4a8ecb534f : Encloses (3000) (3000) (3000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `14256`, first used by `blend.chamfer_angle.1621ae3627`. -/
 theorem v_fd4f98ea0006 : Encloses (14256) (14256) (14256) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
