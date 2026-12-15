@@ -11,7 +11,8 @@ A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For eac
 And for every design, old or new: none is another of its family at another size, read from
 the builds (prim.sphere excepted: a ball has one length).
 Families whose items have no reference solid, or ask for other measures, have their own
-checks below.
+checks below; so does many.features, whose thousands of small features are past what a grid
+of lines resolves: its volumes and areas are summed again from the steps, exactly.
 """
 import collections
 import copy
@@ -120,8 +121,12 @@ def _solid(it):
     return BUILDERS[it["family"]](it)
 
 
+# families measured again from their steps instead of by lines across the reference solid
+BY_STEPS = {"many.features"}
+
+
 def _measurable(it):
-    return (it is not None and it.get("expected") and not it.get("overlap")
+    return (it is not None and it.get("expected") and not it.get("overlap") and it["family"] not in BY_STEPS
             and (it.get("reference") is not None or it["family"] in BUILDERS))
 
 
@@ -861,6 +866,24 @@ def _call(job):
     return fn(it)
 
 
+def _many_job(it):
+    """many.features: the volume and area summed from the steps (tests/independent.py,
+    many_sums), every premise of the sums proven, compared with the closed form."""
+    try:
+        V, A, bad = I.many_sums(it)
+    except (ValueError, KeyError) as e:
+        return it["id"], [str(e)]
+    for key, got in (("volume", V), ("area", A)):
+        want = it["expected"][key].get("qpi")
+        if want is None or set(want) - {"0", "1"}:
+            bad.append("%s: no closed form in pi to compare" % key)
+            continue
+        if [Q(want.get("0", "0")), Q(want.get("1", "0"))] != got:
+            bad.append("%s: the steps give %s + %s pi, the closed form %s"
+                       % (key, got[0], got[1], it["expected"][key]["exact"]))
+    return it["id"], bad
+
+
 # Fields of a build step whose numbers are not lengths (directions, turns, counts, ratios,
 # angles, indices), and fields that only name a body or say how far a pick may stray.
 NOT_LENGTH = {"axis", "dir", "dir2", "normal", "x", "rotation", "pull", "count", "count2", "turns", "tan",
@@ -1073,6 +1096,34 @@ class Floor(unittest.TestCase):
         self.assertEqual(len(I.poly_edges(S.union(cube, S.box((60, 0, 0), (70, 40, 25))))), 12)
         self.assertEqual(len(I.poly_edges(S.union(cube, S.box((60, 0, 0), (70, 20, 25))))), 18)
 
+    def test_many_features_summed_from_the_steps(self):
+        """many.features, every design old and new: the volume and area again from the steps."""
+        jobs = [(_many_job, it) for it in ITEMS.values() if it["family"] == "many.features"]
+        self.assertGreaterEqual(len(jobs), 20)
+        with Pool() as pool:
+            bad = [(n, p) for n, p in pool.map(_call, jobs, chunksize=1) if p]
+        self.assertEqual(bad, [])
+
+    def test_the_sums_see_features_that_meet(self):
+        it = next(i for i in ITEMS.values() if i["family"] == "many.features" and i["params"]["case"] == "holes_1000")
+        moved = copy.deepcopy(it)
+        moved["build"][2]["base"][0] = "8"            # the second hole 3 from the first, both radius 2
+        self.assertTrue(any("meet" in p for p in _many_job(moved)[1]))
+        moved = copy.deepcopy(it)
+        moved["build"][1]["base"][0] = "1"            # the first hole 1 from the plate's side
+        self.assertTrue(any("edge" in p for p in _many_job(moved)[1]))
+        rounds = next(i for i in ITEMS.values() if i["family"] == "many.features" and i["params"]["case"] == "fillets_200")
+        moved = copy.deepcopy(rounds)
+        moved["build"][-1]["r"] = "5"                 # a round as wide as half the block
+        self.assertTrue(any("narrower" in p for p in _many_job(moved)[1]))
+        moved = copy.deepcopy(rounds)                 # the first block's picks are sqrt 50 from the plate's top edges
+        moved["build"][-1]["edges"] = [dict(e, margin="7.1") for e in moved["build"][-1]["edges"]]
+        self.assertTrue(any("base's edge" in p for p in _many_job(moved)[1]))
+        fours = next(i for i in ITEMS.values() if i["family"] == "many.features" and i["params"]["case"] == "fillets_400")
+        moved = copy.deepcopy(fours)                  # a block 4 from the next, nearer than the picks' margin 5
+        next(st for st in moved["build"] if st.get("name") == "B1")["min"][0] = "22"
+        self.assertTrue(any("meet" in p for p in _many_job(moved)[1]))
+
     def test_every_constrained_sketch_fixes_its_shape(self):
         """The designs before 0.7.0 too: solved from many starts, one area or none."""
         jobs = [(_constrained_job, it) for it in ITEMS.values() if it["family"] == "sketch.constrained"]
@@ -1101,7 +1152,8 @@ class Floor(unittest.TestCase):
 
     def test_volumes_against_the_reference_solids(self):
         jobs = [it for fam, params, design in NEW for it in _sizes(design)
-                if it.get("reference") is not None and it.get("expected") and not it.get("overlap")]
+                if it.get("reference") is not None and it.get("expected") and not it.get("overlap")
+                and fam["name"] not in BY_STEPS]
         with Pool() as pool:
             bad = [(n, p) for n, p in pool.map(_volume_job, jobs, chunksize=1) if p]
         self.assertEqual(bad, [])

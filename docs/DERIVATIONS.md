@@ -1349,6 +1349,87 @@ many.features: the answers are elementary; the count is the test.
 A program that has not finished when the adapter's time limit runs out reports a timeout;
 the judge reads it as a hang, not as a wrong answer.
 
+New designs in 0.7.0, one item each, keep to the same premises, so each answer is a sum
+over the features. No two features meet; every cut lies inside the plate (or disc), clear
+of its edge, and opens from its top face; every boss stands on the top; every round is on
+one vertical edge of one block, with 2r less than either face beside it. Then, in a plate
+t thick, a through hole of radius r takes πr²t and adds 2πrt − 2πr² of area; a blind hole
+d deep takes πr²d and adds 2πrd (its floor gives back the top it removes); a pocket a x b,
+d deep, takes abd and adds 2(a + b)d; a slot a x b through the plate takes abt and adds
+2(a + b)t − 2ab; a boss adds its own volume and its sides (its top covers as much of the
+plate's top as it adds); and a round of radius r on an edge h long takes (1 − π/4)r²h and
+changes the area by (π/2 − 2)rh (the corner its block's top loses, the plate's top gains).
+- holes_staggered: a 300 x 260 x 4 plate (312000; area 160480) and 2,400 holes of radius
+  1.5, cut one step at a time in rows 5 apart staggered by 3, so the nearest centres are
+  √34 apart: 312000 − 2400 · 9π = 312000 − 21600π; 160480 + 2400 · 7.5π = 160480 + 18000π.
+  Trap: one hole missing (+9π).
+- pattern_row: a 4000 x 8 x 3 bar (96000; 88048), a hole of radius 1 patterned 1,000 times
+  4 apart: 96000 − 3000π; 88048 + 4000π. Trap: not patterned (96000 − 3π).
+- pattern_100x100: a 200 x 200 x 1 plate (40000; 80800), a hole of radius 0.5 patterned
+  100 x 100, 2 apart: 40000 − 10000 · π/4 = 40000 − 2500π; 80800 + 10000 · π/2 = 80800 +
+  5000π. Traps: one row only (40000 − 25π), not patterned (40000 − π/4).
+- pattern_skewed: a 350 x 200 x 3 plate (210000; 143300), a hole of radius 1 patterned 40
+  times 5 apart along X and 45 times 5 apart along (0.6, 0.8, 0): centres (10 + 5i + 3j,
+  10 + 4j), the nearest √20 apart: 210000 − 1800 · 3π = 210000 − 5400π; 143300 + 1800 · 4π
+  = 143300 + 7200π. Traps: one row only (210000 − 120π), not patterned (210000 − 3π).
+- blind_holes: a 260 x 160 x 8 plate (332800; 89920), 51 x 31 = 1,581 blind holes of radius
+  1.5, 5 deep: 332800 − 1581 · 11.25π = 332800 − 17786.25π; 89920 + 1581 · 15π = 89920 +
+  23715π. Traps: one hole missing (+11.25π), holes through (332800 − 28458π).
+- two_radii: a 200 x 200 x 5 plate (200000; 84000), 800 holes of radius 2 and 800 of radius
+  0.8 in a checkerboard 5 apart: 200000 − 5π(3200 + 512) = 200000 − 18560π; 84000 + 800 ·
+  12π + 800 · 6.72π = 84000 + 14976π. Trap: every hole radius 2 (200000 − 32000π).
+- pockets: a 300 x 200 x 6 plate (360000; 126000), 42 x 49 = 2,058 pockets 5 x 2, 2 deep:
+  360000 − 2058 · 20 = 318840; 126000 + 2058 · 28 = 183624. Trap: one pocket missing
+  (318860).
+- slots: a 244 x 120 x 3 plate (87840; 60744), 60 x 10 = 600 slots 1 x 10 through it:
+  87840 − 600 · 30 = 69840; 60744 + 600 · 46 = 88344. Trap: one slot missing (69870).
+- studs: a 200 x 200 x 3 plate (120000; 82400) and 1,600 studs 2 x 2 x 3: 120000 + 1600 · 12
+  = 139200; 82400 + 1600 · 24 = 120800. Trap: one stud missing (139188).
+- pins: a 160 x 160 x 3 plate (76800; 53120) and 900 pins of radius 1 and height 6: 76800
+  + 5400π; 53120 + 900 · 12π = 53120 + 10800π. Trap: one pin missing (−6π).
+- fillets_400: a 400 x 200 x 5 plate and 100 blocks 8 x 5 x 12 (448000; 166000 + 100 · 312
+  = 197200), the 400 vertical edges rounded with radius 1.5, each taking 27 − 6.75π and
+  changing the area by 9π − 36: 448000 − 10800 + 2700π = 437200 + 2700π; 197200 − 14400 +
+  3600π = 182800 + 3600π. Trap: not rounded (448000).
+- fillets_1024: a 132 x 132 x 3 plate and 256 blocks 4 x 4 x 3 (64560; 36432 + 256 · 48 =
+  48720), the 1,024 vertical edges rounded with radius 0.5, each taking 0.75 − 0.1875π and
+  changing the area by 0.75π − 3: 64560 − 768 + 192π = 63792 + 192π; 48720 − 3072 + 768π =
+  45648 + 768π. Trap: not rounded (64560).
+- fillets_two_radii: a 200 x 100 x 4 plate and 60 blocks 6 x 6 x 8 (97280; 42400 + 60 · 192
+  = 53920); 120 edges rounded with radius 1 (each 8 − 2π; area 4π − 16) and, in a second
+  step, 120 with radius 2 (each 32 − 8π; area 8π − 32): 97280 − 4800 + 1200π = 92480 +
+  1200π; 53920 − 5760 + 1440π = 48160 + 1440π. Traps: not rounded (97280), every edge
+  radius 1 (95360 + 480π).
+- disc_holes: a disc of radius 100 and height 3 (30000π; 20000π + 600π = 20600π) and a
+  hole of radius 1 at (4i, 4j) for each pair of integers with i² + j² at most 529. Their
+  number N is the count of lattice points within 23 of the origin, one column of
+  2⌊√(529 − i²)⌋ + 1 for each i from −23 to 23: N = 1653. The farthest centre is 92 from
+  the axis, so every hole is 7 inside the rim: 30000π − 3Nπ = 25041π; 20600π + 4Nπ =
+  27212π. Trap: one hole missing (25044π).
+- disc_pattern: a disc of radius 150 and height 2 (45000π; 45600π) and a hole of radius 0.8
+  patterned 70 x 70, 3 apart, from (−103.5, −103.5); the farthest centre is 103.5√2 <
+  146.4 from the axis: 45000π − 4900 · 1.28π = 38728π; 45600π + 4900 · 1.92π = 55008π.
+  Traps: one row only (44910.4π), not patterned (44998.72π).
+- holes_and_studs: a 200 x 150 x 4 plate (120000; 62800) and, on a grid 5 apart in a
+  checkerboard, 600 holes of radius 1 and 600 studs 2 x 2 x 2: 120000 − 2400π + 4800 =
+  124800 − 2400π; 62800 + 600 · 6π + 600 · 16 = 72400 + 3600π. Traps: no studs (120000 −
+  2400π), no holes (124800).
+- pattern_blind: a 183 x 123 x 6 plate (135054; 48690), a blind hole of radius 1.2, 4 deep,
+  patterned 60 x 40, 3 apart: 135054 − 2400 · 5.76π = 135054 − 13824π; 48690 + 2400 · 9.6π
+  = 48690 + 23040π. Traps: not patterned (135054 − 5.76π), holes through (135054 −
+  20736π).
+
+tests/test_floor.py does these sums again for every many.features item, the three older
+ones too, from the steps rather than from this page (tests/independent.py, many_sums): it
+reads each cut, boss, pattern copy and round off the build, proves each premise in
+fractions (each feature inside the base and clear of its edge, each cut from the top and
+each boss on it, no two features meeting or, where there are picks, nearer than a pick's
+margin, each round on one block's vertical edge once and narrower than half the block,
+each pick's margin no more than its distance to the next edge), and adds the volume and
+area up as a rational number plus a rational multiple of π, which must equal the closed
+form exactly. A grid of lines across the reference solid does not resolve thousands of
+features a millimetre wide, so the sampled checks pass over this family.
+
 ## Sketch offsets
 
 sketch.offset: every side of the polygon moves d along its outward normal and neighbours

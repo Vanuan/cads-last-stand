@@ -19,6 +19,7 @@ crossings and their normals are found with their own line-primitive formulas her
 cadexact.numeric's.
 """
 import bisect
+import collections
 import math
 from fractions import Fraction as Q
 
@@ -1234,3 +1235,186 @@ def poly_edges(node):
 def edge_lengths2(node):
     """The squares of the lengths of the edges of a solid made of blocks and half-spaces."""
     return [_pdot(_padd(b, a, -1), _padd(b, a, -1)) for a, b in poly_edges(node)]
+
+
+# --- many.features: the volume and area summed from the steps, exactly -------------------
+#
+# A part with thousands of small features is past what a grid of lines resolves, and it
+# needs none: the steps say what it is. Each feature's footprint (a box or a disc on the
+# plate's plane) is read from its step, every pattern spelled out copy by copy; then it is
+# proven, in fractions, that the features never meet (so their volumes and areas add) and
+# that each lies where the sums assume, and the sums are compared with the closed form.
+
+def _many_footprint(st, dx=0, dy=0):
+    """(kind, x0, y0, x1, y1, z0, z1): a box's corners, or a +Z cylinder's centre and radius
+    (as x0, y0 and x1), moved by (dx, dy)."""
+    if st["op"] == "box":
+        (x, y, z), (a, b, c) = [Q(v) for v in st["min"]], [Q(v) for v in st["size"]]
+        return ("box", x + dx, y + dy, x + dx + a, y + dy + b, z, z + c)
+    if st["op"] == "cylinder" and st["axis"] == "+z":
+        x, y, z = [Q(v) for v in st["base"]]
+        return ("disc", x + dx, y + dy, Q(st["r"]), None, z, z + Q(st["h"]))
+    raise ValueError("a feature the check does not read: %s" % st)
+
+
+def _many_reach(f):
+    """The footprint's box in the plane."""
+    if f[0] == "box":
+        return f[1], f[2], f[3], f[4]
+    return f[1] - f[3], f[2] - f[3], f[1] + f[3], f[2] + f[3]
+
+
+def _many_apart(f, g, m=0):
+    """Whether two footprints are more than m apart in the plane (exact)."""
+    if f[0] == "box" and g[0] == "box":
+        dx = max(0, g[1] - f[3], f[1] - g[3])
+        dy = max(0, g[2] - f[4], f[2] - g[4])
+        return (dx > 0 or dy > 0) and dx * dx + dy * dy > m * m
+    if f[0] == "disc" and g[0] == "disc":
+        return (f[1] - g[1]) ** 2 + (f[2] - g[2]) ** 2 > (f[3] + g[3] + m) ** 2
+    if f[0] == "disc":
+        f, g = g, f
+    nx, ny = min(max(g[1], f[1]), f[3]), min(max(g[2], f[2]), f[4])
+    return (nx - g[1]) ** 2 + (ny - g[2]) ** 2 > (g[3] + m) ** 2
+
+
+def _many_inside(base, f):
+    """Whether a footprint lies inside the base's, clear of its edge (exact)."""
+    x0, y0, x1, y1 = _many_reach(f)
+    if base[0] == "box":
+        return base[1] < x0 and base[2] < y0 and x1 < base[3] and y1 < base[4]
+    cx, cy, R = base[1], base[2], base[3]
+    if f[0] == "disc":
+        return f[3] < R and (f[1] - cx) ** 2 + (f[2] - cy) ** 2 < (R - f[3]) ** 2
+    return all((x - cx) ** 2 + (y - cy) ** 2 < R * R for x in (x0, x1) for y in (y0, y1))
+
+
+def many_parts(it):
+    """The base's footprint, the features (mode, footprint) with every pattern spelled out,
+    and the rounds (radius, pick point, margin)."""
+    steps = it["build"]
+    base = _many_footprint(steps[0])
+    if steps[0].get("mode") != "new":
+        raise ValueError("the first step is not the base")
+    named, feats, rounds = {}, [], []
+    for st in steps[1:]:
+        if st["op"] in ("box", "cylinder"):
+            if st["mode"] not in ("join", "cut") or st["target"] != steps[0]["name"]:
+                raise ValueError("a step neither joined to the base nor cut from it")
+            named[st["name"]] = st
+            feats.append((st["mode"], _many_footprint(st)))
+        elif st["op"] == "pattern_linear":
+            src = named[st["feature"]]
+            d1 = [Q(v) for v in st["dir"]]
+            d2 = [Q(v) for v in st.get("dir2", ["0", "0", "0"])]
+            n1, n2 = st["count"], st.get("count2", 1)
+            p1, p2 = Q(st["pitch"]), Q(st.get("pitch2", "0"))
+            for d, n in ((d1, n1), (d2, n2)):
+                if n > 1 and (d[2] != 0 or d[0] * d[0] + d[1] * d[1] != 1):
+                    raise ValueError("a pattern not along a unit vector in the plate's plane")
+            for j in range(n2):
+                for i in range(n1):
+                    if i or j:
+                        feats.append((src["mode"], _many_footprint(src, i * p1 * d1[0] + j * p2 * d2[0],
+                                                                   i * p1 * d1[1] + j * p2 * d2[1])))
+        elif st["op"] == "fillet":
+            rounds += [(Q(st["r"]), tuple(Q(v) for v in e["point"]), Q(e["margin"])) for e in st["edges"]]
+        else:
+            raise ValueError("a step the check does not read: %s" % st["op"])
+    return base, feats, rounds
+
+
+def many_sums(it):
+    """(volume, area, problems): each as (rational part, coefficient of pi), summed from the
+    steps; the problems are the premises of the sums that fail."""
+    base, feats, rounds = many_parts(it)
+    bad = []
+    bz0, bz1 = base[5], base[6]
+    t = bz1 - bz0
+    if base[0] == "box":
+        a, b = base[3] - base[1], base[4] - base[2]
+        V, A = [a * b * t, Q(0)], [2 * (a * b + b * t + t * a), Q(0)]
+    else:
+        R = base[3]
+        V, A = [Q(0), R * R * t], [Q(0), 2 * R * R + 2 * R * t]
+    blocks = []
+    for mode, f in feats:
+        if not _many_inside(base, f):
+            bad.append("a feature reaches the base's edge: %s" % (f,))
+        z0, z1 = f[5], f[6]
+        if mode == "cut":
+            if z1 < bz1 or not z0 < bz1:
+                bad.append("a cut not from the top: %s" % (f,))
+            through = z0 <= bz0
+            d = t if through else bz1 - z0
+            if f[0] == "box":
+                w, l = f[3] - f[1], f[4] - f[2]
+                V[0] -= w * l * d
+                A[0] += 2 * (w + l) * d - (2 * w * l if through else 0)
+            else:
+                r = f[3]
+                V[1] -= r * r * d
+                A[1] += 2 * r * d - (2 * r * r if through else 0)
+        else:
+            if z0 != bz1 or not z1 > z0:
+                bad.append("a boss not standing on the top: %s" % (f,))
+            h = z1 - z0
+            if f[0] == "box":
+                w, l = f[3] - f[1], f[4] - f[2]
+                V[0] += w * l * h
+                A[0] += 2 * (w + l) * h
+                blocks.append(f)
+            else:
+                r = f[3]
+                V[1] += r * r * h
+                A[1] += 2 * r * h
+    # no two features meet (nor come nearer than a pick's margin, where there are picks):
+    # each feature is filed in the cells of a grid that its reach covers, and checked against
+    # those filed before it in the cells its reach, grown by the margin, covers: any feature
+    # within the margin of it has a point there
+    reach = [_many_reach(f) for _, f in feats]
+    size = max([max(x1 - x0, y1 - y0) for x0, y0, x1, y1 in reach] + [Q(1)])
+    gap = max([m for _, _, m in rounds] + [Q(0)])
+    cells = collections.defaultdict(list)
+    span = lambda lo, hi: range(math.floor(lo / size), math.floor(hi / size) + 1)
+    for k, (x0, y0, x1, y1) in enumerate(reach):
+        near = set()
+        for i in span(x0 - gap, x1 + gap):
+            for j in span(y0 - gap, y1 + gap):
+                near.update(cells.get((i, j), ()))
+        for o in sorted(near):
+            if not _many_apart(feats[o][1], feats[k][1], gap):
+                bad.append("features meet: %s and %s" % (feats[o][1], feats[k][1]))
+        for i in span(x0, x1):
+            for j in span(y0, y1):
+                cells[(i, j)].append(k)
+    # each round on a vertical edge of one block, once, narrower than half of either face
+    corner = collections.defaultdict(list)
+    for f in blocks:
+        for x in (f[1], f[3]):
+            for y in (f[2], f[4]):
+                corner[(x, y)].append(f)
+    done = set()
+    for r, (x, y, z), m in rounds:
+        owner = corner.get((x, y), [])
+        if len(owner) != 1 or (x, y) in done or not owner[0][5] < z < owner[0][6]:
+            bad.append("a round not on one block's vertical edge, once: %s" % ((x, y, z),))
+            continue
+        f = owner[0]
+        w, l, h = f[3] - f[1], f[4] - f[2], f[6] - f[5]
+        if not 2 * r < min(w, l):
+            bad.append("a round of %s on a face narrower than twice it" % r)
+        if not m <= min(w, l, z - f[5], f[6] - z):
+            bad.append("a pick's margin %s past the next edge of its block" % m)
+        # of the base's edges, the nearest to the pick are the lines round its top face
+        if base[0] != "box":
+            raise ValueError("a round on a part whose base is not a box: the check does not read it")
+        dz = z - bz1
+        if not all(d * d + dz * dz >= m * m for d in (x - base[1], base[3] - x, y - base[2], base[4] - y)):
+            bad.append("a pick's margin %s past the base's edge" % m)
+        done.add((x, y))
+        V[0] -= r * r * h
+        V[1] += r * r * h / 4
+        A[0] -= 2 * r * h
+        A[1] += r * h / 2
+    return V, A, bad
