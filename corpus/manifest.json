@@ -1,5 +1,5 @@
 {
-  "core": 4452,
+  "core": 4469,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 45,
       "nonmanifold": 205,
-      "regular": 7707,
+      "regular": 7724,
       "subtol": 2443
     },
     "family": {
@@ -102,7 +102,7 @@
       "many.features": 3,
       "mass.inertia": 88,
       "mesh.solid": 20,
-      "mold.split": 3,
+      "mold.split": 20,
       "offset.face": 68,
       "offset.shell_box": 113,
       "offset.shell_cylinder": 60,
@@ -163,7 +163,7 @@
       "topo.void": 20
     },
     "label": {
-      "application": 564,
+      "application": 581,
       "kernel": 10188,
       "modeler": 597
     },
@@ -189,7 +189,7 @@
       "link": 20,
       "many": 3,
       "mass": 88,
-      "mold": 3,
+      "mold": 20,
       "offset": 304,
       "pattern": 364,
       "pipe": 3,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11349,
+  "items": 11366,
   "relative_allowance": "0.000000001",
-  "scored": 11169,
-  "sha256": "fc79ca9d5fe3b0a93f6c025dd84eadb990ed23d19970623c35b13c148f0a787d",
+  "scored": 11186,
+  "sha256": "b844f47bee02920868ec471249003eccfbc7b1f240e1474d7fdd4df13de0080c",
   "size_box_mm": "500000",
-  "tier_A": 8694,
+  "tier_A": 8711,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

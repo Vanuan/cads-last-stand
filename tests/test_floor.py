@@ -671,12 +671,36 @@ def _compare_job(it):
     return it["id"], bad
 
 
+def _mold_job(it):
+    """mold.split: the core, the cavity and the part by chords on their own solids (each
+    volume_at the body it names); a draft angle from the reference solid itself, the side's
+    place along X found by lines across the part at a quarter and three quarters of its
+    height, and the pick on that side."""
+    if it.get("deltas"):
+        return _deltas_job(it)
+    ask = _steps(it, "measure")[0]
+    lines, lo, hi = I._lines(I.unplaced(it["reference"]))
+    p = [float(Q(x)) for x in ask["face"]["point"]]
+    x0 = lo[0] - 1.0
+
+    def side(z):
+        return x0 + min(t0 for t0, _, t1, _ in lines.chord((x0, p[1], z), (1.0, 0.0, 0.0)))
+    z1, z2 = lo[2] + (hi[2] - lo[2]) / 4, lo[2] + 3 * (hi[2] - lo[2]) / 4
+    got = math.atan2(side(z2) - side(z1), z2 - z1)
+    want = float(I.mid(it["expected"]["measures"]["draft_angle"]))
+    bad = [] if abs(got - want) <= 1e-9 else ["the side's slope gives %.12g, the closed form %.12g" % (got, want)]
+    if abs(side(p[2]) - p[0]) > 1e-9:
+        bad.append("the pick is not on the side")
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
-                "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job}
+                "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job,
+                "mold.split": _mold_job}
 
 
 def _call(job):

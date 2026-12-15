@@ -1498,6 +1498,22 @@ quadratic in z has the prismatoid volume h (A0 + A1 + 4 Am)/6: from 0 to 20, 20 
 The band on a piece's volume is τ times the stock's area and the part's (bounded by 4790)
 and 1e-9 of the volume. cadexact.verify checks core, cavity and part on their own.
 
+New designs in 0.7.0: a w × d rectangle extruded h with every wall moving in by kz has the
+section (w − 2kz)(d − 2kz), a quadratic, so the same prismatoid rule gives the part between
+any two heights; the core is the stock below the parting plane less the part's slab below
+it, the cavity the stock above less the rest. Parts (w, d, h, k), stock, parting plane:
+top (40, 30, 20, 1/10), the old stock, z = 20 (the cavity a plain slab: 60000); steep (50,
+50, 20, 1/2), z = 10; sliver_top (40, 20, 19, 1/2), its top 21 × 1, z = 12; shallow (80,
+60, 25, 1/100), z = 5; tall (20, 20, 60, 1/40), z = 30; flat (100, 80, 5, 1/5), z = 2.5;
+tight_stock, the old part in a stock 1 larger each way, z = 10; off_stock (30, 40, 15,
+1/8) in (−30, −5, −10) to (45, 60, 50), z = 6; low_parting and quarter (60, 40, 30, 1/20),
+z = 1 and 7.5; high_parting (36, 24, 12, 1/4), z = 11; long (200, 20, 10, 1/4), z = 5;
+deep_stock (25, 25, 10, 1/5) in (−25, −25, −50) to (50, 50, 30), z = 4. The stocks and the
+values are in the items. Draft angles: atan(k) with k = 1 (π/4), 1/2, 1/100 and 3/4, the
+band 2τ/h. tests/test_floor.py measures core, cavity and part by chords on their own, and
+each angle from the reference solid: the side's place along X at a quarter and three
+quarters of the height, by lines across the part.
+
 ## Analysis readouts
 
 query.analysis:
