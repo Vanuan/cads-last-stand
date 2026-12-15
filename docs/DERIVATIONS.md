@@ -1365,6 +1365,26 @@ measures are then those of two primitives in known places.
 The interference band is that of two bodies (§ Two bodies) and the clearance band 2τ plus
 1e-9 of the pair's size.
 
+New designs in 0.7.0. A pin of radius r and length L mated concentric with a hole of
+radius h through an a × b × c block and flush with its bottom: the parts hold abc − πh²c
+and πr²L; they share π(r² − h²) min(L, c) when r > h, and the clearance is h − r when r < h
+(0 when r ≥ h). Areas 2(ab + bc + ca) − 2πh² + 2πhc and 2πr(r + L). Blocks, holes and pins
+(a, b, c; h at (x, y); r, L): pin_exact (60, 40, 25; 5 at (30, 20); 5, 25), touching all
+round; pin_long_loose (80, 50, 20; 8; 6, 50), clearance 2; pin_short_tight (50, 50, 30; 6;
+7, 10), 130π; pin_thin (40, 30, 10; 2; 1.5, 10), 1/2; pin_big_tight (100, 100, 40; 30; 32,
+40), 4960π; pin_offset (120, 40, 15; 4 at (100, 20); 4.5, 30), 255π/4 (only the block's
+15 of the pin's 30); pin_near_loose (5 at (20, 20); 4.99), 1/100; pin_half_tight (70, 30,
+18; 7 at (50, 15); 7.5, 18), 261π/2. A cube of side s on an a × b × c block, its top flush with the
+block's and its +X and +Y faces dx and dy beyond the block's, spans [a + dx − s, a + dx] ×
+[b + dy − s, b + dy] × [c − s, c]; it shares the product of the three overlaps, and its
+clearance is the distance between the boxes: cube_inside (60, 40, 25; 20; 0, 0), 8000;
+cube_gap_x (10; 15, 0), 5; cube_gap_diagonal (10; 13, 14), gaps 3 and 4, 5; cube_taller
+(80, 60, 20; 30; 10, 10), 20 · 20 · 20 = 8000; cube_sliver (20; 19.9, 5), 0.1 · 15 · 20
+= 30; cube_touch (20; 20, 5), touching, 0 and 0; cube_big_block (200, 150, 50; 40; 10,
+30), 30 · 10 · 40 = 12000. Parts that touch or overlap are items with a picture for a
+reference. tests/test_floor.py measures the shared part by lines across it, each part's
+volume by chords and area by crossing counts, and the clearance off the reference solids.
+
 ## Projection
 
 sketch.project: the split does not change the body (volume 60000 for the block; half a

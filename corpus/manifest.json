@@ -1,5 +1,5 @@
 {
-  "core": 4524,
+  "core": 4539,
   "counts": {
     "class": {
       "convention": 181,
@@ -7,14 +7,14 @@
       "empty": 75,
       "invalid": 52,
       "nonmanifold": 205,
-      "regular": 7770,
+      "regular": 7785,
       "subtol": 2443
     },
     "family": {
       "asm.ball_plate": 25,
       "asm.balls": 26,
       "asm.links": 52,
-      "asm.mate": 5,
+      "asm.mate": 20,
       "asm.pin": 26,
       "asm.plates": 25,
       "asm.rod_plate": 25,
@@ -163,12 +163,12 @@
       "topo.void": 20
     },
     "label": {
-      "application": 615,
+      "application": 630,
       "kernel": 10194,
       "modeler": 612
     },
     "subsystem": {
-      "assembly": 301,
+      "assembly": 316,
       "blend": 530,
       "boolean": 72,
       "chain": 2868,
@@ -205,12 +205,12 @@
       "validation": 20
     }
   },
-  "items": 11421,
+  "items": 11436,
   "relative_allowance": "0.000000001",
-  "scored": 11240,
-  "sha256": "316757c6047f5f1e5425468fe74f830ab026e729c287dc034e8aafd385d6bf38",
+  "scored": 11255,
+  "sha256": "c895fb1a718cfcff722209e6d1b1af2e2b6e4f2b4bfcf99dfcfc051af80e8bae",
   "size_box_mm": "500000",
-  "tier_A": 8743,
+  "tier_A": 8758,
   "tier_B": 1434,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

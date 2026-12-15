@@ -785,6 +785,63 @@ def _sheet_job(it):
     return it["id"], bad
 
 
+def _prism_volume(node, m=40000):
+    """The volume of a solid that is a prism along Z (its box's height times its section):
+    the section's area by lines along X at m places across it, at mid-height."""
+    lines, lo, hi = I._lines(node)
+    zm, dy = (lo[2] + hi[2]) / 2, (hi[1] - lo[1]) / m
+    area = dy * sum(t1 - t0 for k in range(m)
+                    for t0, _, t1, _ in lines.chord((lo[0] - 1.0, lo[1] + (k + 0.5) * dy, zm), (1.0, 0.0, 0.0)))
+    return area * (hi[2] - lo[2])
+
+
+def _mate_job(it):
+    """asm.mate, a pin or a cube mated to a block: the part they share, a solid of its own,
+    by lines across it (it is a prism along Z) is the interference, and the picture of both
+    parts is their union, so each part by chords and by crossing counts gives the sum of the
+    volumes and of the areas. The clearance: for a pin, the gap on the line along X through
+    the hole's axis halfway up the pin's part of the hole; for a cube, the distance between
+    the two boxes."""
+    ms = it["expected"]["measures"]
+    bad = []
+    deltas = {d["name"]: d for d in it.get("deltas") or []}
+    shared = 0.0
+    if "interference" in deltas:
+        d = deltas["interference"]
+        shared = _prism_volume(I.unplaced(d["reference"]))
+        if d["volume"]["exact"] != ms["interference"]["exact"]:
+            bad.append("the interference is not the shared part")
+    want = float(I.mid(ms["interference"]))
+    if abs(shared - want) > VOLUME_TOL * abs(want) + 1e-12:
+        bad.append("interference: lines %.9g vs closed form %.9g" % (shared, want))
+    ref = I.unplaced(it["reference"])
+    parts = ref[1]
+    got, want = sum(I.chord_volume(n, 300) for n in parts), float(I.mid(it["expected"]["volume"]))
+    if abs(got - want) > VOLUME_TOL * want:
+        bad.append("volume: chords %.9g vs closed form %.9g" % (got, want))
+    got, want = sum(I.area(n, 300) for n in parts), float(I.mid(it["expected"]["area"]))
+    if abs(got - want) > AREA_TOL * want:
+        bad.append("area: crossing count %.9g vs closed form %.9g" % (got, want))
+    if ref[0] == "union" and all(c[0] == "box" for c in ref[1]):
+        (l0, h0), (l1, h1) = [([float(x) for x in c[1]], [float(x) for x in c[2]]) for c in ref[1]]
+        gap = math.sqrt(sum(max(0.0, l1[k] - h0[k], l0[k] - h1[k]) ** 2 for k in range(3)))
+    else:
+        hole = [st for st in _steps(it, "cylinder") if st.get("mode") == "cut"][0]
+        x, y = float(Q(hole["base"][0])), float(Q(hole["base"][1]))
+        pin = [st for st in _steps(it, "cylinder") if st.get("mode") == "new"][0]
+        rh, zm = float(Q(hole["r"])), min(float(Q(hole["h"])), float(Q(pin["h"]))) / 2
+        lines, lo, _ = I._lines(ref)
+        iv = sorted((t0, t1) for t0, _, t1, _ in lines.chord((lo[0] - 1.0, y, zm), (1.0, 0.0, 0.0)))
+        x0 = lo[0] - 1.0
+        gaps = [iv[k + 1][0] - iv[k][1] for k in range(len(iv) - 1)
+                if x - rh - 1e-9 <= x0 + iv[k][1] and x0 + iv[k + 1][0] <= x + rh + 1e-9]
+        gap = min(gaps) if gaps else 0.0
+    want = float(I.mid(ms["clearance"]))
+    if abs(gap - want) > 1e-6:
+        bad.append("clearance: the reference gives %.9g, the closed form %.9g" % (gap, want))
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
@@ -792,7 +849,8 @@ MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.off
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
                 "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job,
                 "mold.split": _mold_job, "frame.members": _frame_job,
-                "refuse.input": _refuse_job, "sheet.flange": _sheet_job}
+                "refuse.input": _refuse_job, "sheet.flange": _sheet_job,
+                "asm.mate": _mate_job}
 
 
 def _call(job):

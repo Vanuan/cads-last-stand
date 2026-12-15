@@ -24,10 +24,11 @@ The other branch puts B at (96, -72); the rocker starts with its pin at (96, 72)
 the intended branch. One placement and one size per design.
 """
 from fractions import Fraction as Q
+from math import isqrt
 
 from . import solid as S
 from .exact import PI, q, enclose
-from .fam_base import family, box_step, cyl_step, box_area
+from .fam_base import family, box_step, cyl_step, box_area, fmt
 from .fam_sketch import extrude_step, sketch_plane, polygon
 from .item import Core, D, P, pick, TAU, band
 
@@ -231,15 +232,108 @@ def _fourbar(step):
 
 
 CASES = ["pin_tight", "pin_loose", "corner", "fourbar", "fourbar_step"]
+# 0.7.0: pins ((a, b, c), the hole's place, its radius, the pin's radius and length) and cubes
+# ((a, b, c), the side, how far its +X and +Y faces lie beyond the block's)
+PINS = {
+    "pin_exact": ((60, 40, 25), (30, 20), 5, 5, 25),
+    "pin_long_loose": ((80, 50, 20), (40, 25), 8, 6, 50),
+    "pin_short_tight": ((50, 50, 30), (25, 25), 6, 7, 10),
+    "pin_thin": ((40, 30, 10), (20, 15), 2, "1.5", 10),
+    "pin_big_tight": ((100, 100, 40), (50, 50), 30, 32, 40),
+    "pin_offset": ((120, 40, 15), (100, 20), 4, "4.5", 30),
+    "pin_near_loose": ((60, 40, 25), (20, 20), 5, "4.99", 25),
+    "pin_half_tight": ((70, 30, 18), (50, 15), 7, "7.5", 18),
+}
+CUBES = {
+    "cube_inside": ((60, 40, 25), 20, 0, 0),
+    "cube_gap_x": ((60, 40, 25), 10, 15, 0),
+    "cube_gap_diagonal": ((60, 40, 25), 10, 13, 14),
+    "cube_taller": ((80, 60, 20), 30, 10, 10),
+    "cube_sliver": ((60, 40, 25), 20, "19.9", 5),
+    "cube_touch": ((60, 40, 25), 20, 20, 5),
+    "cube_big_block": ((200, 150, 50), 40, 10, 30),
+}
+ADDED = list(PINS) + list(CUBES)
 
 
-@family("asm.mate", SUB, [], [dict(ONE, case=c) for c in CASES],
+def _overlap(a0, a1, b0, b1):
+    return max(Q(0), min(a1, b1) - max(a0, b0))
+
+
+def _added(case):
+    if case in PINS:
+        (a, b, c), (x, y), rh, r, L = PINS[case]
+        a, b, c, x, y, rh, r, L = (Q(v) for v in (a, b, c, x, y, rh, r, L))
+        bx, bz = a + 40, c + 5
+        m1 = min(c / 2, a - x - rh, y, b - y, x + rh) / 2
+        m3 = min((y - rh) / 2, x, a - x, c) / 2
+        build = [box_step("A", (0, 0, 0), (a, b, c)), cyl_step("H", (x, y, 0), rh, c, mode="cut", target="A"),
+                 cyl_step("B", (bx, y, bz), r, L),
+                 {"op": "mate", "fixed": ["A"], "rules": [
+                     _rule("concentric", _face("A", (x + rh, y, c / 2), m1), _face("B", (bx + r, y, bz + L / 2), L / 4)),
+                     _rule("flush", _face("A", (x, (y - rh) / 2, 0), m3), _face("B", (bx, y, bz), min(r, L) / 2),
+                           offset=0)]},
+                 _ask()]
+        block = S.diff(S.box((0, 0, 0), (a, b, c)), S.cyl(rh, c, base=(x, y, 0)))
+        pin = S.cyl(r, L, base=(x, y, 0))
+        shared = PI * (r * r - rh * rh) * min(L, c) if r > rh else q(0)
+        gap = q(rh - r) if r < rh else q(0)
+        v = q(a * b * c) - PI * rh * rh * c + PI * r * r * L
+        area = q(box_area(a, b, c)) - PI * 2 * rh * rh + PI * 2 * rh * c + PI * 2 * r * (r + L)
+        text = ("Two parts: A, a %s x %s x %s block with a corner at the origin and a hole of radius %s through it "
+                "along Z at (%s, %s); B, a pin of radius %s and length %s along Z, built standing on (%s, %s, %s). Then "
+                "mate them, A fixed: B's round face concentric with the hole's wall, and B's bottom face flush with A's "
+                "bottom face (in one plane, facing the same way)."
+                % tuple(fmt(t) for t in (a, b, c, rh, x, y, r, L, bx, y, bz)))
+        # parts that touch or overlap: the union is a picture of them (its area is not their sum)
+        overlap = r >= rh
+        deltas = [("interference", S.inter(block, pin), shared)] if r > rh else []
+        return Core("asm.mate", SUB, dict(case=case), text, build, ref=S.union(block, pin), volume=v, area=area,
+                    bodies=2, measures=_measures(shared, gap, area, max(a, b, c, L) + 100), overlap=overlap,
+                    deltas=deltas)
+    (a, b, c), side, dx, dy = CUBES[case]
+    a, b, c, side, dx, dy = (Q(v) for v in (a, b, c, side, dx, dy))
+    bx = a + 40
+    lo, hi = (a + dx - side, b + dy - side, c - side), (a + dx, b + dy, c)
+    shared = _overlap(0, a, lo[0], hi[0]) * _overlap(0, b, lo[1], hi[1]) * _overlap(0, c, lo[2], hi[2])
+    g2 = max(Q(0), lo[0] - a) ** 2 + max(Q(0), lo[1] - b) ** 2
+    gap = Q(isqrt(g2.numerator), isqrt(g2.denominator))
+    if gap * gap != g2:
+        raise ValueError("an irrational clearance")
+    build = [box_step("A", (0, 0, 0), (a, b, c)), box_step("B", (bx, 0, 0), (side, side, side)),
+             {"op": "mate", "fixed": ["A"], "rules": [
+                 _rule("flush", _face("A", (a / 2, b / 2, c), min(a, b) / 4), _face("B", (bx + side / 2, side / 2, side), side / 4),
+                       offset=0),
+                 _rule("flush", _face("A", (a, b / 2, c / 2), min(b, c) / 4), _face("B", (bx + side, side / 2, side / 2), side / 4),
+                       offset=dx),
+                 _rule("flush", _face("A", (a / 2, b, c / 2), min(a, c) / 4), _face("B", (bx + side / 2, side, side / 2), side / 4),
+                       offset=dy)]},
+             _ask()]
+
+    def beyond(d, axis):
+        return ("in its plane" if d == 0 else "%s beyond it along %s" % (fmt(d), axis))
+    text = ("Two parts: A, a %s x %s x %s block with a corner at the origin; B, a %s x %s x %s cube with a corner at (%s, "
+            "0, 0). Then mate them, A fixed: B's top face flush with A's top face; B's +X face flush with A's +X face, "
+            "%s; B's +Y face flush with A's +Y face, %s." % tuple([fmt(t) for t in (a, b, c, side, side, side, bx)]
+                                                                 + [beyond(dx, "+X"), beyond(dy, "+Y")]))
+    A, B = S.box((0, 0, 0), (a, b, c)), S.box(lo, hi)
+    area = q(box_area(a, b, c) + 6 * side * side)
+    overlap = gap == 0
+    deltas = [("interference", S.inter(A, B), q(shared))] if shared > 0 else []
+    return Core("asm.mate", SUB, dict(case=case), text, build, ref=S.union(A, B), volume=q(a * b * c + side ** 3),
+                area=area, bodies=2, measures=_measures(shared, gap, area, max(a, b, c) + 100), overlap=overlap,
+                deltas=deltas)
+
+
+@family("asm.mate", SUB, [], [dict(ONE, case=c) for c in CASES] + [dict(ONE, case=c, _since="0.7.0") for c in ADDED],
         "Parts placed by mates between named faces: a pin made concentric with a hole and "
         "flush with it (an interference fit and a clearance fit), a cube moved by three flush "
         "rules onto a block's corner, and a four-bar linkage closed at a crank angle with a "
         "rational cosine (also written to STEP and read back): the volume two parts share and "
         "the shortest distance between them.", label=LABEL)
 def asm_mate(case):
+    if case in ADDED:
+        return _added(case)
     if case.startswith("fourbar"):
         build, ref, vol, area, cen, text = _fourbar(case == "fourbar_step")
         coupler = S.place(_link_local(*COUPLER), (A_PIN[0], A_PIN[1], T), _turn(Q(12, 13), Q(5, 13)))
