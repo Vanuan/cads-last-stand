@@ -631,12 +631,27 @@ def _stages_job(it):
     return it["id"], bad
 
 
+def _deltas_job(it):
+    """Each body the item names, measured by chords on its own reference solid, and each
+    measure that asks for one of them (link.follow's volume_at.k, the k-th body) equal to it."""
+    bad = []
+    deltas = it.get("deltas") or []
+    for d in deltas:
+        got, want = I.chord_volume(I.unplaced(d["reference"]), 300), I.mid(d["volume"])
+        if abs(got - want) > VOLUME_TOL * abs(want):
+            bad.append("%s: chords %.9g vs closed form %.9g" % (d["name"], got, want))
+    for key, m in it["expected"].get("measures", {}).items():
+        if key.startswith("volume_at.") and m["exact"] != deltas[int(key.split(".")[1])]["volume"]["exact"]:
+            bad.append("%s is not the body it names" % key)
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
-                "history.edit": _stages_job}
+                "history.edit": _stages_job, "link.follow": _deltas_job}
 
 
 def _call(job):

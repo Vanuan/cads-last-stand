@@ -1608,6 +1608,21 @@ radius 7 (h = 15), A 24000 + 735π and B 48000 − 735π; the height 20 (r = 5),
 500π and B 48000 − 500π. The trap: B keeping the hole of the boss before the edit (375π).
 cadexact.verify checks A and B on their own.
 
+New designs in 0.7.0: an a × b × c plate, B the block hb tall on it, the boss at (x, y)
+edited from r0, h0 to r1, h1, every boss inside B (r < x < a − r, r < y < b − r, h ≤ hb):
+A = abc + πr1²h1 and B = ab·hb − πr1²h1, together ab(c + hb); the trap is B keeping the
+first boss's hole, ab(c + hb) + π(r1²h1 − r0²h0). The points asked are (1, 1, c/2) and
+(1, 1, c + hb/2). r_up (60, 40, 10, 20; (30, 20); 5, 15 to 9, 15); r_down (8, 12 to 3,
+12); h_up (5, 10 to 5, 18); h_down (6, 18 to 6, 4); both (5, 15 to 10, 8); flush (80, 50,
+12, 25; (40, 25); 6, 10 to 6, 25, the boss's top on B's); off_centre ((15, 12); 4, 15 to
+6, 15); thin_plate (100, 60, 2, 30; (50, 30); 10 to 15, 20); tall_block (40, 40, 8, 60;
+(20, 20); 5, 30 to 5, 55); wide_boss (120, 80, 15, 25; (60, 40); 20 to 35, 10); small
+(20, 20, 5, 10; (10, 10); 2 to 3.5, 5); needle (60, 40, 10, 40; 1, 20 to 0.5, 35);
+square_plate (50, 50, 10, 30; (25, 25); 10 to 20, 20); long_plate (200, 30, 10, 20;
+(100, 15); 5 to 12, 10); sliver_boss (5, 15 to 5, 0.5); corner_boss ((8, 8); 3 to 6,
+10); both_down (10, 18 to 4, 6); deep_block (60, 40, 30, 40; 5, 15 to 8, 35). The rest
+of each as r_up. tests/test_floor.py measures A and B by chords on their own.
+
 ## Lattices
 
 lattice.cubic: the bars along X are the points with y in a strut's band and z in a strut's
