@@ -519,7 +519,8 @@ def _invalid_cases():
         "cut_everything", "intersect_apart")] + [dict(kind=k, _scales=["1"], _since="0.7.0") for k in REFUSE_ADDED]
 
 
-# 0.7.0: a round wider than the faces beside its edge, walls thicker than half the block, a
+# 0.7.0: a round wider than the faces beside its edge (a convention: a program may build the
+# round cut off where the narrower face ends, and two do, to the same volume), walls thicker than half the block, a
 # negative radius on a sphere and on a cone's end, a sphere that touches the block at one
 # point, and a cylinder of negative height (a convention: some programs build it the other way)
 REFUSE_ADDED = ["fillet_too_big", "shell_too_thick", "sphere_negative", "cone_negative_radius", "intersect_touching",
@@ -557,7 +558,7 @@ def refuse_input(kind):
         "intersect_apart": ("A 60 x 40 x 25 block intersected with a sphere of radius 5 at (200, 0, 0), which it does not meet.",
                             [blk, sphere_step("K", (200, 0, 0), 5, mode="intersect", target="A")], "empty"),
         "fillet_too_big": ("A 60 x 40 x 25 block with one vertical edge rounded to radius 50, wider than the 40 wide face "
-                           "beside it.", [blk, {"op": "fillet", "body": "A", "r": "50", "edges": edge}], "invalid"),
+                           "beside it.", [blk, {"op": "fillet", "body": "A", "r": "50", "edges": edge}], "convention"),
         "shell_too_thick": ("A 60 x 40 x 25 block hollowed to walls 25 thick with the top face removed: two walls 25 "
                             "thick do not fit in its width of 40.",
                             [blk, {"op": "shell", "body": "A", "t": "25", "open": [pick((a / 2, b / 2, c), b / 2)]}],
