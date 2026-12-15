@@ -723,13 +723,47 @@ def _frame_job(it):
     return it["id"], bad
 
 
+def _refuse_job(it):
+    """refuse.input: the reason there is no solid, from the steps alone (a radius or a height
+    below zero, a round wider than a face beside its edge, two walls wider than the block, a
+    sphere no nearer the block than its radius), and the block before it by chords."""
+    st = it["build"][-1]
+    op, mode = st["op"], st.get("mode", "new")
+    box = (_steps(it, "box") or [None])[0]
+    if box is not None:
+        lo = [Q(x) for x in box["min"]]
+        hi = [x + Q(y) for x, y in zip(lo, box["size"])]
+    if op == "fillet":
+        ok = Q(st["r"]) > min(hi[0] - lo[0], hi[1] - lo[1])
+    elif op == "shell":
+        ok = 2 * Q(st["t"]) > min(hi[0] - lo[0], hi[1] - lo[1])
+    elif op == "sphere" and mode == "intersect":
+        c = [Q(x) for x in st["center"]]
+        ok = sum(max(a - x, Q(0), x - b) ** 2 for a, x, b in zip(lo, c, hi)) >= Q(st["r"]) ** 2
+    elif op == "sphere":
+        ok = Q(st["r"]) < 0
+    elif op == "cone":
+        ok = Q(st["r0"]) < 0 or Q(st["r1"]) < 0
+    elif op == "cylinder":
+        ok = Q(st["h"]) < 0
+    else:
+        ok = False
+    bad = [] if ok else ["the steps do not show why there is no solid"]
+    if it["stages"][0] is not None:
+        got, want = I.chord_volume(S.box(lo, hi), 100), float(Q(it["stages"][0]["exact"]))
+        if abs(got - want) > VOLUME_TOL * want:
+            bad.append("stage 0: chords %.9g vs %.9g" % (got, want))
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
                 "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job,
-                "mold.split": _mold_job, "frame.members": _frame_job}
+                "mold.split": _mold_job, "frame.members": _frame_job,
+                "refuse.input": _refuse_job}
 
 
 def _call(job):

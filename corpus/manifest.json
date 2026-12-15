@@ -1,11 +1,11 @@
 {
-  "core": 4486,
+  "core": 4492,
   "counts": {
     "class": {
-      "convention": 180,
+      "convention": 181,
       "degenerate": 695,
-      "empty": 74,
-      "invalid": 45,
+      "empty": 75,
+      "invalid": 49,
       "nonmanifold": 205,
       "regular": 7741,
       "subtol": 2443
@@ -123,7 +123,7 @@
       "query.distance": 20,
       "query.edge_length": 20,
       "query.section": 20,
-      "refuse.input": 14,
+      "refuse.input": 20,
       "seam.pole_notch": 148,
       "seam.slot_cyl": 132,
       "seam.torus_meridian": 148,
@@ -164,7 +164,7 @@
     },
     "label": {
       "application": 598,
-      "kernel": 10188,
+      "kernel": 10194,
       "modeler": 597
     },
     "subsystem": {
@@ -202,13 +202,13 @@
       "subdivision": 20,
       "surface": 336,
       "topology": 100,
-      "validation": 14
+      "validation": 20
     }
   },
-  "items": 11383,
+  "items": 11389,
   "relative_allowance": "0.000000001",
-  "scored": 11203,
-  "sha256": "14d063d794896e1263f0e9145bf770ddd0196e242c8203d328a450401dc0c67e",
+  "scored": 11208,
+  "sha256": "1c38914e1a31b2b8113b7f45560359f2be2060f2a0cf7eeba7e770a966ff911d",
   "size_box_mm": "500000",
   "tier_A": 8728,
   "tier_B": 1420,

@@ -1754,6 +1754,19 @@ how a program splits a round face.
 - chamfer: the vertical edge at (60, 40) chamfered 0.5 by 0.5: the chamfer face's top
   and bottom edges are 0.5 √2 long, its sides 25: 2 edges under 1. Volume 60000 − 25/8.
 
+## Requests with no solid
+
+refuse.input: each request has no solid answer and a program must say no; where a block
+is built first, the stage before is the 60 × 40 × 25 block, 60000, and the trap is that
+block unchanged. New in 0.7.0: a round of radius 50 on the vertical edge at (60, 40),
+whose faces are 40 and 60 wide (the round would leave the 40 wide face); walls 25 thick
+with the top open in a block 40 wide (2 × 25 > 40: no inner face, as for history.edit); a
+sphere of radius −5; a cone with radius −3 at its base; a sphere of radius 5 at (65, 20,
+12.5), 5 from the face x = 60, which meets the block in the single point (60, 20, 12.5),
+so the intersection is empty; and a cylinder of height −20, a convention like the block
+of height −25 (a program may build it downward). tests/test_floor.py reads each reason
+off the steps and measures the block by chords.
+
 ## Proven bounds
 
 Some neighbours of a singular case have no elementary closed form. Their expected value

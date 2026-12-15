@@ -516,7 +516,14 @@ def _invalid_cases():
         "box_zero", "box_negative", "cylinder_zero_radius", "cylinder_zero_height",
         "cylinder_negative_radius", "sphere_zero", "cone_zero", "torus_zero_tube",
         "fillet_zero", "fillet_negative", "chamfer_zero", "shell_zero",
-        "cut_everything", "intersect_apart")]
+        "cut_everything", "intersect_apart")] + [dict(kind=k, _scales=["1"], _since="0.7.0") for k in REFUSE_ADDED]
+
+
+# 0.7.0: a round wider than the faces beside its edge, walls thicker than half the block, a
+# negative radius on a sphere and on a cone's end, a sphere that touches the block at one
+# point, and a cylinder of negative height (a convention: some programs build it the other way)
+REFUSE_ADDED = ["fillet_too_big", "shell_too_thick", "sphere_negative", "cone_negative_radius", "intersect_touching",
+                "cylinder_negative_height"]
 
 
 @family("refuse.input", "validation", [], _invalid_cases(),
@@ -549,6 +556,20 @@ def refuse_input(kind):
                            [blk, box_step("K", (-1, -1, -1), (a + 2, b + 2, c + 2), mode="cut", target="A")], "empty"),
         "intersect_apart": ("A 60 x 40 x 25 block intersected with a sphere of radius 5 at (200, 0, 0), which it does not meet.",
                             [blk, sphere_step("K", (200, 0, 0), 5, mode="intersect", target="A")], "empty"),
+        "fillet_too_big": ("A 60 x 40 x 25 block with one vertical edge rounded to radius 50, wider than the 40 wide face "
+                           "beside it.", [blk, {"op": "fillet", "body": "A", "r": "50", "edges": edge}], "invalid"),
+        "shell_too_thick": ("A 60 x 40 x 25 block hollowed to walls 25 thick with the top face removed: two walls 25 "
+                            "thick do not fit in its width of 40.",
+                            [blk, {"op": "shell", "body": "A", "t": "25", "open": [pick((a / 2, b / 2, c), b / 2)]}],
+                            "invalid"),
+        "sphere_negative": ("A sphere of radius -5.", [sphere_step("A", (0, 0, 0), -5)], "invalid"),
+        "cone_negative_radius": ("A cone with radius -3 at its base, 5 at its top and height 10.",
+                                 [cone_step("A", (0, 0, 0), -3, 5, 10)], "invalid"),
+        "intersect_touching": ("A 60 x 40 x 25 block intersected with a sphere of radius 5 at (65, 20, 12.5), which "
+                               "touches it only at the point (60, 20, 12.5).",
+                               [blk, sphere_step("K", (a + 5, b / 2, c / 2), 5, mode="intersect", target="A")], "empty"),
+        "cylinder_negative_height": ("A cylinder of radius 5 and height -20.", [cyl_step("A", (0, 0, 0), 5, -20)],
+                                     "convention"),
     }
     text, build, klass = table[kind]
     stages = [None] if len(build) == 1 else [v0, None]
