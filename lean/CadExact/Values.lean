@@ -29,5 +29,6 @@ import CadExact.Values.P26
 import CadExact.Values.P27
 import CadExact.Values.P28
 import CadExact.Values.P29
+import CadExact.Values.P30
 
-/-! 5987 values, one theorem each. -/
+/-! 6033 values, one theorem each. -/

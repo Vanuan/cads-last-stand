@@ -1,5 +1,5 @@
 {
-  "core": 3743,
+  "core": 3762,
   "counts": {
     "class": {
       "convention": 161,
@@ -7,7 +7,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6923,
+      "regular": 6942,
       "subtol": 2422
     },
     "family": {
@@ -73,9 +73,9 @@
       "edit.move_face": 72,
       "edit.scale": 72,
       "edit.vertex_chamfer": 17,
-      "feature.hole": 20,
+      "feature.hole": 23,
       "feature.hole_limit": 42,
-      "feature.std_hole": 4,
+      "feature.std_hole": 20,
       "frame.members": 4,
       "helix.pitch": 7,
       "helix.spring": 2,
@@ -165,7 +165,7 @@
     "label": {
       "application": 424,
       "kernel": 9621,
-      "modeler": 443
+      "modeler": 462
     },
     "subsystem": {
       "assembly": 301,
@@ -179,7 +179,7 @@
       "draft": 77,
       "edit": 251,
       "exchange": 100,
-      "feature": 66,
+      "feature": 85,
       "frame": 4,
       "helix": 12,
       "history": 5,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 10488,
+  "items": 10507,
   "relative_allowance": "0.000000001",
-  "scored": 10327,
-  "sha256": "09bcee051473e7a08b2633b93a2c612ce22449f2213dbb84db51cb9fc107c65a",
+  "scored": 10346,
+  "sha256": "529d8027056c80838c098659505f8a2ceaac511c5324002e968a2e6b3df6d568",
   "size_box_mm": "500000",
-  "tier_A": 7897,
+  "tier_A": 7916,
   "tier_B": 1368,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

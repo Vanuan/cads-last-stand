@@ -63,7 +63,9 @@ def _hole_cases():
            dict(BLOCK, kind="counterbore", d="10", t="0", D2="16", e="5"),
            dict(BLOCK, kind="countersink", d="10", t="0", D2="16", e="0"),
            dict(BLOCK, kind="counterbore_blind", d="10", t="15", D2="16", e="5", _scales=["1"]),
-           dict(BLOCK, kind="countersink_blind", d="10", t="15", D2="16", e="0", _scales=["1"])]
+           dict(BLOCK, kind="countersink_blind", d="10", t="15", D2="16", e="0", _scales=["1"]),
+           # 0.7.0: a countersink 5 deep through a plate 6 thick, leaving 1 of straight bore
+           dict(a="40", b="40", c="6", kind="countersink", d="6", t="0", D2="16", e="0", _since="0.7.0")]
     return out
 
 

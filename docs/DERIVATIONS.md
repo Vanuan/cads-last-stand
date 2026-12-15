@@ -623,7 +623,12 @@ unique); continuity or fairness (not a volume).
 - **feature.hole**: the removed tool is a cylinder π r² t, plus a 90° drill point
   π r³ / 3 (a cone as deep as its radius), plus for a counterbore the ring
   π (R² − r²) e, or for a 90° countersink the frustum from r to R, R − r deep, less the
-  cylinder it replaces: π k (R² + R r + r²) / 3 − π r² k with k = R − r.
+  cylinder it replaces: π k (R² + R r + r²) / 3 − π r² k with k = R − r. The area gains
+  the bore's wall 2π r t (less the two openings π r² each for a through hole), the drill
+  point's cone π r² √2 less the floor π r² it replaces, the counterbore's wall
+  2π (R − r) e, or the countersink's cone π (R + r) k √2 less the bore wall 2π r k and the
+  ring π (R² − r²) of the top face it takes. 0.7.0 adds a countersink of diameter 16 on a
+  bore of 6 through a plate 6 thick: the cone is 5 deep and leaves 1 of straight bore.
 - **feature.hole_limit**: the same formulas where one length is g: a floor g thick (at 0
   and below, a through hole), a countersink g wider than the hole in radius (at 0, a
   plain hole), a counterbore that stops g above the bottom (at 0, a wider plain hole).
@@ -1105,6 +1110,17 @@ feature.std_hole: the diameters are table values, not derived.
 Only these sizes are asked: they are the ones stated here with confidence. Each hole runs
 through the 60 x 40 x 25 block on its axis (30, 20): 60000 − 25π d²/4, area 9800 −
 πd²/2 + 25πd.
+
+0.7.0 asks sixteen more entries of the same two tables, with the same formulas:
+- ISO 273, the rows (fine, medium, coarse) M3 3.2, 3.4, 3.6; M4 4.3, 4.5, 4.8; M5 5.3, 5.5,
+  5.8; M6 6.4, 6.6, 7; M8 8.4, 9, 10; M10 10.5, 11, 12; M12 13, 13.5, 14.5; M16 17, 17.5,
+  18.5; M20 21, 22, 24; M24 25, 26, 28. The items add M3 fine (3.2), M4 medium (4.5), M5
+  fine (5.3) and coarse (5.8), M6 medium (6.6), M8 coarse (10), M10 fine (10.5), M12 medium
+  (13.5), M16 fine (17), M20 coarse (24) and M24 medium (26).
+- ISO 2306, the tap drill of the coarse thread, its nominal diameter less its pitch rounded
+  to the drill series: M4 x 0.7, 3.3; M6 x 1, 5; M10 x 1.5, 8.5; M12 x 1.75, 10.2;
+  M16 x 2, 14.
+The widest, 26, leaves 7 of the block on each side of the hole.
 
 ## Linked geometry
 
