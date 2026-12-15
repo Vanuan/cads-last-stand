@@ -287,6 +287,10 @@ def report(items, results, out=sys.stdout):
     by_id = {it["id"]: (it, j) for it, _, j in rows}
     t = metrics.tally(by_id)
     w("%s\n" % name)
+    h = metrics.headline(by_id)
+    w("headline (core set, %d must-build items asked): %.1f%% exact with every subsystem weighing "
+      "the same (%.1f%% by family, %.1f%% item by item)\n" % (h["n"], h["by_subsystem"], h["by_family"], h["by_item"]))
+    w("all items:\n")
     for line in summary_lines(t):
         w(line + "\n")
     scored = [r for r in rows if r[2]["pass"] is not None and r[2]["verdict"] != "skipped"]

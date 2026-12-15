@@ -263,6 +263,53 @@ def cores():
                 n += 1
 
 
+# The core set: the items the headline is computed on. A design built in many sizes and
+# placements keeps four of them, chosen by this fixed list and never by any program's
+# results: the part as drawn; turned, far away and small; turned and large; far away and
+# not turned. Together they hold all three sizes and all four placements.
+CORE_AXES = (("origin", "1"), ("turned+far", "0.01"), ("turned", "1000"), ("far", "1"))
+CORE_KEEP = len(CORE_AXES)   # a design of this many items or fewer keeps them all
+CORE_CAP = 48                # core items of one family, at most
+
+
+def mark_sets(items):
+    """Write `set` on every item: "core" or "extended". Every item stays in the corpus and
+    is run and judged; the mark only says which table it is counted in."""
+    designs = {}
+    for i in items:
+        designs.setdefault(i.get("design") or i["id"], []).append(i)
+    kept = {}
+    for d, xs in designs.items():
+        if len(xs) <= CORE_KEEP:
+            kept[d] = xs
+        else:
+            k = [x for x in xs if (x["axes"]["pose"], x["axes"]["scale"]) in CORE_AXES]
+            kept[d] = k if k else xs[:CORE_KEEP]
+    families = {}
+    for d, xs in kept.items():
+        families.setdefault(xs[0]["family"], []).append(d)
+    core = set()
+    for fam in sorted(families):
+        # the designs of a family in turn from each class, so a capped family keeps its
+        # mix of regular, degenerate and sub-tolerance designs
+        by_class = {}
+        for d in sorted(families[fam]):
+            by_class.setdefault(kept[d][0]["class"], []).append(d)
+        queues = [by_class[c] for c in sorted(by_class)]
+        n, rank = 0, 0
+        while any(rank < len(q) for q in queues):
+            for q in queues:
+                if rank < len(q):
+                    xs = kept[q[rank]]
+                    if n and n + len(xs) > CORE_CAP:
+                        continue
+                    n += len(xs)
+                    core.update(x["id"] for x in xs)
+            rank += 1
+    for i in items:
+        i["set"] = "core" if i["id"] in core else "extended"
+
+
 def build_items():
     items = [make_item(*c) for c in cores()]
     for i in items:
@@ -270,6 +317,7 @@ def build_items():
             lo, hi = S.bbox(S.from_json(i["reference"]))
             if max(max(abs(x) for x in lo), max(abs(x) for x in hi)) > SIZE_BOX:
                 raise SystemExit("%s leaves the size box" % i["id"])
+    mark_sets(items)
     ids = [i["id"] for i in items]
     if len(set(ids)) != len(ids):
         dup = sorted({i for i in ids if ids.count(i) > 1})
@@ -295,6 +343,7 @@ def render(items):
         "tier_B": sum(1 for i in items if i.get("tier") == "B"),
         "tier_P": sum(1 for i in items if i.get("tier") == "P"),
         "weak": sum(1 for i in items if i.get("weak")),
+        "core": sum(1 for i in items if i.get("set") == "core"),
         "counts": {k: dict(sorted(v.items())) for k, v in sorted(counts.items())},
         "sha256": hashlib.sha256(lines.encode()).hexdigest(),
     }

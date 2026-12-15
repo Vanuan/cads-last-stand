@@ -131,6 +131,7 @@ def summarize(programs, items, version, meta):
             row = {"version": version_}
             row.update(info.get("versions", {}).get(version_, {}))
             row.update(tally(rows))
+            row["core"] = metrics.headline(rows)
             if entry["runs"]:
                 ch = metrics.changes(runs[len(entry["runs"]) - 1][1], rows)
                 row["changes"] = {k: (v if k == "both" else len(v)) for k, v in ch.items()}

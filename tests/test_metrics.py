@@ -47,3 +47,49 @@ class Designs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CoreSet(unittest.TestCase):
+    """The core set is chosen by a fixed rule on the items alone."""
+
+    @classmethod
+    def setUpClass(cls):
+        from cadexact import judge
+        cls.items = list(judge.load_items().values())
+
+    def test_every_item_is_marked(self):
+        self.assertEqual({i.get("set") for i in self.items}, {"core", "extended"})
+
+    def test_a_design_keeps_four_items_at_most_and_a_family_48(self):
+        from cadexact import gen
+        designs, families = {}, {}
+        for i in self.items:
+            if i["set"] == "core":
+                designs.setdefault(i.get("design") or i["id"], []).append(i)
+                families[i["family"]] = families.get(i["family"], 0) + 1
+        self.assertLessEqual(max(len(v) for v in designs.values()), gen.CORE_KEEP)
+        self.assertLessEqual(max(families.values()), gen.CORE_CAP)
+        self.assertEqual(set(families), {i["family"] for i in self.items})
+
+    def test_a_design_built_everywhere_keeps_the_four_fixed_items(self):
+        from cadexact import gen
+        designs = {}
+        for i in self.items:
+            designs.setdefault(i.get("design") or i["id"], []).append(i)
+        seen = 0
+        for xs in designs.values():
+            core = [x for x in xs if x["set"] == "core"]
+            axes = {(x["axes"]["pose"], x["axes"]["scale"]) for x in xs}
+            if len(xs) > gen.CORE_KEEP and core and axes >= set(gen.CORE_AXES):
+                seen += 1
+                self.assertEqual({(x["axes"]["pose"], x["axes"]["scale"]) for x in core}, set(gen.CORE_AXES))
+        self.assertGreater(seen, 100)
+
+    def test_the_mark_does_not_depend_on_the_order_of_the_items(self):
+        from cadexact import gen
+        import copy
+        again = copy.deepcopy(self.items)[::-1]
+        for i in again:
+            del i["set"]
+        gen.mark_sets(again)
+        self.assertEqual({i["id"]: i["set"] for i in again}, {i["id"]: i["set"] for i in self.items})

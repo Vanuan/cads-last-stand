@@ -18,6 +18,12 @@ group, and the defect rate is over every scored item the program was asked.
 
 `exact_by_family` is the must-build exact rate with every family weighing the same, so
 the figure does not follow how many variants the corpus happens to hold of each family.
+`exact_by_subsystem` is the same with every subsystem weighing the same.
+
+`headline` is what a run is quoted by: the must-build exact rate on the core items (the
+item field `set`) with every subsystem weighing the same. The core set holds four items
+of a design at most and 48 of a family at most, so no family counts for more because the
+corpus builds it in more sizes and placements. Every other figure is over all items.
 
 `designs` scores a design rather than an item. A design is a family and one parameter
 set (the item field `design`), across the poses and scales the corpus asks it in: the
@@ -121,6 +127,7 @@ def tally(rows, only=None):
             t["n"] += 1
             t["defects" if o == "defect" else o] += 1
     by_family = sum(float(e) / n for e, n in fam.values()) / len(fam) if fam else 0.0
+    by_subsystem = sum(float(e) / n for e, n in sub.values()) / len(sub) if sub else 0.0
     scored = [ok for ok, has in designs.values() if has]
     skipped = [it for i, (it, j) in rows.items()
                if j["verdict"] == "skipped" and it.get("scored") and (only is None or i in only)]
@@ -134,6 +141,7 @@ def tally(rows, only=None):
         "designs": {"n": len(scored), "exact": sum(scored)},
         "build": build,
         "exact_by_family": round(100.0 * by_family, 2),
+        "exact_by_subsystem": round(100.0 * by_subsystem, 2),
         "refuse": refuse,
         "latitude": lat,
         "defects": defects,
@@ -141,6 +149,22 @@ def tally(rows, only=None):
         "subsystems": {k: sub[k] for k in sorted(sub)},
         "families": {k: fam[k] for k in sorted(fam)},
     }
+
+
+def core_ids(rows):
+    """The ids of the core items among `rows` ({id: (item, verdict dict)}): the set the
+    headline is computed on. An item with no mark (a corpus before 0.7.0) counts as core."""
+    return {i for i, (it, _) in rows.items() if it.get("set", "core") == "core"}
+
+
+def headline(rows):
+    """The headline of one run: the must-build exact rate on the core items with every
+    subsystem weighing the same, and beside it the rate over the core items one by one."""
+    t = tally(rows, core_ids(rows))
+    b = t["build"]
+    return {"n": b["n"], "exact": b["exact"], "defects": b["defects"], "gaps": b["gaps"],
+            "by_subsystem": t["exact_by_subsystem"], "by_family": t["exact_by_family"],
+            "by_item": round(pct(b["exact"], b["n"]), 2)}
 
 
 def changes(rows0, rows1):
