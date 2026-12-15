@@ -5,6 +5,18 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `1/6250*pi`, first used by `bool.hole.81f994029f`. -/
+theorem v_22bfa2115016 : Encloses (251327412287183459 / 500000000000000000000) (502654824574366919 / 1000000000000000000000) (0) (1 / 6250) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `11100`, first used by `query.analysis.f47d81d309`. -/
+theorem v_22c659e08664 : Encloses (11100) (11100) (11100) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `31000/3*pi`, first used by `surface.offset.387cf06288`. -/
+theorem v_22d307f0057b : Encloses (324631240870945301 / 10000000000000) (162315620435472651 / 5000000000000) (0) (31000 / 3) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `660*pi`, first used by `helix.thread.c3aced65eb`. -/
 theorem v_22ec5c00649b : Encloses (207345115136926353 / 100000000000000) (103672557568463177 / 50000000000000) (0) (660) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -791,18 +803,6 @@ theorem v_2a3acee7e961 : Encloses (152681402964463951 / 50000000000000000000) (3
 
 /-- `-7488`, first used by `isect.cone_ball.04600198d7`. -/
 theorem v_2a4db944382b : Encloses (-(7488)) (-(7488)) (-(7488)) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `4981489813549333/200000000000*pi - 7580878400619999/2000000000000*pi^2`, first used by `chain.boss.c4923e4a9e`. -/
-theorem v_2a4f12857d0d : Encloses (40838923597453667 / 1000000000000) (408389235974536671 / 10000000000000) (0) (4981489813549333 / 200000000000) (-(7580878400619999 / 2000000000000)) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `32192 + 1648/3*pi + 4*pi^2`, first used by `chain.crown.efe59e4245`. -/
-theorem v_2a54541aff43 : Encloses (67914519963952701 / 2000000000000) (169786299909881753 / 5000000000000) (32192) (1648 / 3) (4) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `-499999709/2500`, first used by `sketch.taper.dfdbc5a227`. -/
-theorem v_2a5c7702c4a5 : Encloses (-(499999709 / 2500)) (-(499999709 / 2500)) (-(499999709 / 2500)) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

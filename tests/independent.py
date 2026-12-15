@@ -1084,3 +1084,153 @@ def curvature(node, p, margin):
             break
         rho = min(margin / 16, 1 / (32 * kappa))
     return kappa
+
+
+# --- the edges of a part made of blocks and half-spaces, found exactly ---------------------
+#
+# A solid made of boxes and half-spaces by union, intersection and difference is bounded by
+# pieces of their planes, and every edge lies on a line where two of those planes meet. Each
+# such line is cut into segments where the other planes cross it. Around the middle of a
+# segment the planes through the line divide space into sectors; a point in each sector,
+# nearer the line than any other plane, is inside the solid or not. The segment lies on an
+# edge when the sectors inside are neither all nor none, and their boundary there is not one
+# flat plane (two opposite rays). Neighbouring segments of one line with the same sectors
+# inside are one edge. Fractions throughout: no length is rounded before it is compared.
+# The edges are those of the part with every flat face whole: the faces a program leaves
+# split in one plane would add edges, which is why the parts asked about have none.
+
+def _pdot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _pcross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _padd(a, b, s=1):
+    return (a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2])
+
+
+def _plane(n, d):
+    """One form for the plane n.p = d: its first nonzero component made 1."""
+    k = next(x for x in n if x != 0)
+    return tuple(Q(x) / k for x in n), Q(d) / k
+
+
+def _poly_planes(node, out):
+    k = node[0]
+    if k == "box":
+        for i in range(3):
+            e = tuple(int(j == i) for j in range(3))
+            out.add(_plane(e, node[1][i]))
+            out.add(_plane(e, node[2][i]))
+    elif k == "half":
+        out.add(_plane(node[1], node[2]))
+    elif k in ("union", "inter"):
+        for c in node[1]:
+            _poly_planes(c, out)
+    elif k == "diff":
+        _poly_planes(node[1], out)
+        _poly_planes(node[2], out)
+    else:
+        raise ValueError("not made of blocks and half-spaces: %s" % k)
+    return out
+
+
+def _poly_in(node, p):
+    """Whether a point on none of the solid's planes is inside it."""
+    k = node[0]
+    if k == "box":
+        return all(node[1][i] < p[i] < node[2][i] for i in range(3))
+    if k == "half":
+        return _pdot(node[1], p) < node[2]
+    if k == "union":
+        return any(_poly_in(c, p) for c in node[1])
+    if k == "inter":
+        return all(_poly_in(c, p) for c in node[1])
+    if k == "diff":
+        return _poly_in(node[1], p) and not _poly_in(node[2], p)
+    raise ValueError(k)
+
+
+def _meet(p1, p2):
+    """The line where two planes meet, as (its point nearest the origin, its direction with
+    the first nonzero component 1), or None when they are parallel."""
+    (n1, d1), (n2, d2) = p1, p2
+    d = _pcross(n1, n2)
+    if d == (0, 0, 0):
+        return None
+    a11, a12, a22 = _pdot(n1, n1), _pdot(n1, n2), _pdot(n2, n2)
+    det = a11 * a22 - a12 * a12
+    a, b = (d1 * a22 - d2 * a12) / det, (d2 * a11 - d1 * a12) / det
+    k = next(x for x in d if x != 0)
+    return _padd(tuple(a * x for x in n1), tuple(b * x for x in n2)), tuple(x / k for x in d)
+
+
+def _round_line(rays, u, w):
+    """The rays sorted by their angle from u, turning toward w (exact)."""
+    def key(v):
+        x, y = _pdot(v, u), _pdot(v, w)
+        return 0 if (y > 0 or (y == 0 and x > 0)) else 1, x, y
+
+    def before(a, b):
+        ha, xa, ya = key(a)
+        hb, xb, yb = key(b)
+        if ha != hb:
+            return ha - hb
+        c = xa * yb - ya * xb
+        return -1 if c > 0 else (1 if c < 0 else 0)
+    import functools
+    return sorted(rays, key=functools.cmp_to_key(before))
+
+
+def poly_edges(node):
+    """[(a, b)] the two ends of every edge of a solid made of blocks and half-spaces."""
+    ps = sorted(_poly_planes(node, set()))
+    lines = {}
+    for i in range(len(ps)):
+        for j in range(i + 1, len(ps)):
+            ln = _meet(ps[i], ps[j])
+            if ln is not None:
+                lines[ln] = None
+    out = []
+    for p0, d in lines:
+        through = [pl for pl in ps if _pdot(pl[0], d) == 0 and _pdot(pl[0], p0) == pl[1]]
+        ts = sorted({(c - _pdot(n, p0)) / _pdot(n, d) for n, c in ps if _pdot(n, d) != 0})
+        u = _pcross(d, through[0][0])
+        w = _pcross(d, u)
+        rays = _round_line(list({r for n, _ in through for r in (_pcross(d, n), _pcross(n, d))}), u, w)
+        # a direction inside each sector: between a ray and the next
+        dirs = []
+        for k in range(len(rays)):
+            s = _padd(rays[k], rays[(k + 1) % len(rays)])
+            dirs.append(s if s != (0, 0, 0) else _pcross(d, rays[k]))
+        others = [pl for pl in ps if pl not in through]
+        run = None
+        for t0, t1 in zip(ts, ts[1:]):
+            m = _padd(p0, d, (t0 + t1) / 2)
+            eps = Q(1)
+            for n, c in others:
+                gap = abs(_pdot(n, m) - c)
+                for s in dirs:
+                    step = abs(_pdot(n, s))
+                    if step:
+                        eps = min(eps, gap / step / 2)
+            pattern = tuple(_poly_in(node, _padd(m, s, eps)) for s in dirs)
+            turns = [k for k in range(len(pattern)) if pattern[k] != pattern[k - 1]]
+            flat = len(turns) == 2 and _padd(rays[turns[0]], rays[turns[1]]) == (0, 0, 0)
+            a, b = _padd(p0, d, t0), _padd(p0, d, t1)
+            if turns and not flat and run is not None and run[2] == pattern and run[1] == a:
+                run = (run[0], b, pattern)
+                continue
+            if run is not None:
+                out.append(run[:2])
+            run = (a, b, pattern) if turns and not flat else None
+        if run is not None:
+            out.append(run[:2])
+    return out
+
+
+def edge_lengths2(node):
+    """The squares of the lengths of the edges of a solid made of blocks and half-spaces."""
+    return [_pdot(_padd(b, a, -1), _padd(b, a, -1)) for a, b in poly_edges(node)]

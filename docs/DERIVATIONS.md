@@ -1863,6 +1863,75 @@ how a program splits a round face.
 - chamfer: the vertical edge at (60, 40) chamfered 0.5 by 0.5: the chamfer face's top
   and bottom edges are 0.5 √2 long, its sides 25: 2 edges under 1. Volume 60000 − 25/8.
 
+New designs in 0.7.0, on the 60 × 40 × 25 block B unless named. A box tool that cuts
+reaches 1 past every face it opens, and the one boss joined stands inside its face, so no
+face is left in two pieces in one plane (which a program might or might not merge). The
+counts: a block has 12 edges; a slot across a face adds 10 (three on each end face where it
+opens, two along its floor, two along its top) and cuts two top edges in two (2 more); a
+closed pocket adds 12 (four round its mouth, four down its corners, four round its floor);
+a chamfer on one edge takes that edge and adds four (two along the chamfer face, one across
+each end). No edge of any part is within a tenth of the length asked of it.
+- corner_notch: a cube 0.4 off the corner (60, 40, 25): three edges shortened, nine new,
+  each 0.4: 21 edges, 9 under 1. Volume 60000 − 0.064; area 9800 (three squares 0.4 × 0.4
+  go, three come).
+- slot_across: 0.3 wide and 2 deep at x = 30: 24 edges; under 1 the floor's two ends,
+  0.3 (its sides are 2). Volume 60000 − 24, area 9800 + 2 · 2 · 40 − 2 · 0.6 = 9958.8.
+- slot_along: 0.2 wide and 3 deep at y = 20, along X: 24 edges; under 4 the floor's ends
+  (0.2) and the four sides at the ends (3): 6. Volume 60000 − 36, area 9800 + 2 · 3 · 60
+  − 2 · 0.6 = 10158.8.
+- four_chamfers: the four vertical edges chamfered 0.6: 12 − 4 + 16 = 24 edges; under 1
+  the eight across the ends, 0.6 √2. Volume 60000 − 4 · 0.18 · 25 = 59982, area 9800 −
+  4 · 2 · 0.6 · 25 + 4 · 0.6 √2 · 25 − 8 · 0.18 = 9678.56 + 60 √2.
+- chamfer_unequal: the top edge along X at y = 0, 0.9 back on the top face and 1.2 down
+  the face y = 0: 15 edges; the chamfer's two ends are √(0.81 + 1.44) = 1.5, under 2.
+  Volume 60000 − 0.54 · 60, area 9800 − 0.9 · 60 − 1.2 · 60 + 1.5 · 60 − 2 · 0.54 =
+  9762.92.
+- comb_20: twenty slots 0.5 wide and 2 deep, 2 apart: 12 + 20 · 12 = 252 edges; under 1
+  the floors' ends, 40. Volume 60000 − 20 · 40, area 9800 + 20 · (160 − 2) = 12960.
+- pockets_60: sixty pockets 0.6 square and 0.8 deep: 12 + 60 · 12 = 732 edges; all 720 of
+  the pockets' under 1. Volume 60000 − 60 · 0.288, area 9800 + 60 · 4 · 0.48 = 9915.2.
+- thin_wall_tray: hollowed from the top to walls 0.6 thick and a floor 1 thick: 24 edges,
+  none under 1 (a wall 0.6 thick has no edge 0.6 long). Volume 60000 − 58.8 · 38.8 · 24 =
+  5245.44, area 9800 + 2 · (58.8 + 38.8) · 24 = 14484.8.
+- small_box: a 0.7 × 0.5 × 0.3 block: 12 edges; under 0.6 the eight of 0.5 and 0.3.
+  Volume 0.105, area 1.42.
+- terrace: the top lowered 0.5 beyond x = 30, so each end face has six sides: 18 edges;
+  under 1 the step's two ends, 0.5. Volume 60000 − 600, area 9800 + 20 − 30 − 20 = 9770.
+- rib: a box 50 × 0.8 × 2 joined on the top at y = 19.6, its ends 5 inside the block's:
+  24 edges; under 1 the four 0.8 across the rib's ends. Volume 60000 + 80, area 9800 +
+  2 · 100 + 2 · 1.6 = 10003.2.
+- shallow_pocket: a pocket 10 × 10 and 0.05 deep: 24 edges; under 0.1 its four corners.
+  Volume 60000 − 5, area 9800 + 2.
+- square_holes: a 30 × 20 × 2 plate with twelve square holes 0.8 across through it:
+  12 + 12 · 12 = 156 edges; under 1 the eight round each hole's two ends, 96. Volume 1200 −
+  12 · 1.28, area 1400 + 12 · (6.4 − 1.28) = 1461.44.
+- chamfered_bar: a 50 × 3 × 3 bar, its four long edges chamfered 0.4, so its ends are
+  octagons: 8 + 16 = 24 edges; under 1 the eight sides 0.4 √2. Volume 50 · (9 − 4 · 0.08)
+  = 434, area 2 · 8.68 + 4 · 2.2 · 50 + 4 · 0.4 √2 · 50 = 457.36 + 80 √2.
+- relief_groove: a step 10 deep beyond x = 30 and a groove 0.8 square along its inner
+  corner (x = 30, z = 15): a prism along Y whose end is a ten-sided polygon (sides 60, 15,
+  29.6, 0.4, 0.8, 0.8, 0.4, 9.6, 30, 25; area 1500 − 300 − 0.48): 10 + 20 = 30 edges, 8
+  under 1. Volume 40 · 1199.52, area 2 · 1199.52 + 171.6 · 40 = 9263.04.
+- cross_slots: two slots 0.4 wide and 1.5 deep crossing at (30, 20): the top in four
+  pieces, the floor one cross: 16 edges round the four pieces of the top, 12 round the
+  floor, 12 up the slots' sides (eight where they leave the block, four at the crossing)
+  and the block's other 8: 48 edges; under 2 the floor's four ends (0.4) and the twelve
+  sides (1.5), 16. Volume 60000 − (24 + 36 − 0.24), area 9800 + 2 · 1.5 · 39.6 +
+  2 · 1.5 · 59.6 − 4 · 0.6 = 10095.2.
+- top_chamfers: the four edges of the top face chamfered 0.5: neighbouring chamfers meet
+  in a mitre from (59.5, 39.5, 25) to (60, 40, 24.5) at each corner, 0.5 √3 long: 20
+  edges, 4 under 1. Volume 60000 − 25 + 4/24 (two wedges overlap at each corner in
+  ∫₀^½ (½ − s)² ds = 1/24), area 59 · 39 + 2 · (60 + 40) · 24.5 + 2400 + 2 · 59.5 · 0.5 √2
+  + 2 · 39.5 · 0.5 √2 = 9601 + 99 √2.
+- deep_pockets: five pockets 0.5 square and 10 deep: 72 edges; under 1 the eight round each
+  mouth and floor, 40. Volume 60000 − 12.5, area 9800 + 100.
+
+tests/test_floor.py counts every design's edges again from its reference solid: every line
+where two of its planes meet is cut where the other planes cross it, and a piece of it is
+on an edge when the points round it, just off the line, are partly inside the part and the
+inside is not a flat half (tests/independent.py, poly_edges; fractions throughout). It also
+checks each volume and area by the floor test's second methods.
+
 ## Requests with no solid
 
 refuse.input: each request has no solid answer and a program must say no; where a block

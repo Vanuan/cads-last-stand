@@ -1045,6 +1045,34 @@ class Floor(unittest.TestCase):
                         self.assertGreater(gap, float(Q(pick["margin"])), (it["id"], deg))
         self.assertEqual(seen, 10)
 
+    def test_every_short_edge_count_from_the_edges_themselves(self):
+        """check.short_edges, every design old and new: the edges of the reference solid found
+        exactly (tests/independent.py), counted below the length asked; and none of them
+        within a tenth of that length of it, so no program's rounding can move one across."""
+        seen = 0
+        for it in ITEMS.values():
+            if it["family"] != "check.short_edges":
+                continue
+            seen += 1
+            L = Q(it["build"][-1]["length"])
+            lens2 = I.edge_lengths2(I.unplaced(it["reference"]))
+            got = sum(1 for x in lens2 if x < L * L)
+            self.assertEqual(got, int(it["expected"]["measures"]["short_edges"]["exact"]), it["id"])
+            near = [x for x in lens2 if (L * 9 / 10) ** 2 <= x <= (L * 11 / 10) ** 2]
+            self.assertEqual(near, [], it["id"])
+        self.assertGreaterEqual(seen, 20)
+
+    def test_the_edge_finder_on_parts_counted_by_hand(self):
+        cube = S.box((0, 0, 0), (60, 40, 25))
+        self.assertEqual(len(I.poly_edges(cube)), 12)
+        # a cube's corner cut off by a plane through three points on its edges: a triangle
+        corner = S.inter(cube, S.half((1, 1, 1), 124))
+        self.assertEqual(sorted(I.edge_lengths2(corner))[:3], [2, 2, 2])
+        self.assertEqual(len(I.poly_edges(corner)), 15)
+        # two blocks touching along a whole face are one block; along part of one, an L
+        self.assertEqual(len(I.poly_edges(S.union(cube, S.box((60, 0, 0), (70, 40, 25))))), 12)
+        self.assertEqual(len(I.poly_edges(S.union(cube, S.box((60, 0, 0), (70, 20, 25))))), 18)
+
     def test_every_constrained_sketch_fixes_its_shape(self):
         """The designs before 0.7.0 too: solved from many starts, one area or none."""
         jobs = [(_constrained_job, it) for it in ITEMS.values() if it["family"] == "sketch.constrained"]
