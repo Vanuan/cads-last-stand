@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `70920040799932/5 + 754199082001979999/600000*pi + 44999789999900001/2000000*pi^2`, first used by `chain.crown.33e5022692`. -/
+theorem v_0e73786f49d8 : Encloses (183550503816379323 / 10000) (45887625954094831 / 2500) (70920040799932 / 5) (754199082001979999 / 600000) (44999789999900001 / 2000000) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `78012801140643731251/779947917187500`, first used by `edit.vertex_chamfer.7b18d9328f`. -/
 theorem v_0e7715b1aae4 : Encloses (100023090544248997 / 1000000000000) (50011545272124499 / 500000000000) (78012801140643731251 / 779947917187500) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_157c6afbfeb0 : Encloses (9261 / 8) (9261 / 8) (9261 / 8) (0) (0) :=
 
 /-- `3882000000000*pi + 76500000000*pi^2`, first used by `chain.cup.82b6a9bd6e`. -/
 theorem v_158570f623df : Encloses (32376718544797283 / 2500) (129506874179189133 / 10000) (0) (3882000000000) (76500000000) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `138243455928000160001/480012000000000000*pi`, first used by `contact.ball_in_ball.9f0d4666a2`. -/
-theorem v_158a51f983c2 : Encloses (452389341881317191 / 500000000000000) (904778683762634383 / 1000000000000000) (0) (138243455928000160001 / 480012000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

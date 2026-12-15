@@ -1,5 +1,5 @@
 {
-  "core": 4385,
+  "core": 4402,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7643,
+      "regular": 7660,
       "subtol": 2443
     },
     "family": {
@@ -141,7 +141,7 @@
       "sketch.sweep": 23,
       "sketch.sweep_bend": 52,
       "sketch.taper": 184,
-      "state.undo": 3,
+      "state.undo": 20,
       "subdiv.creased": 20,
       "surface.extend": 24,
       "surface.loft": 24,
@@ -163,7 +163,7 @@
       "topo.void": 20
     },
     "label": {
-      "application": 512,
+      "application": 529,
       "kernel": 10188,
       "modeler": 582
     },
@@ -198,19 +198,19 @@
       "seam": 428,
       "sheet": 5,
       "sketch": 629,
-      "state": 3,
+      "state": 20,
       "subdivision": 20,
       "surface": 336,
       "topology": 100,
       "validation": 14
     }
   },
-  "items": 11282,
+  "items": 11299,
   "relative_allowance": "0.000000001",
-  "scored": 11102,
-  "sha256": "de4305cacc5c248ef0156bd6c491fb5efbacdff03f2d08090ea0ad561868fdf1",
+  "scored": 11119,
+  "sha256": "8d4a35a8363a14a97489222171ee23e33bbb7d340ea652e0f49f19c067028793",
   "size_box_mm": "500000",
-  "tier_A": 8630,
+  "tier_A": 8647,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

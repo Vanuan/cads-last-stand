@@ -1232,6 +1232,16 @@ undone and one redone is the same part by another path; the whole part (block, h
 round: 60000 − (1 − π/4) · 25 · 60 − 625π = 58500 − 250π) saved and reopened is itself.
 The traps are nothing undone (58500 − 250π) and everything undone (60000).
 
+New designs in 0.7.0: other parts (a, b, c, x, y, r, ρ), an a × b × c block, a hole of
+radius r through it at (x, y) and its edge along X at y = 0, z = c rounded ρ, the hole
+clear of the round (y − r > ρ); the block holds abc and 2(ab + bc + ca), the holed block
+abc − πr²c and that area − 2πr² + 2πrc, the whole part abc − (1 − π/4)ρ²a − πr²c and the
+holed area − 2ρa − 2ρ² + π(ρa + ρ²)/2. p1 (80, 50, 30, 40, 30, 6, 8), p2 (40, 40, 40, 20,
+25, 10, 3), p3 (100, 30, 12, 50, 18, 4, 6), p4 (50, 60, 20, 25, 35, 15, 2), p5 (30, 25,
+50, 15, 15, 3, 10). Undo one, undo two and redo one, or undo one and save and reopen
+leaves the holed block; undo two the block; undo two and redo both, undo one and redo it,
+or save and reopen the whole part. The traps are the other two parts.
+
 ## Many features
 
 many.features: the answers are elementary; the count is the test.
