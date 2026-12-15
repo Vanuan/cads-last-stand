@@ -651,6 +651,24 @@ are whole discs, which close the wall into a cylinder (π r² h) with or without
 sheet, so the stitched solid cannot tell a refused offset from a sheet left loose. Those
 items (g <= 0) are `convention`: recorded, not scored.
 
+**New parameter sets in 0.7.0**, by the formulas above (g, where a family has it, is not
+scaled, so each new rung is valid at every size): thicken_axis, r 4, h 60, g 0.02;
+stitch_gap, r 30 and h 4 closed (g = 0), r 2 and h 60 with a gap of 0.000005 (subtol), r 15
+and h 15 with a gap of 0.05 (empty); loft, a cone's wall from radius 40 to 4 over 48,
+thickened 1 half on each side, and the trapezoid a = 50, e = 12, k = 1 (slant
+√(144 + 25) = 13) thickened 0.5 inward; loft_tip, k 10 and t 1 to a circle of radius 0.5,
+k 2 and t 3 to one of 0.000005 (subtol), k 8 and t 0.5 to the point (convention); sweep, a U
+of radius 3 along legs of 10 round a turn of radius 4, thickened 0.5 outward (its legs' outer
+walls pass 1 apart and the bend is 0.5 inside), and a band of radius 5 and height 40
+thickened 1; sweep_bend, r 10 and t 1 with g 0.01, r 2 and t 4 with g 0.00001 (subtol),
+r 8 and t 0.5 with g 0 (degenerate); trim, a disc of radius 30 thickened 0.5 (the square
+120 across), a cylinder of radius 4 and height 50 (the wall 1 past each plane), a column
+10 × 10 × 80 from sheets grown by 0.5; extend, a 20 × 80 strip extended 60 past x = 20,
+a wall of radius 25 and height 5 extended 40, a cone's wall from radius 30 to 6 over 32
+extended 10 down the slant (radius 36 at z = −8); offset, a 10 × 90 rectangle offset 2, a
+cone's wall from 50 to 2 over 64 offset 1, half a ball of radius 5 offset 20; offset_axis,
+r 25 and h 4 with g 0.01, r 2 and h 50 with g 0.000005 (subtol).
+
 **Not used.** Fill patches with tangency or curvature conditions (the surface is not
 unique); continuity or fairness (not a volume).
 

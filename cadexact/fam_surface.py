@@ -393,7 +393,10 @@ def surface_thicken(shape, side, t, a=None, b=None, r=None, r0=None, r1=None, h=
 AXIS = ["-0.01", "-0.00001", "0", "0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 
-@family("surface.thicken_axis", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", AXIS),
+@family("surface.thicken_axis", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", AXIS)
+        # 0.7.0: a tall thin wall thickened to a bore of 0.02 (g is not scaled, and at size 0.01
+        # the radius is 0.04)
+        + [dict(r="4", h="60", g="0.02", _since="0.7.0")],
         "A cylinder's wall thickened inward by its radius less g. At g = 0 the inner offset "
         "collapses onto the axis and the solid is the whole cylinder; just above it is a bore "
         "thinner than the tolerance. Below it the offset surface passes through itself: the "
@@ -530,7 +533,11 @@ def surface_stitch(shape, a=None, b=None, c=None, r=None, h=None, r0=None, r1=No
 GAP = ["0", "0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 
-@family("surface.stitch_gap", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", GAP),
+@family("surface.stitch_gap", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", GAP)
+        # 0.7.0: a flat wide drum that closes, a tall thin one with a gap half the tolerance,
+        # and a cube-like one with a gap of 0.05
+        + [dict(r="30", h="4", g="0", _since="0.7.0"), dict(r="2", h="60", g="0.000005", _since="0.7.0"),
+           dict(r="15", h="15", g="0.05", _since="0.7.0")],
         "A cylinder's wall, a disc at its bottom and a disc g above its top, stitched. At g = 0 "
         "the sheets close; within the tolerance a program may sew the gap shut or leave it "
         "open; past it the sheets do not close, and no solid exists.")
@@ -559,7 +566,11 @@ def surface_stitch_gap(r, h, g):
          dict(kind="frustum", side="in", r0="20", r1="8", h="16", t="2"),
          dict(kind="cyl", side="out", r="10", h="30", t="2"),
          dict(kind="flat", side="out", a="60", e="15", k="4", t="3"),
-         dict(kind="arcs", side="in", r="20", h="25", t="4")],
+         dict(kind="arcs", side="in", r="20", h="25", t="4"),
+         # 0.7.0: a tall cone's wall nearly to its apex, half each side, and a narrow
+         # trapezoid of slant 13 thickened inward
+         dict(kind="frustum", side="both", r0="40", r1="4", h="48", t="1", _since="0.7.0"),
+         dict(kind="flat", side="in", a="50", e="12", k="1", t="0.5", _since="0.7.0")],
         "Sheets lofted between two curves by straight lines, then thickened, so the loft is "
         "tested apart from any stitching: two circles of different radius (a cone's wall) and "
         "of the same radius (a cylinder's), two parallel lines in different planes (a flat "
@@ -625,7 +636,11 @@ def surface_loft(kind, side, t, a=None, e=None, k=None, r=None, r0=None, r1=None
 TIP = ["0", "0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 
-@family("surface.loft_tip", SUB, ["k", "t"], ladder(dict(k="5", t="2"), "g", TIP),
+@family("surface.loft_tip", SUB, ["k", "t"], ladder(dict(k="5", t="2"), "g", TIP)
+        # 0.7.0: a thin wall on a tall cone to a circle of radius 0.5, a thick one to a circle
+        # half the tolerance across, and a thin one to the point
+        + [dict(k="10", t="1", g="0.5", _since="0.7.0"), dict(k="2", t="3", g="0.000005", _since="0.7.0"),
+           dict(k="8", t="0.5", g="0", _since="0.7.0")],
         "A circle joined by straight lines to a circle of radius g on the same axis, 4k "
         "higher and 3k narrower, and the cone's wall thickened outward. As g falls the top "
         "circle shrinks to the apex; at g = 0 the loft ends in a point, where the wall has no "
@@ -670,7 +685,11 @@ def _route(start, *segments):
          dict(kind="u", r="5", l="20", rb="15", h="0", t="1"),
          dict(kind="arc", r="5", l="0", rb="20", h="0", t="2"),
          dict(kind="band", r="0", l="0", rb="20", h="10", t="2"),
-         dict(kind="j", r="0", l="30", rb="15", h="20", t="3")],
+         dict(kind="j", r="0", l="30", rb="15", h="20", t="3"),
+         # 0.7.0: a U whose thickened legs pass 1 apart round a bend 0.5 inside, and a tall
+         # narrow band
+         dict(kind="u", r="3", l="10", rb="4", h="0", t="0.5", _since="0.7.0"),
+         dict(kind="band", r="0", l="0", rb="5", h="40", t="1", _since="0.7.0")],
         "Sheets swept along a path and thickened: a circle along a line (a cylinder's wall), "
         "along a U and round a quarter turn (a bent tube's wall), and a straight segment along "
         "a whole circle (a closed band, which has no ends) and along a line that runs into a "
@@ -746,7 +765,11 @@ def surface_sweep(kind, r, l, rb, h, t):
 BEND = ["0", "0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 
-@family("surface.sweep_bend", SUB, ["r", "t"], ladder(dict(r="5", t="2"), "g", BEND),
+@family("surface.sweep_bend", SUB, ["r", "t"], ladder(dict(r="5", t="2"), "g", BEND)
+        # 0.7.0: a thick tube with a thin wall, a thin tube with a thick wall, and a third
+        # proportion closed to a point inside
+        + [dict(r="10", t="1", g="0.01", _since="0.7.0"), dict(r="2", t="4", g="0.00001", _since="0.7.0"),
+           dict(r="8", t="0.5", g="0", _since="0.7.0")],
         "A circle of radius r swept round a quarter turn of radius r + t + g and thickened "
         "outward by t. The inside of the thickened bend has radius g: at g = 0 its outer "
         "surface closes to a point on the turn's axis.")
@@ -776,7 +799,12 @@ def surface_sweep_bend(r, t, g):
         [dict(kind="disc", r="10", t="3", e="10"),
          dict(kind="cyl", r="10", h="30", e="5"),
          dict(kind="slant", r="10", h="20", e="5"),
-         dict(kind="box", a="60", b="40", c="25", e="10")],
+         dict(kind="box", a="60", b="40", c="25", e="10"),
+         # 0.7.0: a wide thin disc, a long thin cylinder, and a tall square column with its
+         # sheets grown by 0.5
+         dict(kind="disc", r="30", t="0.5", e="2", _since="0.7.0"),
+         dict(kind="cyl", r="4", h="50", e="1", _since="0.7.0"),
+         dict(kind="box", a="10", b="10", c="80", e="0.5", _since="0.7.0")],
         "Sheets made larger than needed and cut back against each other: a square cut by a "
         "cylinder's wall to a disc, then thickened; a cylinder's wall cut by two planes and "
         "the planes cut by the wall, then stitched; the same with the top plane leaning at the "
@@ -889,7 +917,12 @@ def surface_trim_reach(a, t, g):
         [dict(kind="rect", a="60", b="40", t="3", d="15"),
          dict(kind="cyl", r="10", h="30", d="12"),
          dict(kind="arc", r="10", h="30", t="2", d="5"),
-         dict(kind="cone", r0="20", r1="8", h="16", d="5")],
+         dict(kind="cone", r0="20", r1="8", h="16", d="5"),
+         # 0.7.0: a narrow strip extended to four times its length, a short wide wall
+         # extended to nine times its height, and a tall cone's wall extended 10 down
+         dict(kind="rect", a="20", b="80", t="1", d="60", _since="0.7.0"),
+         dict(kind="cyl", r="25", h="5", d="40", _since="0.7.0"),
+         dict(kind="cone", r0="30", r1="6", h="32", d="10", _since="0.7.0")],
         "A sheet extended by d past one edge, the surface continued as itself, and then "
         "thickened or stitched, so the volume shows whether the extension has the right "
         "length and stays on the surface: a flat rectangle, a cylinder's wall past its top "
@@ -959,7 +992,12 @@ def surface_extend(kind, d, a=None, b=None, r=None, r0=None, r1=None, h=None, t=
         [dict(kind="rect", a="60", b="40", d="10"),
          dict(kind="cyl", r="10", h="30", d="3"),
          dict(kind="cone", r0="20", r1="8", h="16", d="2"),
-         dict(kind="ball", r="20", d="3")],
+         dict(kind="ball", r="20", d="3"),
+         # 0.7.0: a long narrow rectangle offset 2, a tall cone's wall offset 1, and a small
+         # half ball offset four times its radius
+         dict(kind="rect", a="10", b="90", d="2", _since="0.7.0"),
+         dict(kind="cone", r0="50", r1="2", h="64", d="1", _since="0.7.0"),
+         dict(kind="ball", r="5", d="20", _since="0.7.0")],
         "A sheet offset by d to a second sheet, and the gap between them closed with sheets "
         "and stitched: a flat rectangle and four lofted walls; a cylinder's wall and two flat "
         "rings; a cone's wall and the two cone rings its offset's ends span; half a ball's "
@@ -1022,7 +1060,10 @@ def surface_offset(kind, d, a=None, b=None, r=None, r0=None, r1=None, h=None):
                 centroid=cen, bbox=bb, traps=traps)
 
 
-@family("surface.offset_axis", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", AXIS),
+@family("surface.offset_axis", SUB, ["r", "h"], ladder(dict(r="10", h="30"), "g", AXIS)
+        # 0.7.0: a flat wide drum offset to a bore of 0.01, and a tall thin one to a bore half
+        # the tolerance across
+        + [dict(r="25", h="4", g="0.01", _since="0.7.0"), dict(r="2", h="50", g="0.000005", _since="0.7.0")],
         "A cylinder's wall offset toward its axis by its radius less g, closed with two flat "
         "rings and stitched. At g = 0 the offset would be the axis itself, a line and not a "
         "sheet; just above it the bore is thinner than the tolerance; below it the offset "

@@ -1,14 +1,14 @@
 {
-  "core": 3903,
+  "core": 3978,
   "counts": {
     "class": {
-      "convention": 161,
-      "degenerate": 670,
-      "empty": 71,
+      "convention": 164,
+      "degenerate": 673,
+      "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7186,
-      "subtol": 2425
+      "regular": 7240,
+      "subtol": 2437
     },
     "family": {
       "asm.ball_plate": 25,
@@ -143,18 +143,18 @@
       "sketch.taper": 184,
       "state.undo": 3,
       "subdiv.creased": 2,
-      "surface.extend": 15,
-      "surface.loft": 18,
-      "surface.loft_tip": 15,
-      "surface.offset": 15,
-      "surface.offset_axis": 16,
+      "surface.extend": 24,
+      "surface.loft": 24,
+      "surface.loft_tip": 24,
+      "surface.offset": 24,
+      "surface.offset_axis": 22,
       "surface.stitch": 24,
-      "surface.stitch_gap": 15,
-      "surface.sweep": 18,
-      "surface.sweep_bend": 15,
+      "surface.stitch_gap": 24,
+      "surface.sweep": 24,
+      "surface.sweep_bend": 24,
       "surface.thicken": 52,
-      "surface.thicken_axis": 19,
-      "surface.trim": 15,
+      "surface.thicken_axis": 22,
+      "surface.trim": 24,
       "surface.trim_reach": 24,
       "topo.cross_holes": 2,
       "topo.holes": 3,
@@ -164,7 +164,7 @@
     },
     "label": {
       "application": 424,
-      "kernel": 9802,
+      "kernel": 9877,
       "modeler": 534
     },
     "subsystem": {
@@ -200,20 +200,20 @@
       "sketch": 629,
       "state": 3,
       "subdivision": 2,
-      "surface": 261,
+      "surface": 336,
       "topology": 17,
       "validation": 14
     }
   },
-  "items": 10760,
+  "items": 10835,
   "relative_allowance": "0.000000001",
-  "scored": 10599,
-  "sha256": "7b03cc12ed5c875388e20ed9ae2710c0dcbc8b246c4568cb099dc9602a98d611",
+  "scored": 10671,
+  "sha256": "92c60bb7d0f1002cca5e739bb45404731b9dd5b6e927857e8b51d54028527e83",
   "size_box_mm": "500000",
-  "tier_A": 8115,
+  "tier_A": 8187,
   "tier_B": 1416,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",
-  "weak": 1210
+  "weak": 1215
 }
