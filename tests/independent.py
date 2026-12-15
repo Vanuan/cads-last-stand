@@ -25,8 +25,15 @@ from cadexact import numeric
 from cadexact import solid as S
 
 INF = float("inf")
-GOLD = 0.6180339887498949      # grid offsets that put no line on a rational coordinate
-SILVER = 0.4142135623730951
+GOLD = 0.6180339887498949      # the lattice's step: it puts no line on a rational coordinate
+
+
+def lattice(m):
+    """m^2 points (s, t) in the unit square, s evenly spaced and t = the fractional part of
+    k times the golden ratio: a straight or curved edge in the square falls in a different
+    place in every row, so the error a grid makes along an edge does not add up row by row."""
+    N = m * m
+    return [((k + 0.5) / N, (k * GOLD + 0.5) % 1.0) for k in range(N)]
 
 
 # --- lines against primitives, with the normal at each end ------------------------------
@@ -373,7 +380,8 @@ def _in(p, box):
 def area(node, n=240, root=None, zoom=()):
     """The surface area of a reference solid (a float): crossings of lines along X, Y and Z
     through the middles of an n x n grid on each face of its bounding box, weighted as in
-    the module's docstring.
+    the module's docstring. The lines go through the points of `lattice(n)`, not a square
+    grid.
 
     `zoom` is a list of disjoint boxes (lo, hi, m) around features too small for that grid:
     the part of the surface inside a box is measured by its own m x m grid of lines over
@@ -396,21 +404,52 @@ def area(node, n=240, root=None, zoom=()):
             o = [0.0, 0.0, 0.0]
             o[ax] = lo[ax] - span
             part = 0.0
-            for i in range(m):
-                o[u] = rlo[u] + (i + GOLD) * du
-                for j in range(m):
-                    o[v] = rlo[v] + (j + SILVER) * dv
-                    for t0, n0, t1, n1 in lines.chord(tuple(o), d):
-                        for t, nv in ((t0, n0), (t1, n1)):
-                            if boxes:
-                                p = list(o)
-                                p[ax] += t
-                                if own is None and any(_in(p, bx) for bx in boxes):
-                                    continue
-                                if own is not None and not _in(p, own):
-                                    continue
-                            part += _weight(nv)
+            for a, c in lattice(m):
+                o[u] = rlo[u] + a * m * du
+                o[v] = rlo[v] + c * m * dv
+                for t0, n0, t1, n1 in lines.chord(tuple(o), d):
+                    for t, nv in ((t0, n0), (t1, n1)):
+                        if boxes:
+                            p = list(o)
+                            p[ax] += t
+                            if own is None and any(_in(p, bx) for bx in boxes):
+                                continue
+                            if own is not None and not _in(p, own):
+                                continue
+                        part += _weight(nv)
             total += part * du * dv
+    return total
+
+
+def chord_volume(node, n=300, root=None, zoom=()):
+    """The volume of a reference solid (a float): the length of each line along Z inside it,
+    through the middles of an n x n grid over its bounding box, times the cell. A zoom box
+    (lo, hi, m) is measured by its own m x m grid, its part of every other line left out."""
+    b = root or S.bbox(node)
+    lo = [float(x) for x in b[0]]
+    hi = [float(x) for x in b[1]]
+    span = max(h - l for l, h in zip(lo, hi))
+    lines = Lines(node, 1e-9 * span)
+    boxes = [([float(x) for x in z[0]], [float(x) for x in z[1]]) for z in zoom]
+    regions = [(lo, hi, n, None)] + [(bx[0], bx[1], z[2], bx) for bx, z in zip(boxes, zoom)]
+    total = 0.0
+    z0 = lo[2] - span
+    for rlo, rhi, m, own in regions:
+        dx, dy = (rhi[0] - rlo[0]) / m, (rhi[1] - rlo[1]) / m
+        part = 0.0
+        for s, t in lattice(m):
+            x = rlo[0] + s * m * dx
+            y = rlo[1] + t * m * dy
+            ivs = [(t0 + z0, t1 + z0) for t0, _, t1, _ in lines.chord((x, y, z0), (0.0, 0.0, 1.0))]
+            if own is not None:
+                part += sum(max(0.0, min(b2, own[1][2]) - max(a, own[0][2])) for a, b2 in ivs)
+                continue
+            length = sum(b2 - a for a, b2 in ivs)
+            for bx in boxes:
+                if bx[0][0] <= x < bx[1][0] and bx[0][1] <= y < bx[1][1]:
+                    length -= sum(max(0.0, min(b2, bx[1][2]) - max(a, bx[0][2])) for a, b2 in ivs)
+            part += length
+        total += part * dx * dy
     return total
 
 

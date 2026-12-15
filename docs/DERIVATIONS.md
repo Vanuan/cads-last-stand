@@ -134,7 +134,12 @@ in the gap. Whether the result is a solid is not, and that is the point.
 - **offset.shell_box**: outer block less the inner block (a − 2t)(b − 2t)(c − 2t), or
   (a − 2t)(b − 2t)(c − t) with the top open. When t reaches half the shortest side the
   cavity closes; beyond that there is no shell (class `invalid`).
-- **offset.shell_sphere**, **offset.shell_cylinder**: differences of the primitives.
+- **offset.shell_sphere**, **offset.shell_cylinder**: differences of the primitives. The
+  sphere's area is both spheres, 4π (R² + (R − t)²); the cup's is the outside 2π r h + π r²,
+  the rim π (r² − (r − t)²), and the cavity's wall and floor 2π (r − t)(h − t) + π (r − t)².
+  0.7.0 adds spheres with a wall half the radius (R 8, t 4) and a skin a thousandth of it
+  (R 50, t 0.05), a deep narrow cup (r 3, h 60, t 0.5) and a wide dish 2 deep with walls 4
+  thick (r 40, h 6, t 4).
 - **offset.face**: the block's height becomes c + d.
 - **draft.box**: each side leans in by s per unit height, so the section at height z is
   (a − 2sz)(b − 2sz). Integrating from 0 to c:

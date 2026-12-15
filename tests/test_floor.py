@@ -2,8 +2,9 @@
 measured again by a second method that does not use its closed form (tests/independent.py).
 
 A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For each one:
-  - its volume lies inside the proven subdivision bracket of its reference solid, and line
-    integration of that solid agrees with it to 0.1%;
+  - its volume lies inside the proven subdivision bracket of its reference solid, and the
+    lengths of lines along Z inside that solid (and, where the solid is not all thin wall,
+    cadexact.numeric's line integration) agree with it to 0.1%;
   - its area agrees with the weighted count of boundary crossings to 0.2%;
   - its other sizes are the same design: volume times s^3 and area times s^2, exactly;
   - it is not a scaled copy of another design of its family.
@@ -57,12 +58,17 @@ GRIDS = {
 }
 
 
-def _grid(fam, params):
-    for (f, kv), g in GRIDS.items():
+# The same for the volume by chords along Z (default 300 lines a side).
+VOLUME_GRIDS = {
+}
+
+
+def _grid(fam, params, grids=GRIDS, default=200):
+    for (f, kv), g in grids.items():
         k, v = kv.split("=")
         if f == fam and str(params.get(k)) == v:
             return g
-    return 200, ()
+    return default, ()
 
 
 def _scale1(design):
@@ -85,6 +91,15 @@ def _volume_job(it):
     if it.get("numeric", True) and abs(num - want) > VOLUME_TOL * abs(want):
         problems.append("line integral %.9g vs closed form %.9g" % (num, want))
     return it["id"], problems
+
+
+def _chord_job(args):
+    it, n, zoom = args
+    node = I.unplaced(it["reference"])
+    got = I.chord_volume(node, n, zoom=zoom)
+    want = I.mid(it["expected"]["volume"])
+    ok = abs(got - want) <= VOLUME_TOL * abs(want)
+    return it["id"], [] if ok else ["chords %.9g vs closed form %.9g (%.2e)" % (got, want, got / want - 1)]
 
 
 def _area_job(args):
@@ -164,6 +179,18 @@ class Floor(unittest.TestCase):
                 if it.get("reference") is not None and it.get("expected") and not it.get("overlap")]
         with Pool() as pool:
             bad = [(n, p) for n, p in pool.map(_volume_job, jobs, chunksize=1) if p]
+        self.assertEqual(bad, [])
+
+    def test_volumes_by_chords(self):
+        jobs = []
+        for fam, params, design in NEW:
+            it = _scale1(design)
+            if it is None or it.get("reference") is None or not it.get("expected") or it.get("overlap"):
+                continue
+            n, zoom = _grid(fam["name"], params, VOLUME_GRIDS, 300)
+            jobs.append((it, n, zoom))
+        with Pool() as pool:
+            bad = [(n, p) for n, p in pool.map(_chord_job, jobs, chunksize=1) if p]
         self.assertEqual(bad, [])
 
     def test_areas_by_crossings(self):

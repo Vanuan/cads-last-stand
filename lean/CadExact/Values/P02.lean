@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `53640`, first used by `isect.cone_ball.0f2886309e`. -/
+theorem v_1056fe94074e : Encloses (53640) (53640) (53640) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `4800`, first used by `bool.hole.272ac7cbbc`. -/
 theorem v_108de0f9228c : Encloses (4800) (4800) (4800) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_197027fbc678 : Encloses (2499944 / 25) (2499944 / 25) (2499944 / 25) (
 
 /-- `467699699999/25000000 + 15000300001/100000000*pi`, first used by `chain.tray.d04cfc503e`. -/
 theorem v_1975ad609299 : Encloses (23974045403509807 / 1250000000000) (191792363228078457 / 10000000000000) (467699699999 / 25000000) (15000300001 / 100000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `300*pi`, first used by `bool.cap.ccccd9f053`. -/
-theorem v_197f5d910c44 : Encloses (942477796076937971 / 1000000000000000) (235619449019234493 / 250000000000000) (0) (300) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

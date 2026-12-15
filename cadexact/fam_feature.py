@@ -264,7 +264,9 @@ def offset_shell_box(a, b, c, open, t=None, eps=None):
 
 
 @family("offset.shell_sphere", "offset", ["R", "t"],
-        [dict(R="10", t="1"), dict(R="10", t="9.99")] + limit_ladder(dict(R="10"), values=["0.000005", "0"]),
+        [dict(R="10", t="1"), dict(R="10", t="9.99")] + limit_ladder(dict(R="10"), values=["0.000005", "0"])
+        # 0.7.0: a wall half the radius, and a skin a thousandth of it
+        + [dict(R="8", t="4", _since="0.7.0"), dict(R="50", t="0.05", _since="0.7.0")],
         "A sphere hollowed with no face removed: a sealed spherical cavity.")
 def offset_shell_sphere(R, t=None, eps=None):
     params = dict(R=R)
@@ -290,7 +292,9 @@ def offset_shell_sphere(R, t=None, eps=None):
 
 
 @family("offset.shell_cylinder", "offset", ["r", "h", "t"],
-        [dict(r="10", h="30", t="1"), dict(r="10", h="30", t="0.01"), dict(r="10", h="2", t="1.5")],
+        [dict(r="10", h="30", t="1"), dict(r="10", h="30", t="0.01"), dict(r="10", h="2", t="1.5"),
+         # 0.7.0: a deep narrow cup, and a wide dish 2 deep with walls 4 thick
+         dict(r="3", h="60", t="0.5", _since="0.7.0"), dict(r="40", h="6", t="4", _since="0.7.0")],
         "A cylinder hollowed with its top face removed: a cup.")
 def offset_shell_cylinder(r, h, t):
     v0 = PI * r * r * h
