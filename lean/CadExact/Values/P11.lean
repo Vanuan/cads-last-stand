@@ -5,6 +5,14 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `70000000000000/3`, first used by `draft.box.3129e29a00`. -/
+theorem v_4f2fabd27c69 : Encloses (233333333333333333 / 10000) (116666666666666667 / 5000) (70000000000000 / 3) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `399960001/25000`, first used by `sketch.offset.514f4170ba`. -/
+theorem v_4f31574bb28c : Encloses (399960001 / 25000) (399960001 / 25000) (399960001 / 25000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `26600010800001/5000000000*pi + 960*pi^2`, first used by `isect.torus_cyl.4f0bbcc950`. -/
 theorem v_4f34e7499059 : Encloses (261880999279842443 / 10000000000000) (65470249819960611 / 2500000000000) (0) (26600010800001 / 5000000000) (960) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -795,14 +803,6 @@ theorem v_5654b13c818d : Encloses (129508410676244193 / 10000000000000000000) (6
 
 /-- `5000364000189/100000000`, first used by `isect.cone_ball.ce64018f16`. -/
 theorem v_566a663b049b : Encloses (5000364000189 / 100000000) (5000364000189 / 100000000) (5000364000189 / 100000000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `60000 + 500001/100000000*pi`, first used by `asm.pin.0bc668c5c5`. -/
-theorem v_56704e7da019 : Encloses (300000078539973419 / 5000000000000) (600000157079946839 / 10000000000000) (60000) (500001 / 100000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `27565625000000/3*pi - 107312500000*pi^2`, first used by `chain.boss.a437b9493d`. -/
-theorem v_568b49f0b9af : Encloses (278075230749118129 / 10000) (27807523074911813 / 1000) (0) (27565625000000 / 3) (-(107312500000)) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

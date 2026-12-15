@@ -1082,6 +1082,17 @@ r = 5): 23000 − 250π. Row L (100, 40, 25, r = 8): 97500 − 975π. Row L made
 row S: S's part again; the traps are the table ignored (58500 − 250π) and the first row
 kept.
 
+New tables in 0.7.0, by the same formula; every row keeps the hole clear of the round and
+of the faces (a ≥ 31 + r, b ≥ 21 + r, r < 15, 5 < c ≤ H's height), and the rows of T3 set
+H's height as well. Rows (a, b, c, r): T1 P (50, 30, 10, 3) 13750 + 445π/2, Q (80, 60,
+25, 12) 118000 − 3100π; T2 A1 (35, 25, 6, 1) 4375 + 851π/4, B1 (120, 50, 20, 14) 117000 −
+3170π, C1 the base part; T3 D (70, 50, 40, 6, height 40) 138250 − 2005π/2, E (45, 35,
+15, 4, height 15) 22500 + 165π/4; T4 F (100, 100, 25, 10) 247500 − 1875π, G (40, 27, 12,
+6) 11960 − 182π, K (200, 30, 8, 2) 43000 + 1218π. Orders: P; Q; Q then P; P then Q; Q,
+P, Q; A1; B1; B1 then A1; C1 then A1; A1, C1, B1; D; E then D; D then E; E; F, G, K; K
+then F; G. The part is the last row's; the traps are the table ignored and, where the
+first row differs, the first row kept.
+
 ## Sketches given by constraints
 
 sketch.constrained: each set of constraints fixes the polygon up to a rigid motion or a

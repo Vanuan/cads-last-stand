@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `24121/24*pi + 48*pi^2`, first used by `chain.cup.6c461fd6e2`. -/
+theorem v_33613bf3805a : Encloses (363117252780393099 / 100000000000000) (3631172527803931 / 1000000000000) (0) (24121 / 24) (48) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `9000 - 160*pi`, first used by `bool.hole.5bd21d6606`. -/
 theorem v_3363e8a13341 : Encloses (212433629385640827 / 25000000000000) (849734517542563309 / 100000000000000) (9000) (-(160)) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_39947aec030b : Encloses (1754501 / 1250) (1754501 / 1250) (1754501 / 1
 
 /-- `150255609/1250 - 16192027/15000*pi - 2/25*pi^2`, first used by `chain.pocket.826ed070e3`. -/
 theorem v_399db662bdfb : Encloses (58406223713493037 / 500000000000) (4672497897079443 / 40000000000) (150255609 / 1250) (-(16192027 / 15000)) (-(2 / 25)) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `80000`, first used by `blend.chamfer_edge.1aaf806023`. -/
-theorem v_39a1ad148b39 : Encloses (80000) (80000) (80000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values
