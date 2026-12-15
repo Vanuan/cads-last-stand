@@ -803,6 +803,55 @@ bored to 6, h 30 (1920π, 1088π), a ball r 20 and a torus R 20 r 5 (1000π², 4
   round came back as two edges of 9.58 and 6.13), and one piece's length says nothing
   about the body.
 
+New designs in 0.7.0. More bodies of the same steps: an 80 × 50 × 4 plate with holes of
+radius 3 at (20, 25) and 7 at (55, 25) (16000 − 232π; area 9040 − 2π (9 + 49) + 2π (3 + 7)
+4 = 9040 − 36π); a disc r 30 h 2 (1800π; 2π 900 + 2π 30 · 2 = 1920π); a rod r 1 h 100
+(100π; 202π); a 40 × 40 × 20 block with a through hole of radius 4 and a counterbore of
+radius 9, 5 deep (32000 − π (16 · 15 + 81 · 5) = 32000 − 645π; area 6400 less the mouths
+16π and 81π, plus the walls 2π 4 · 15 and 2π 9 · 5 and the floor π (81 − 16): 6400 +
+178π); a tube r 20 bored to 19.5, h 10 (197.5π; 2π 19.75 + 2π 39.5 · 10 = 829.5π); a
+30 × 20 × 10 block with a slot from (10, 0, 4) to (20, 20, 10) (a U of area 240 drawn
+20: 4800; 2 · 240 + 92 · 20 = 2320).
+- **distance**: to a corner from (62, 43, 31), √(2² + 3² + 6²) = 7; inside the hole 5 from
+  its axis, 8 − 5 = 3; from the hole's axis 6 above the top, √(8² + 6²) = 10 to the rim;
+  (−8, 20, 31) to the edge x = 0, z = 25, √(8² + 6²) = 10; above the cylinder's end and
+  inside its radius, 70 − 60; (10.8, 14.4, 66), 18 from the axis, √(8² + 6²) = 10 to the
+  rim; the tube's axis at mid-height, 6 to the bore; 8 above the tube on its axis,
+  √(6² + 8²) = 10 to the bore's rim; 25 from the axis, 25 − 10; (30, 40, 120) and
+  (12, 16, 15), 130 − 20 and 25 − 20 from the ball; (0, 0, 15), √(20² + 15²) − 5 = 20 from
+  the torus (the whole tube circle is nearest); (4.8, 6.4, 9), 8 from the axis,
+  √(12² + 9²) − 5 = 10; (36, 0, 12), √(16² + 12²) − 5 = 15.
+- **section**: the block at y = 20 through the hole's axis, (60 − 16) × 25 = 1100; at
+  x = 25.2, 4.8 from the axis, the hole's chord is 2 √(64 − 23.04) = 12.8: (40 − 12.8) ×
+  25 = 680; upright through the axis with normal (3/5, 4/5, 0), the line across the
+  60 × 40 rectangle is 200/3 long (it leaves through y = 0 and y = 40): (200/3 − 16) × 25
+  = 3800/3; through (30, 20, 12.5) with normal (0, 7/25, 24/25), the plane leaves the block
+  through x = 0 and x = 60 only (z runs from 18.3 to 6.7), a rectangle 60 × 40 · 25/24 =
+  2500 less the hole's ellipse π 64 · 25/24 = 200π/3; the cylinder through its axis, 20 ×
+  60, and 6 off it, 2 √(100 − 36) × 60 = 960; at z = 30, 100π; through (0, 0, 30) with
+  normal (0, −7/25, 24/25), the ellipse π 100 · 25/24 = 625π/6 (z within 27.1 … 32.9);
+  the tube through its axis, two 4 × 30 strips, 240; with normal (0, −3/5, 4/5) through
+  (0, 0, 15), the elliptic annulus π (100 − 36) · 5/4 = 80π (z within 7.5 … 22.5); the
+  ball by the plane 12 from its centre with normal (0.36, 0.48, 0.8), a disc of radius 16,
+  256π; through its centre, 400π; at z = −18, a disc of radius √(400 − 324), 76π; the
+  tube by x = 8, which misses the bore (8 > 6): a strip 2 √(100 − 64) = 12 wide, 12 × 30 =
+  360. (A torus is cut only through its axis: verify.py integrates a torus along its axis
+  alone.)
+- **edge_length**: block edges along Y (40) and Z (25); the plate's rims, 2π 3 and 2π 7,
+  an upright edge 4, edges 80 and 50; the disc's rim 2π 30; the rod's 2π 1; the
+  counterbore's rim 2π 9 and the circle where the hole meets its floor, 2π 4; the tube's
+  inner and outer rims, 2π 6 and 2π 10; the thin tube's, 2π 19.5 and 2π 20 (0.5 apart, so
+  their margins are 0.4); the slot's floor edge 20 and its upright edge 6. Each circle is
+  picked 216.87° round from +X (cos −4/5, sin −3/5), far from the seams at 0° and 35°.
+
+tests/test_floor.py answers each new question again from the reference solid: a distance
+as the nearest of the points where lines along X, Y and Z cross the boundary, over a box
+that shrinks about the nearest point; a section's area by a lattice of a million points
+on the plane, each tested by the line along the normal; an edge's length by finding the
+edge (an axis line along which the points just off it split 1 : 3, followed to where that
+ends, or a circle fitted to where lines cross the wall beside the pick and found again on
+72 lines out from its centre).
+
 ## Topology counts
 
 Every topo.* body is one solid. Voids: the hollowed block (shell, nothing removed) has
@@ -1321,6 +1370,25 @@ query.analysis:
   inside: the top and bottom faces outward, the four sides along their own planes (the
   +X faces above and below the groove too: at x = 60 the groove is open). Three faces.
   Area 11100, volume 70000.
+
+New designs in 0.7.0:
+- shells of a × b × c to a wall t with one or two faces open: the cavity is the box t
+  in from every closed face and reaching each open one; volume abc less the cavity, area
+  the block's and the cavity's less twice each opening. The walls are t thick through
+  their faces and the rims are as deep as the block, so the least thickness is t: a 50
+  cube to 1 open at the top, 100 × 20 × 10 to 0.5 open at the end x = 100, 30 × 30 × 60 to
+  3 open top and bottom (a square tube), 80 × 60 × 20 to 5 open at the top.
+- tubes of radii R > r and height h: through the round faces R − r, through the ends h,
+  so the least thickness is the smaller: R 50 r 45 h 10 (5), R 3 r 1 h 100 (2), R 25 r 24.5
+  h 40 (0.5), R 12 r 2 h 6 (the ends: 6, not the wall's 10), R 10 r 6 h 4 (4 both ways).
+- curvature: a cylinder of radius 2 (h 50) and 40 (h 5), balls of radius 0.5 and 100, the
+  wall of a hole of radius 5 in a 40 × 40 × 20 block and the face of a void of radius 10
+  in a ball of 30: 1/R each (a concave face's curvature by its size). Each pick is on its
+  face (x² + y² = R² or |p| = R exactly).
+The least thickness is found again as the shortest piece inside the body of lines along
+X, Y and Z (the shells), or of lines through the axis square to it and along it (the
+tubes); the curvature by fitting a quadric graph over the boundary points near the pick
+in the frame of their plane, the shape operator's larger eigenvalue, within 0.2%.
 
 ## Weldments
 

@@ -789,6 +789,10 @@ theorem v_0703aeb3dba3 : Encloses (46914450293607579 / 10000000000000000000) (46
 theorem v_070a4f02ca46 : Encloses (550000000033333333 / 10000000000000) (275000000016666667 / 5000000000000) (41250000085000000060000 / 750000001500000001) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
+/-- `8*pi`, first used by `query.edge_length.d73f3b44b1`. -/
+theorem v_07137b974e28 : Encloses (251327412287183459 / 10000000000000000) (12566370614359173 / 500000000000000) (0) (8) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `6/3125*pi^2`, first used by `bool.torus_half.c450886d6d`. -/
 theorem v_071b5c1dbc18 : Encloses (37899280900183137 / 2000000000000000000) (94748202250457843 / 5000000000000000000) (0) (0) (6 / 3125) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_072466f856e3 : Encloses (111823001646924417 / 100000) (559115008234622
 
 /-- `11056000000`, first used by `offset.shell_box.2622e0b958`. -/
 theorem v_0737a79ec989 : Encloses (11056000000) (11056000000) (11056000000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `60000 + 191999999999999997/128000000000000*pi`, first used by `contact.apex.d1e1747940`. -/
-theorem v_0738c39bf50c : Encloses (647123889803846897 / 10000000000000) (323561944901923449 / 5000000000000) (60000) (191999999999999997 / 128000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

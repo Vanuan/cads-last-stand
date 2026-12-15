@@ -711,3 +711,283 @@ def topology(node, step=None):
     solids = _pieces(body, ny, nz, [(0, 1), (1, -1), (1, 0), (1, 1)], 1)
     voids = _pieces(space, ny, nz, [(0, 1), (1, 0)], 0) - 1
     return solids, voids, solids + voids - chi
+
+
+# --- questions asked of a finished body, answered again from its reference solid ---------
+
+def _lines(node):
+    lo, hi = S.bbox(node)
+    lo, hi = [float(x) for x in lo], [float(x) for x in hi]
+    return Lines(node, 1e-12 * max(h - l for l, h in zip(lo, hi))), lo, hi
+
+
+def inside(lines, p):
+    """Whether a point is inside: the line along X through it is inside the body there."""
+    return any(t0 < 0 < t1 for t0, _, t1, _ in lines.chord(tuple(p), (1.0, 0.0, 0.0)))
+
+
+def distance(node, p, k=24, rounds=14):
+    """The distance from a point outside a reference solid to it: the nearest of the points
+    where lines along X, Y and Z through a k x k grid cross its boundary, over a box that
+    shrinks about the nearest point found so far (to 4 / k of its size each round)."""
+    lines, lo, hi = _lines(node)
+    best, at = INF, None
+    for _ in range(rounds):
+        for ax in range(3):
+            u, v = (ax + 1) % 3, (ax + 2) % 3
+            d = [0.0, 0.0, 0.0]
+            d[ax] = 1.0
+            for i in range(k + 1):
+                for j in range(k + 1):
+                    o = [0.0, 0.0, 0.0]
+                    o[u] = lo[u] + (hi[u] - lo[u]) * i / k
+                    o[v] = lo[v] + (hi[v] - lo[v]) * j / k
+                    for t0, _, t1, _ in lines.chord(tuple(o), tuple(d)):
+                        for t in (t0, t1):
+                            if lo[ax] <= t <= hi[ax]:
+                                q = list(o)
+                                q[ax] = t
+                                dq = math.dist(q, p)
+                                if dq < best:
+                                    best, at = dq, q
+        h = max(hi[a] - lo[a] for a in range(3)) / k
+        lo, hi = [at[a] - 2 * h for a in range(3)], [at[a] + 2 * h for a in range(3)]
+    return best
+
+
+def _unit(v):
+    n = math.sqrt(sum(x * x for x in v))
+    return [x / n for x in v]
+
+
+def _cross3(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def section(node, p0, normal, m=1000):
+    """The area of a plane section of a reference solid: points of a lattice over the
+    plane's square that covers the body, each inside when the line along the normal through
+    it is inside the body there."""
+    lines, lo, hi = _lines(node)
+    n = _unit(normal)
+    e1 = _unit(_cross3(n, [1.0, 0.0, 0.0] if abs(n[0]) < 0.9 else [0.0, 1.0, 0.0]))
+    e2 = _cross3(n, e1)
+    corners = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    us = [sum((c[k] - p0[k]) * e1[k] for k in range(3)) for c in corners]
+    vs = [sum((c[k] - p0[k]) * e2[k] for k in range(3)) for c in corners]
+    u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+    hits = 0
+    for s, t in lattice(m):
+        u, v = u0 + s * (u1 - u0), v0 + t * (v1 - v0)
+        q = tuple(p0[k] + u * e1[k] + v * e2[k] for k in range(3))
+        if any(t0 < 0 < t1 for t0, _, t1, _ in lines.chord(q, tuple(n))):
+            hits += 1
+    return hits / (m * m) * (u1 - u0) * (v1 - v0)
+
+
+def edge_length(node, p, margin):
+    """The length of the edge through a point, found from the reference solid alone:
+    ("line", length) for a straight edge along an axis, where the four points just off the
+    line around it split 1 : 3 or 3 : 1 between inside and outside for at least half the
+    margin each way, measured to where that split ends; ("circle", length) for a circle in
+    a plane z = const, fitted to where lines in a plane just beside it cross the wall near
+    the point and checked to be the wall all the way round; (None, 0) otherwise."""
+    lines, lo, hi = _lines(node)
+    P = [float(x) for x in p]
+    eps = min(margin / 50, 1e-3)
+
+    def pattern(ax, t):
+        u, v = (ax + 1) % 3, (ax + 2) % 3
+        out = []
+        for su, sv in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            r = list(P)
+            r[ax] += t
+            r[u] += su * eps
+            r[v] += sv * eps
+            out.append(inside(lines, r))
+        return tuple(out)
+    for ax in range(3):
+        pat = pattern(ax, 0.0)
+        if sum(pat) not in (1, 3) or any(pattern(ax, margin * s / 40) != pat for s in range(-20, 21)):
+            continue
+        ends = []
+        for sgn in (1, -1):
+            good, step = margin / 2, margin / 20
+            while pattern(ax, sgn * (good + step)) == pat:
+                good += step
+            bad = good + step
+            for _ in range(60):
+                mid_ = (good + bad) / 2
+                if pattern(ax, sgn * mid_) == pat:
+                    good = mid_
+                else:
+                    bad = mid_
+            ends.append(good)
+        return "line", ends[0] + ends[1]
+    rho = margin / 2
+    for side in (1, -1):
+        z = P[2] + side * eps
+        pts = []
+        for j in range(-10, 11):
+            for ax, off in ((0, 1), (1, 0)):
+                o = [P[0], P[1], z]
+                o[off] += j * rho / 10
+                d = [0.0, 0.0, 0.0]
+                d[ax] = 1.0
+                for t0, _, t1, _ in lines.chord(tuple(o), tuple(d)):
+                    for t in (t0, t1):
+                        q = list(o)
+                        q[ax] += t
+                        if math.dist(q[:2], P[:2]) < rho:
+                            pts.append(q[:2])
+        if len(pts) < 6:
+            continue
+        # x^2 + y^2 + D x + E y + F = 0 by least squares
+        A = [[x, y, 1.0] for x, y in pts]
+        b = [-(x * x + y * y) for x, y in pts]
+        D, E, F = _least_squares(A, b)
+        c = (-D / 2, -E / 2)
+        r = math.sqrt(c[0] ** 2 + c[1] ** 2 - F)
+        if max(abs(math.dist(q, c) - r) for q in pts) > 1e-7 * r or abs(math.dist(P[:2], c) - r) > 1e-7 * r:
+            continue
+        # the wall all the way round: on 72 lines out from the centre, the crossing nearest
+        # the circle, which must be on it; the circle fitted again to those points
+        ring = []
+        for k in range(72):
+            a = 2 * math.pi * (k + 0.5) / 72
+            w = (math.cos(a), math.sin(a), 0.0)
+            ts = [t for t0, _, t1, _ in lines.chord((c[0], c[1], z), w) for t in (t0, t1)]
+            t = min(ts, key=lambda t: abs(t - r), default=None)
+            if t is None or abs(t - r) > 1e-6 * r:
+                return None, 0.0
+            ring.append((c[0] + t * w[0], c[1] + t * w[1]))
+        D, E, F = _least_squares([[x, y, 1.0] for x, y in ring], [-(x * x + y * y) for x, y in ring])
+        c = (-D / 2, -E / 2)
+        return "circle", 2 * math.pi * math.sqrt(c[0] ** 2 + c[1] ** 2 - F)
+    return None, 0.0
+
+
+def _least_squares(A, b):
+    """The least-squares solution of A x = b by the normal equations (Gauss and Jordan)."""
+    m = len(A[0])
+    M = [[sum(A[i][r] * A[i][c] for i in range(len(A))) for c in range(m)] + [sum(A[i][r] * b[i] for i in range(len(A)))]
+         for r in range(m)]
+    for c in range(m):
+        piv = max(range(c, m), key=lambda i: abs(M[i][c]))
+        M[c], M[piv] = M[piv], M[c]
+        for i in range(m):
+            if i != c:
+                f = M[i][c] / M[c][c]
+                M[i] = [x - f * y for x, y in zip(M[i], M[c])]
+    return [M[i][m] / M[i][i] for i in range(m)]
+
+
+def min_thickness(node, round_=False, n=80):
+    """The least length of the body along a line entering it square to a face: for a body of
+    planes square to the axes, the shortest piece of any line along X, Y or Z inside it; for
+    a body round the Z axis (a tube), of any line through the axis square to it or along Z."""
+    lines, lo, hi = _lines(node)
+    best = INF
+    if not round_:
+        for ax in range(3):
+            u, v = (ax + 1) % 3, (ax + 2) % 3
+            d = [0.0, 0.0, 0.0]
+            d[ax] = 1.0
+            for s, t in lattice(n):
+                o = [0.0, 0.0, 0.0]
+                o[u] = lo[u] + s * (hi[u] - lo[u])
+                o[v] = lo[v] + t * (hi[v] - lo[v])
+                for t0, _, t1, _ in lines.chord(tuple(o), tuple(d)):
+                    best = min(best, t1 - t0)
+        return best
+    for s, t in lattice(n):
+        a = 2 * math.pi * s
+        z = lo[2] + t * (hi[2] - lo[2])
+        for t0, _, t1, _ in lines.chord((0.0, 0.0, z), (math.cos(a), math.sin(a), 0.0)):
+            best = min(best, t1 - t0)
+        rr = t * hi[0]
+        for t0, _, t1, _ in lines.chord((rr * math.cos(a), rr * math.sin(a), lo[2] - 1), (0.0, 0.0, 1.0)):
+            best = min(best, t1 - t0)
+    return best
+
+
+def _jacobi3(C):
+    """Eigenvalues and eigenvectors (columns) of a symmetric 3 x 3 matrix, by Jacobi's rotations."""
+    A = [row[:] for row in C]
+    V = [[1.0 if i == j else 0.0 for j in range(3)] for i in range(3)]
+    for _ in range(100):
+        p, q = max(((0, 1), (0, 2), (1, 2)), key=lambda ij: abs(A[ij[0]][ij[1]]))
+        if abs(A[p][q]) < 1e-30:
+            break
+        th = (A[q][q] - A[p][p]) / (2 * A[p][q])
+        t = (1 if th >= 0 else -1) / (abs(th) + math.sqrt(th * th + 1))
+        c = 1 / math.sqrt(t * t + 1)
+        s = t * c
+        for k in range(3):
+            akp, akq = A[k][p], A[k][q]
+            A[k][p], A[k][q] = c * akp - s * akq, s * akp + c * akq
+        for k in range(3):
+            apk, aqk = A[p][k], A[q][k]
+            A[p][k], A[q][k] = c * apk - s * aqk, s * apk + c * aqk
+        for k in range(3):
+            vkp, vkq = V[k][p], V[k][q]
+            V[k][p], V[k][q] = c * vkp - s * vkq, s * vkp + c * vkq
+    return [A[i][i] for i in range(3)], V
+
+
+def curvature(node, p, margin):
+    """The larger principal curvature (its size) of the boundary at a point on a smooth face:
+    the points near it where lines along X, Y and Z cross the boundary, in a frame whose third
+    axis is the normal of the plane through them, fitted with w = A u^2 + B u v + C v^2 + D u +
+    E v + F; the shape operator of that graph at the point gives the curvatures. The patch
+    is shrunk to 1/32 of the radius of curvature found, twice."""
+    lines, lo, hi = _lines(node)
+    P = [float(x) for x in p]
+    rho = margin / 16
+    kappa = 0.0
+    for _ in range(3):
+        pts = []
+        for ax in range(3):
+            u, v = (ax + 1) % 3, (ax + 2) % 3
+            d = [0.0, 0.0, 0.0]
+            d[ax] = 1.0
+            for i in range(-12, 13):
+                for j in range(-12, 13):
+                    o = list(P)
+                    o[u] += i * rho / 12
+                    o[v] += j * rho / 12
+                    o[ax] -= 4 * rho
+                    for t0, _, t1, _ in lines.chord(tuple(o), tuple(d)):
+                        for t in (t0, t1):
+                            q = list(o)
+                            q[ax] += t
+                            if math.dist(q, P) < rho:
+                                pts.append(q)
+        cen = [sum(q[k] for q in pts) / len(pts) for k in range(3)]
+        C = [[sum((q[a] - cen[a]) * (q[b] - cen[b]) for q in pts) for b in range(3)] for a in range(3)]
+        vals, V = _jacobi3(C)
+        order = sorted(range(3), key=lambda i: vals[i])
+        nrm = [V[k][order[0]] for k in range(3)]
+        e1 = [V[k][order[2]] for k in range(3)]
+        e2 = _cross3(nrm, e1)
+        A, b = [], []
+        for q in pts:
+            r = [q[k] - P[k] for k in range(3)]
+            uu = sum(r[k] * e1[k] for k in range(3))
+            vv = sum(r[k] * e2[k] for k in range(3))
+            A.append([uu * uu, uu * vv, vv * vv, uu, vv, 1.0])
+            b.append(sum(r[k] * nrm[k] for k in range(3)))
+        a2, b2, c2, d1, e1_, _ = _least_squares(A, b)
+        E_, F_, G_ = 1 + d1 * d1, d1 * e1_, 1 + e1_ * e1_
+        W = math.sqrt(1 + d1 * d1 + e1_ * e1_)
+        L, M, N = 2 * a2 / W, b2 / W, 2 * c2 / W
+        det = E_ * G_ - F_ * F_
+        s11, s12 = (G_ * L - F_ * M) / det, (G_ * M - F_ * N) / det
+        s21, s22 = (E_ * M - F_ * L) / det, (E_ * N - F_ * M) / det
+        tr, dt = s11 + s22, s11 * s22 - s12 * s21
+        disc = math.sqrt(max(0.0, tr * tr / 4 - dt))
+        kappa = max(abs(tr / 2 + disc), abs(tr / 2 - disc))
+        if kappa == 0:
+            break
+        rho = min(margin / 16, 1 / (32 * kappa))
+    return kappa

@@ -64,6 +64,9 @@ GRIDS = {
 VOLUME_GRIDS = {
     ("bool.steinmetz3", "L=40"): (600, ()),
     ("topo.torus", "R=100"): (1200, ()),
+    ("query.edge_length", "case=thin_inner_rim"): (1200, ()),
+    ("query.edge_length", "case=thin_outer_rim"): (1200, ()),
+    ("query.analysis", "case=tube_thin"): (1500, ()),
 }
 
 
@@ -484,8 +487,43 @@ def _topology_job(it):
     return it["id"], bad
 
 
+def _query_job(it):
+    """The answer to a question asked of the body, found again from its reference solid:
+    a distance by the boundary points nearest the point, a section's area by a lattice on
+    the plane, an edge's length by finding the edge, a wall's least thickness by lines
+    square to its faces, a face's curvature by a surface fitted to its points."""
+    node = I.unplaced(it["reference"])
+    ask = _steps(it, "measure")[-1]
+    what = ask["what"][0]
+    f = lambda v: [float(Q(x)) for x in v]                                  # noqa: E731
+    exp = it["expected"]["measures"]
+    key = {"section": "section", "distance": "distance", "edge_length": "edge_length"}.get(what, what)
+    want = I.mid(exp[key])
+    if what == "distance":
+        got = I.distance(node, f(ask["point"]))
+        tol = 1e-7 * want
+    elif what == "section":
+        got = I.section(node, f(ask["plane"]["point"]), f(ask["plane"]["normal"]))
+        tol = AREA_TOL * want
+    elif what == "edge_length":
+        kind, got = I.edge_length(node, f(ask["edge"]["point"]), float(Q(ask["edge"]["margin"])))
+        if kind is None:
+            return it["id"], ["no straight or round edge found at the pick"]
+        tol = 1e-7 * want
+    elif what == "min_thickness":
+        got = I.min_thickness(node, round_=not _steps(it, "shell"))
+        tol = 1e-7 * want
+    elif what == "curvature":
+        got = I.curvature(node, f(ask["face"]["point"]), float(Q(ask["face"]["margin"])))
+        tol = 2e-3 * want
+    else:
+        return it["id"], ["no second method for %s" % what]
+    return it["id"], [] if abs(got - want) <= tol else ["%s: %.10g found again, %.10g expected" % (what, got, want)]
+
+
+QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
-MEASURE_JOBS = {**TOPOLOGY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
+MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job}
 

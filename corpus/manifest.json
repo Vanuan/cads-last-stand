@@ -1,5 +1,5 @@
 {
-  "core": 4201,
+  "core": 4261,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7459,
+      "regular": 7519,
       "subtol": 2443
     },
     "family": {
@@ -118,11 +118,11 @@
       "prim.cylinder": 24,
       "prim.sphere": 9,
       "prim.torus": 24,
-      "query.analysis": 5,
+      "query.analysis": 20,
       "query.contains": 30,
-      "query.distance": 6,
-      "query.edge_length": 3,
-      "query.section": 6,
+      "query.distance": 20,
+      "query.edge_length": 20,
+      "query.section": 20,
       "refuse.input": 14,
       "seam.pole_notch": 148,
       "seam.slot_cyl": 132,
@@ -164,7 +164,7 @@
     },
     "label": {
       "application": 424,
-      "kernel": 10092,
+      "kernel": 10152,
       "modeler": 582
     },
     "subsystem": {
@@ -194,7 +194,7 @@
       "pattern": 364,
       "pipe": 3,
       "primitive": 105,
-      "query": 50,
+      "query": 110,
       "seam": 428,
       "sheet": 5,
       "sketch": 629,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11098,
+  "items": 11158,
   "relative_allowance": "0.000000001",
-  "scored": 10918,
-  "sha256": "768657e8f42f83c88c03ddfc9e07c04b44df3920a0b6dc3fcf5fe4eb4e223676",
+  "scored": 10978,
+  "sha256": "1d0c6a2ab88adffadc27712966aca81d3b9878ea2852b3f506a916899c95f426",
   "size_box_mm": "500000",
-  "tier_A": 8446,
+  "tier_A": 8506,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

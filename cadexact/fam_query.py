@@ -61,6 +61,36 @@ def _body(kind):
     if kind == "torus":
         return ([torus_step("A", (0, 0, 0), 20, 5)], S.torus(20, 5), PI * PI * 1000, PI * PI * 400,
                 "a torus about Z at the origin, 20 from its axis to its tube's centre and 5 across the tube", 50)
+    # 0.7.0: bodies for the new edges, of the same steps
+    if kind == "plate_two_holes":
+        return ([box_step("A", (0, 0, 0), (80, 50, 4)), cyl_step("H", (20, 25, 0), 3, 4, mode="cut", target="A"),
+                 cyl_step("K", (55, 25, 0), 7, 4, mode="cut", target="A")],
+                S.diff(S.box((0, 0, 0), (80, 50, 4)), S.union(S.cyl(3, 4, base=(20, 25, 0)), S.cyl(7, 4, base=(55, 25, 0)))),
+                q(16000) - PI * 232, q(box_area(80, 50, 4)) - PI * 36,
+                "an 80 x 50 x 4 plate with a corner at the origin and two through holes along Z, of radius 3 at "
+                "(20, 25) and of radius 7 at (55, 25)", 80)
+    if kind == "disc":
+        return ([cyl_step("A", (0, 0, 0), 30, 2)], S.cyl(30, 2), PI * 1800, PI * 1920,
+                "a disc: a cylinder of radius 30 and height 2 standing on the origin along +Z", 60)
+    if kind == "rod":
+        return ([cyl_step("A", (0, 0, 0), 1, 100)], S.cyl(1, 100), PI * 100, PI * 202,
+                "a rod: a cylinder of radius 1 and height 100 standing on the origin along +Z", 100)
+    if kind == "counterbore":
+        return ([box_step("A", (0, 0, 0), (40, 40, 20)), cyl_step("H", (20, 20, 0), 4, 20, mode="cut", target="A"),
+                 cyl_step("C", (20, 20, 15), 9, 5, mode="cut", target="A")],
+                S.diff(S.box((0, 0, 0), (40, 40, 20)), S.union(S.cyl(4, 20, base=(20, 20, 0)), S.cyl(9, 5, base=(20, 20, 15)))),
+                q(32000) - PI * 645, q(box_area(40, 40, 20)) + PI * 178,
+                "a 40 x 40 x 20 block with a corner at the origin, a through hole of radius 4 along Z at (20, 20), and "
+                "a counterbore of radius 9 and depth 5 on it from the top face", 40)
+    if kind == "thin_tube":
+        return ([cyl_step("A", (0, 0, 0), 20, 10), cyl_step("H", (0, 0, 0), Q(39, 2), 10, mode="cut", target="A")],
+                S.diff(S.cyl(20, 10), S.cyl(Q(39, 2), 10)), PI * Q(395, 2), PI * Q(1659, 2),
+                "a thin tube of radius 20 and height 10 along +Z on the origin, bored through to radius 19.5", 40)
+    if kind == "slot_block":
+        return ([box_step("A", (0, 0, 0), (30, 20, 10)), box_step("S", (10, 0, 4), (10, 20, 6), mode="cut", target="A")],
+                S.diff(S.box((0, 0, 0), (30, 20, 10)), S.box((10, 0, 4), (20, 20, 10))), q(4800), q(2320),
+                "a 30 x 20 x 10 block with a corner at the origin and a slot from (10, 0, 4) to (20, 20, 10) cut "
+                "across its top", 30)
     raise ValueError(kind)
 
 
@@ -74,8 +104,9 @@ def _ask(what, **kw):
 
 def _core(name, params, body, text, ask, measures, klass="regular"):
     steps, ref, v, area, what, _ = _body(body)
+    # the thin tube (a wall of 0.5 on a radius of 20) is too thin for the sampled cross-check
     return Core(name, SUB, params, "%s; then: %s" % (what[0].upper() + what[1:], text), steps + [ask], klass,
-                ref=ref, volume=v, area=area, measures=measures)
+                ref=ref, volume=v, area=area, measures=measures, numeric=body != "thin_tube")
 
 
 # =====================================================================================
@@ -178,12 +209,32 @@ DISTANCES = {
 }
 
 
-@family("query.distance", SUB, [], [dict(ONE, case=c) for c in DISTANCES],
+# 0.7.0: other points, with the place they are nearest
+DISTANCES_ADDED = {
+    "corner": ("block_hole", (62, 43, 31), q(7), "a corner"),
+    "hole_off_axis": ("block_hole", (33, 24, 10), q(3), "the hole's wall, off its axis"),
+    "hole_mouth": ("block_hole", (30, 20, 31), q(10), "the hole's rim, from a point on its axis"),
+    "edge_above": ("block_hole", (-8, 20, 31), q(10), "an edge"),
+    "cylinder_end": ("cylinder", (3, 4, 70), q(10), "the cylinder's flat end"),
+    "cylinder_rim": ("cylinder", (Q(54, 5), Q(72, 5), 66), q(10), "the cylinder's rim"),
+    "tube_bore": ("tube", (0, 0, 15), q(6), "the bore, from its axis"),
+    "tube_mouth": ("tube", (0, 0, 38), q(10), "the bore's rim, from a point on its axis"),
+    "tube_outside": ("tube", (24, 7, 10), q(15), "the tube's outside"),
+    "ball_far": ("ball", (30, 40, 120), q(110), "a ball, from far off"),
+    "ball_near": ("ball", (12, 16, 15), q(5), "a ball"),
+    "torus_axis": ("torus", (0, 0, 15), q(20), "a torus, from a point on its axis"),
+    "torus_hole": ("torus", (Q(24, 5), Q(32, 5), 9), q(10), "a torus, from above its hole"),
+    "torus_outside": ("torus", (36, 0, 12), q(15), "a torus, from outside"),
+}
+
+
+@family("query.distance", SUB, [], [dict(ONE, case=c) for c in DISTANCES]
+        + [dict(ONE, case=c, _since="0.7.0") for c in DISTANCES_ADDED],
         "How far a point outside the body is from it: nearest at a plane face, at an edge, on a "
         "cylinder from outside, on a whole circle of a hole's wall from its axis, on a ball, and on "
         "a whole circle of a torus from its centre.", label=LABEL)
 def query_distance(case):
-    body, p, dist, what = DISTANCES[case]
+    body, p, dist, what = DISTANCES[case] if case in DISTANCES else DISTANCES_ADDED[case]
     size = _body(body)[5]
     measures = {"distance": (dist, TAU + Q(size, 10 ** 9))}
     text = "how far is the point %s from the body (it is nearest at %s)?" % (_pt(p), what)
@@ -205,12 +256,33 @@ SECTIONS = {
 }
 
 
-@family("query.section", SUB, [], [dict(ONE, case=c) for c in SECTIONS],
+# 0.7.0: other planes and bodies
+SECTIONS_ADDED = {
+    "through_axis": ("block_hole", (0, 20, 0), (0, 1, 0), q(1100), q(188)),
+    "off_axis": ("block_hole", (Q(126, 5), 0, 0), (1, 0, 0), q(680), Q(772, 5)),
+    "upright_slant": ("block_hole", (30, 20, 0), (Q(3, 5), Q(4, 5), 0), Q(3800, 3), Q(604, 3)),
+    "holed_slant": ("block_hole", (30, 20, Q(25, 2)), (0, Q(7, 25), Q(24, 25)), q(2500) - PI * Q(200, 3),
+                    q(120) + Q(250, 3) + PI * Q(50, 3)),
+    "cylinder_axial": ("cylinder", (0, 0, 0), (1, 0, 0), q(1200), q(160)),
+    "cylinder_off_axis": ("cylinder", (6, 0, 0), (1, 0, 0), q(960), q(152)),
+    "cylinder_disc": ("cylinder", (0, 0, 30), (0, 0, 1), PI * 100, PI * 20),
+    "cylinder_gentle": ("cylinder", (0, 0, 30), (0, Q(-7, 25), Q(24, 25)), PI * Q(625, 6), PI * Q(125, 6)),
+    "tube_axial": ("tube", (0, 0, 0), (1, 0, 0), q(240), q(136)),
+    "tube_slant": ("tube", (0, 0, 15), (0, Q(-3, 5), Q(4, 5)), PI * 80, PI * 40),
+    "ball_slant": ("ball", (Q(108, 25), Q(144, 25), Q(48, 5)), (Q(9, 25), Q(12, 25), Q(4, 5)), PI * 256, PI * 32),
+    "ball_great": ("ball", (0, 0, 0), (0, 0, 1), PI * 400, PI * 40),
+    "ball_low": ("ball", (0, 0, -18), (0, 0, 1), PI * 76, PI * 18),
+    "tube_off_axis": ("tube", (8, 0, 0), (1, 0, 0), q(360), q(84)),
+}
+
+
+@family("query.section", SUB, [], [dict(ONE, case=c) for c in SECTIONS]
+        + [dict(ONE, case=c, _since="0.7.0") for c in SECTIONS_ADDED],
         "The area of a plane section of the body: a rectangle with a hole, a rectangle cut in two "
         "by a hole, an ellipse (a cylinder cut at the 3-4-5 slope), an annulus, a disc of a ball, "
         "and the two discs of a torus cut through its axis.", label=LABEL)
 def query_section(case):
-    body, pt, n, area, per = SECTIONS[case]
+    body, pt, n, area, per = SECTIONS[case] if case in SECTIONS else SECTIONS_ADDED[case]
     size = _body(body)[5]
     # the section's outline moves by at most tau / cos (the plane meets every face here at 60
     # degrees or steeper), so the area by at most 2 tau x the perimeter
@@ -232,13 +304,38 @@ EDGES = {
 }
 
 
-@family("query.edge_length", SUB, [], [dict(ONE, case=c) for c in EDGES],
+# 0.7.0: other edges, of these bodies and of others built with the same steps. A circle is
+# picked at the point 216.87 degrees round from +X (cos -4/5, sin -3/5), well away from where
+# programs put a cylinder's seam (0 and 35 degrees).
+EDGES_ADDED = {
+    "block_y": ("block_hole", (0, 30, 0), 9, q(40)),
+    "block_z": ("block_hole", (60, 40, 10), 9, q(25)),
+    "plate_small_rim": ("plate_two_holes", (Q(88, 5), Q(116, 5), 4), 3, PI * 6),
+    "plate_large_rim": ("plate_two_holes", (Q(247, 5), Q(104, 5), 0), 3, PI * 14),
+    "plate_upright": ("plate_two_holes", (80, 50, 2), 1, q(4)),
+    "plate_long": ("plate_two_holes", (40, 50, 4), 3, q(80)),
+    "plate_short": ("plate_two_holes", (0, 20, 0), 3, q(50)),
+    "disc_rim": ("disc", (-24, -18, 2), 1, PI * 60),
+    "rod_rim": ("rod", (Q(-4, 5), Q(-3, 5), 100), 1, PI * 2),
+    "counterbore_rim": ("counterbore", (Q(64, 5), Q(73, 5), 20), 4, PI * 18),
+    "counterbore_step": ("counterbore", (Q(84, 5), Q(88, 5), 15), 4, PI * 8),
+    "tube_inner_rim": ("tube", (Q(-24, 5), Q(-18, 5), 30), 3, PI * 12),
+    "tube_outer_rim": ("tube", (-8, -6, 0), 3, PI * 20),
+    "thin_inner_rim": ("thin_tube", (Q(-78, 5), Q(-117, 10), 10), Q(2, 5), PI * 39),
+    "thin_outer_rim": ("thin_tube", (-16, -12, 0), Q(2, 5), PI * 40),
+    "slot_floor": ("slot_block", (10, 10, 4), 5, q(20)),
+    "slot_upright": ("slot_block", (10, 0, 7), 2, q(6)),
+}
+
+
+@family("query.edge_length", SUB, [], [dict(ONE, case=c) for c in EDGES]
+        + [dict(ONE, case=c, _since="0.7.0") for c in EDGES_ADDED],
         "The length of one edge picked by a point: a straight edge, a hole's rim and a cylinder's rim "
         "(whole circles). No open arc: a program may split an arc where its surface's seam crosses "
         "it (SolidCraft 0.64.0 puts a cylinder's seam at 35 degrees), and the length of one piece "
         "is then a fact about the program, not the body.", label=LABEL)
 def query_edge_length(case):
-    body, at, margin, length = EDGES[case]
+    body, at, margin, length = EDGES[case] if case in EDGES else EDGES_ADDED[case]
     size = _body(body)[5]
     # a face moved by tau moves a straight edge's ends by tau and a circle's radius by tau
     measures = {"edge_length": (length, 8 * TAU + Q(size, 10 ** 9))}

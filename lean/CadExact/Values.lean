@@ -36,4 +36,4 @@ import CadExact.Values.P33
 import CadExact.Values.P34
 import CadExact.Values.P35
 
-/-! 7016 values, one theorem each. -/
+/-! 7067 values, one theorem each. -/
