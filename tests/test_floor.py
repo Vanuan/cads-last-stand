@@ -418,7 +418,35 @@ def _constrained_job(it):
     return it["id"], bad
 
 
-MEASURE_JOBS = {"sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job}
+def _fillet_variable_job(it):
+    """A round whose radius runs linearly along a block's edge, taken as quarter-circle
+    sections (the family's convention): the block's volume less, slice by slice along the
+    edge, the corner square of the local radius outside the quarter disc, the share outside
+    counted on a lattice."""
+    box = _steps(it, "box")[0]
+    st = _steps(it, "fillet_variable")[0]
+    a, b, c = (float(Q(x)) for x in box["size"])
+    r0, r1 = float(Q(st["r0"])), float(Q(st["r1"]))
+    if [float(Q(x)) for x in st["start"]["point"]] != [0.0, 0.0, c] or \
+            [float(Q(x)) for x in st["edge"]["point"]] != [a / 2, 0.0, c]:
+        return it["id"], ["the round is not on the edge from (0, 0, c) to (a, 0, c)"]
+    # in the section, with the corner at (y, z) = (0, c): the square [0, r] x [c - r, c], less
+    # the quarter disc about (r, c - r); in the square's own unit coordinates (u, v), the disc
+    # is about (1, 0)
+    outside = sum(1 for u, v in I.lattice(1000) if (u - 1) ** 2 + v ** 2 > 1) / 10 ** 6
+    n = 4000
+    removed = 0.0
+    for k in range(n):
+        x = (k + 0.5) / n * a
+        r = r0 + (r1 - r0) * x / a
+        removed += outside * r * r * a / n
+    want = a * b * c - I.mid(it["expected"]["volume"])
+    ok = abs(removed - want) <= 1e-4 * want and max(r0, r1) < min(b, c)
+    return it["id"], [] if ok else ["slices take %.12g, the closed form %.12g" % (removed, want)]
+
+
+MEASURE_JOBS = {"sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
+                "blend.fillet_variable": _fillet_variable_job}
 
 
 def _call(job):

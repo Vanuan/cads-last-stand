@@ -141,6 +141,11 @@ in the gap. Whether the result is a solid is not, and that is the point.
   and d2 keeps the volume and moves the centre of mass, which is why the corpus checks it.
 - **blend.chamfer_rim**: removed = π d² (r − d/3) (a triangle revolved, by Pappus).
 
+New parameter sets in 0.7.0, by the formulas above: chamfer_edge, a 20 × 80 × 10 block
+chamfered 19 and 75 back (leaving 1 of one face and 5 of the other) and a 30 × 30 × 60
+column chamfered 0.5 and 7; chamfer_rim, r 30 and h 4 chamfered 3, r 2 and h 50 chamfered
+1.5, r 12 and h 5 chamfered 4.8 (0.2 of the side wall left).
+
 ## Offsets and draft
 
 - **offset.shell_box**: outer block less the inner block (a − 2t)(b − 2t)(c − 2t), or
@@ -887,6 +892,26 @@ sections over a grid in r and φ), for every helix item, to 0.2%.
   less the strips 60 d and 60 d tan a, plus the bevel, less the two end triangles the
   prism takes from the faces x = 0 and x = 60, d · d tan a / 2 each (9668 and 9569.6). The trap is the
   angle measured from the front face (setback d / tan a there).
+
+New designs in 0.7.0 give these three families the block's sizes as well (the existing
+items keep theirs):
+- fillet_variable on an a × b × c block, the edge from (0, 0, c) to (a, 0, c): removed
+  (1 − π/4) a (r0² + r0 r1 + r1²)/3, recorded as the same convention, for eighteen blocks
+  and radius pairs (a radius 0.25 to 40 on a 90 × 45 × 60 block, 30 to 34 on a 70 × 35 × 35
+  one, and so on, each radius less than b and c). Where r0 = r1 the round is a plain one,
+  forced, and those two items (radius 3 on the 60 × 40 × 25 block, 12 on a 30 cube) are
+  `regular`, with area abc's faces less the strips 2 a r, less the two end corners
+  2 (1 − π/4) r², plus the quarter cylinder π r a / 2.
+- full_round on an a × b × t slab, the end x = a: V = a b t − (r t b − π r² b / 2) and
+  area 2(ab + bt + ta) − b t − 2 b r − 2 r t + π r² + π r b, r = t/2, for eighteen slabs
+  from 150 × 2 × 1 to 40 × 40 × 39 and a 12 cube; the slab must be longer than r, and on
+  12 × 50 × 15 the straight top is only 4.5 long.
+- chamfer_angle on an a × b × c block with a setback d and a tangent p/q: V = abc − a d e/2
+  with e = d p/q, area 2(ab + bc + ca) − a (d + e) + a √(d² + e²) − d e. The tangents are
+  those with a finite decimal and a whole √(p² + q²), so the bevel's width is rational:
+  0.225 (9-40-41), 0.4875 (39-80-89), 0.75, 1.05 (21-20-29), 1.4025 (561-400-689), 1.875
+  (15-8-17), 2.4, 3.9375 (63-16-65), 4.95 (99-20-101), 6.21 (621-100-629), 7.96875
+  (255-32-257) and 12.48 (312-25-313); each design keeps d < b and e < c.
 
 ## History edits
 

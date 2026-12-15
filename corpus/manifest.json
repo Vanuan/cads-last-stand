@@ -1,13 +1,13 @@
 {
-  "core": 3978,
+  "core": 4052,
   "counts": {
     "class": {
-      "convention": 164,
-      "degenerate": 673,
+      "convention": 180,
+      "degenerate": 691,
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7240,
+      "regular": 7320,
       "subtol": 2437
     },
     "family": {
@@ -20,14 +20,14 @@
       "asm.rod_plate": 25,
       "asm.rods": 25,
       "asm.socket": 92,
-      "blend.chamfer_angle": 2,
-      "blend.chamfer_edge": 44,
-      "blend.chamfer_rim": 24,
+      "blend.chamfer_angle": 20,
+      "blend.chamfer_edge": 68,
+      "blend.chamfer_rim": 60,
       "blend.fillet_all": 107,
       "blend.fillet_edges": 170,
       "blend.fillet_rim": 65,
-      "blend.fillet_variable": 2,
-      "blend.full_round": 2,
+      "blend.fillet_variable": 20,
+      "blend.full_round": 20,
       "bool.blind": 24,
       "bool.boss": 24,
       "bool.cap": 56,
@@ -164,12 +164,12 @@
     },
     "label": {
       "application": 424,
-      "kernel": 9877,
+      "kernel": 9991,
       "modeler": 534
     },
     "subsystem": {
       "assembly": 301,
-      "blend": 416,
+      "blend": 530,
       "boolean": 72,
       "chain": 2868,
       "check": 2,
@@ -205,15 +205,15 @@
       "validation": 14
     }
   },
-  "items": 10835,
+  "items": 10949,
   "relative_allowance": "0.000000001",
-  "scored": 10671,
-  "sha256": "92c60bb7d0f1002cca5e739bb45404731b9dd5b6e927857e8b51d54028527e83",
+  "scored": 10769,
+  "sha256": "5fe49fed5496b95e341edc4a13e8e037d9242dbbda7b19652b900f3b24a37083",
   "size_box_mm": "500000",
-  "tier_A": 8187,
+  "tier_A": 8301,
   "tier_B": 1416,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",
-  "weak": 1215
+  "weak": 1216
 }

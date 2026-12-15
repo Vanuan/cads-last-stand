@@ -173,7 +173,11 @@ def blend_fillet_rim(r, h, rho=None, eps=None):
 
 @family("blend.chamfer_edge", "blend", ["a", "b", "c", "d1", "d2"],
         [dict(BLOCK, d1="5", d2="5"), dict(BLOCK, d1="3", d2="4"), dict(BLOCK, d1="12", d2="5"),
-         dict(BLOCK, d1="0.001", d2="0.001", _scales=SMALL)],
+         dict(BLOCK, d1="0.001", d2="0.001", _scales=SMALL),
+         # 0.7.0: a chamfer that leaves 1 of one face and 5 of the other on a low long block,
+         # and a narrow one on a tall square column
+         dict(a="20", b="80", c="10", d1="19", d2="75", _since="0.7.0"),
+         dict(a="30", b="30", c="60", d1="0.5", d2="7", _since="0.7.0")],
         "A chamfer on one vertical edge, with equal and unequal setbacks. d1 is measured on "
         "the face Y = b and d2 on the face X = a; a program that swaps them gets the volume "
         "right and the centre of mass wrong.")
@@ -200,7 +204,10 @@ def blend_chamfer_edge(a, b, c, d1, d2):
 
 
 @family("blend.chamfer_rim", "blend", ["r", "h", "d"],
-        [dict(r="10", h="30", d="2"), dict(r="10", h="30", d="9.99")],
+        [dict(r="10", h="30", d="2"), dict(r="10", h="30", d="9.99"),
+         # 0.7.0: a flat disc, a thin rod, and a short wide drum chamfered nearly to its bottom
+         dict(r="30", h="4", d="3", _since="0.7.0"), dict(r="2", h="50", d="1.5", _since="0.7.0"),
+         dict(r="12", h="5", d="4.8", _since="0.7.0")],
         "The top rim of a cylinder chamfered: the new face is a piece of a cone.")
 def blend_chamfer_rim(r, h, d):
     v0 = PI * r * r * h
