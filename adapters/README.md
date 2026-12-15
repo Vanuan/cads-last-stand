@@ -217,8 +217,8 @@ One JSON object per item:
 |---|---|
 | `id` | the item's id |
 | `adapter`, `version` | the program and its version, as it reports itself |
-| `status` | `built`, `refused`, `crash`, `timeout` or `unsupported` |
-| `message` | the program's own words when it refused or crashed |
+| `status` | `built`, `refused`, `crash`, `timeout`, `unsupported` or `unmeasured` |
+| `message` | the program's own words when it refused, crashed or could not measure |
 | `seconds` | wall time |
 | `bodies` | how many solid bodies exist at the end |
 | `volume`, `area` | totals over all bodies, as the program reports them |
@@ -238,10 +238,21 @@ One JSON object per item:
 - `crash`: the process died, panicked, or raised an internal error.
 - `timeout`: no answer inside the time limit (state the limit in the results' notes).
 - `unsupported`: the adapter cannot express the item. Not a result of the program.
+- `unmeasured`: the program finished every step and says it succeeded, and then could not
+  measure what it built: its own measure of the bodies raised an error, or gave a volume
+  that is not a finite number. The row has `message` (the program's own words), `seconds`,
+  `bodies` where the program counted them, and `stage_volumes` where the adapter records
+  them (`null` for a stage the program could not measure); it has no `volume`, `area`,
+  `centroid`, `bbox`, `valid`, `measures` or `mesh`. Every adapter writes it so, and the
+  judge calls it `invalid-body`, as it does a body the program's own check calls invalid.
+  Results written before this status existed say the same thing as `built` with `valid`
+  false and no `volume`, and the judge reads them so.
 
 Report numbers exactly as the program gives them. Do not round, and do not replace a
-missing measure with zero: leave the field out. If the program is asked for a measure and
-answers that it could not compute it, that is `refused`, with the program's own reason.
+missing measure with zero: leave the field out. If the program is asked for a measure (a
+`measure` step) and answers that it could not compute it, that is `refused`, with the
+program's own reason; if it cannot give the volume of the bodies it built, that is
+`unmeasured`.
 
 ## Running
 

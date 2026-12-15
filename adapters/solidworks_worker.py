@@ -73,7 +73,10 @@ Edges, faces and vertices are picked by the nearest entity within a quarter of t
 margin; for an edge, with any other no more than 0.0001 farther (the pieces of an edge split at
 the point). A face that a step deletes or moves is taken whole: with the faces it shares an edge
 and a surface with (SOLIDWORKS's import keeps a hole's wall as two half cylinders). Volumes, areas and centres of mass are SOLIDWORKS' Mass Properties at its higher
-accuracy level, the box comes from IBody2.GetExtremePoint and `valid` from IBody2.Check3.
+accuracy level, the box comes from IBody2.GetExtremePoint and `valid` from IBody2.Check3. Mass
+Properties that raise an error while SOLIDWORKS runs, or give a volume that is not finite, make
+the row unmeasured, in SOLIDWORKS's words (adapters/README.md); a stage whose volume they cannot
+give is null among the stage volumes.
 """
 import json
 import math
@@ -695,8 +698,18 @@ class Model:
         return mp
 
     def total_volume(self):
+        """The volume of every solid, or None where SOLIDWORKS's mass properties cannot give
+        it (an error of the call while SOLIDWORKS still runs, or a volume that is not finite)."""
         sols = self.solids()
-        return self.mass(sols).Volume / M ** 3 if sols else 0.0
+        if not sols:
+            return 0.0
+        try:
+            v = self.mass(sols).Volume / M ** 3
+        except pywintypes.com_error as e:
+            if e.hresult in DEAD or gone(self.ses):
+                raise
+            return None
+        return v if math.isfinite(v) else None
 
     # -- the features every shape is made with
     def extrude(self, skf, snorm, direction, d1, d2, taper, st):
@@ -2699,8 +2712,20 @@ def observe(m):
     if not sols:
         obs["volume"] = 0.0
         return obs
-    mp = m.mass(sols)
-    obs["volume"] = mp.Volume / M ** 3
+    # every step built and SOLIDWORKS's mass properties then cannot measure the bodies (an
+    # error of the call while SOLIDWORKS still runs, or a volume that is not finite): the
+    # status unmeasured, in SOLIDWORKS's words (adapters/README.md)
+    try:
+        mp = m.mass(sols)
+        vol = mp.Volume / M ** 3
+    except pywintypes.com_error as e:
+        if e.hresult in DEAD or gone(m.ses):
+            raise
+        return {"status": "unmeasured", "bodies": len(sols), "message": "mass properties: COM error %s: %s" % (
+            e.hresult, e.excepinfo[2] if e.excepinfo and e.excepinfo[2] else e.strerror)}
+    if not math.isfinite(vol):
+        return {"status": "unmeasured", "bodies": len(sols), "message": "mass properties give the volume %r" % vol}
+    obs["volume"] = vol
     obs["area"] = mp.SurfaceArea / M ** 2
     obs["centroid"] = [c / M for c in list(mp.CenterOfMass)[:3]]
     lo, hi = [math.inf] * 3, [-math.inf] * 3
@@ -2735,7 +2760,7 @@ def item(ses, job):
         obs = observe(m)
         if job.get("stages"):
             obs["stage_volumes"] = vols
-        if asked:
+        if asked and obs["status"] != "unmeasured":
             obs["measures"] = asked
     except Unsupported as e:
         obs = {"status": "unsupported", "message": str(e)}

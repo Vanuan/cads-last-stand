@@ -7,6 +7,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "adapters"))
 import fusion  # noqa: E402
+import mitcad  # noqa: E402
 import solidcraft  # noqa: E402
 import solidworks  # noqa: E402  (the runner; only its worker needs Windows and pywin32)
 
@@ -21,8 +22,44 @@ SHELL_REFUSED = ("error: step 3 (solid.shell): invalid input: shell: a wall of 3
                  "stop; a wall of 1500 mm builds\n")
 
 
+class _MitCadDoc:
+    """A document whose queries give the answers set, or raise them."""
+
+    def __init__(self, **answers):
+        self.answers = answers
+
+    def bodies(self):
+        return [{"uid": "u1", "kind": "solid"}]
+
+    def q(self, query, optional=()):
+        a = self.answers[query["query"]]
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+
+class MitCadMeasure(unittest.TestCase):
+    def test_a_body_the_properties_query_cannot_measure_is_unmeasured(self):
+        # what MitCad 0.76.0 and 0.77.0 said of chain.crown.7c812f8d7b
+        why = "Body1: physical properties: GeomAdaptor_Surface::EvalD1: evaluation failed"
+        obs = mitcad.measure(_MitCadDoc(properties=mitcad.Refused(why)))
+        self.assertEqual(obs, {"status": "unmeasured", "bodies": 1, "message": why})
+
+    def test_a_volume_that_is_not_finite_is_unmeasured(self):
+        for vol in (None, float("nan"), float("inf")):
+            obs = mitcad.measure(_MitCadDoc(properties={"total": {"volume": vol}}))
+            self.assertEqual(obs["status"], "unmeasured")
+            self.assertNotIn("volume", obs)
+
+    def test_a_measured_body_is_left_to_the_built_row(self):
+        obs = mitcad.measure(_MitCadDoc(properties={"total": {"volume": 6.0, "area": 22.0}},
+                                        check_geometry={"bodies": [{"valid": True}]}))
+        self.assertNotIn("status", obs)
+        self.assertEqual((obs["volume"], obs["valid"]), (6.0, True))
+
+
 class SolidCraftExit(unittest.TestCase):
-    def test_a_body_the_tool_cannot_measure_is_built_and_not_valid(self):
+    def test_a_body_the_tool_cannot_measure_is_unmeasured(self):
         status, msg = solidcraft.classify(1, UNMEASURED)
         self.assertEqual(status, "unmeasured")
         self.assertTrue(msg.startswith("error: 1 body(s) could not be measured, so eval exits with status 1"))

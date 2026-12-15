@@ -142,6 +142,26 @@ class Judge(unittest.TestCase):
         it = first(family="prim.box")
         obs = {"status": "built", "bodies": 1, "volume": mid(it["expected"]["volume"]), "valid": False}
         self.assertEqual(judge.judge(it, obs)["verdict"], "invalid-body")
+        self.assertNotIn(judge.UNMEASURED, judge.judge(it, obs)["notes"])
+
+    def test_a_body_the_program_cannot_measure_is_an_invalid_body(self):
+        it = first(family="prim.box")
+        rows = [
+            # the status every adapter writes now (adapters/README.md)
+            {"status": "unmeasured", "bodies": 1, "message": "Body1: physical properties: evaluation failed"},
+            {"status": "unmeasured", "message": "1 body(s) could not be measured"},
+            # the older spellings, still in results files: SolidCraft's adapter up to 0.65.0
+            # (no bodies), MitCad's up to 0.77.0 (bodies counted)
+            {"status": "built", "valid": False, "message": "error: 1 body(s) could not be measured"},
+            {"status": "built", "valid": False, "bodies": 1, "message": "the properties query: evaluation failed"},
+        ]
+        for obs in rows:
+            j = judge.judge(it, obs)
+            self.assertEqual(j["verdict"], "invalid-body", obs)
+            self.assertFalse(j["pass"], obs)
+            self.assertIn(judge.UNMEASURED, j["notes"], obs)
+        # an unmeasured body is a defect wherever it is built, a refusal item too
+        self.assertFalse(judge.judge(first(family="refuse.input"), rows[0])["pass"])
 
     def test_crash_and_hang_fail_everywhere(self):
         for it in (first(family="prim.box"), first(family="refuse.input"), first(**{"class": "subtol"})):

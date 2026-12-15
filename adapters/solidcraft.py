@@ -809,8 +809,8 @@ UNMEASURED = re.compile(r"^\s*error: \d+ body\(s\) could not be measured", re.M)
 def classify(code, text):
     """(status, message) of an `eval` that exited with code `code` (not 0) and wrote `text`."""
     if UNMEASURED.search(text):
-        # every step succeeded and the tool then failed to measure the body it built:
-        # that is a body its own check does not accept, not a refusal
+        # every step succeeded and the tool then failed to measure the body it built: the
+        # status unmeasured (adapters/README.md), not a refusal
         return "unmeasured", first_error(text)
     if "panick" in text.lower() or code not in (1, 2):
         return "crash", first_error(text) or "exit %d" % code
@@ -1330,9 +1330,6 @@ def _observe(cli, version, item, opts, workdir):
             else:
                 status, msg, data, secs = run(cli, tmp, "back", step_file, opts.timeout)
                 total += secs
-        if status == "unmeasured":
-            obs.update(status="built", valid=False, message=msg, seconds=round(total, 3))
-            return obs
         obs.update(status=status, message=msg, seconds=round(total, 3))
         if status != "built":
             return obs

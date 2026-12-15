@@ -10,7 +10,10 @@ A shape FreeCAD makes without raising an error is kept as it is made, also when 
 FreeCAD's own check (Shape.isValid): the step is built and the observation's valid is
 false (adapters/README.md). So a Part primitive of size 0 (makeCylinder, makeSphere and
 makeTorus answer with an invalid solid of volume 0), and a sketched feature, a thickening
-or a helix that is not one valid solid, are not refused.
+or a helix that is not one valid solid, are not refused. Bodies built whose Volume, Area or
+CenterOfMass FreeCAD then cannot compute, or whose volume is not finite, make the
+observation unmeasured (adapters/README.md), in FreeCAD's words, with the bodies counted;
+a stage whose volume FreeCAD cannot give is null among the stage volumes.
 
 A recipe's boolean (a step's join, cut or intersect, a combine, the join of a mirror) is
 Part's own command, as its toolbar's Union, Cut and Intersection make it (BOPTools'
@@ -1289,7 +1292,7 @@ def run(build):
     bodies, feats, stages, asked = {}, {}, [], {}
 
     def total():
-        return sum(s.Volume for b in bodies.values() for s in b.Solids)
+        return stage_volume(bodies.values())
 
     for st in build:
         op = st["op"]
@@ -1493,7 +1496,7 @@ def linked(build):
                     objs[st["name"]] = o
                 else:
                     objs[st["target"]] = part_boolean(doc, st["mode"], objs[st["target"]], o)
-            stages.append(sum(s.Volume for b in shapes().values() for s in b.Solids))
+            stages.append(stage_volume(shapes().values()))
         return shapes(), stages, asked
     finally:
         App.closeDocument(doc.Name)
@@ -1705,11 +1708,27 @@ def parametric(build):
                     raise Unsupported("no command for %r in the document a history is built in" % op)
                 recompute()
                 doc.commitTransaction()
-            stages.append(sum(s.Volume for b in shapes().values() for s in b.Solids))
+            stages.append(stage_volume(shapes().values()))
         return shapes(), stages, asked
     finally:
         if live["doc"] is not None:
             App.closeDocument(live["doc"].Name)
+
+
+# errors of this file rather than of FreeCAD: a crash, never a refusal or an unmeasured body
+ADAPTER_ERRORS = (KeyError, AttributeError, TypeError, NameError, IndexError)
+
+
+def stage_volume(bodies):
+    """The total volume of the bodies' solids after a step, or None where FreeCAD cannot
+    give it (an error, or a volume that is not finite)."""
+    try:
+        v = sum(s.Volume for b in bodies for s in b.Solids)
+    except ADAPTER_ERRORS:
+        raise
+    except Exception:  # noqa: BLE001  FreeCAD's own error: this stage's volume is not known
+        return None
+    return v if math.isfinite(v) else None
 
 
 def observe(build):
@@ -1726,11 +1745,25 @@ def observe(build):
     if not sols:
         obs.update(volume=0.0, valid=True)
         return obs
-    vol = sum(s.Volume for s in sols)
+    # every step built; FreeCAD's measure of a body that raises, or a volume that is not
+    # finite, is the status unmeasured, in FreeCAD's words (adapters/README.md)
+    try:
+        volumes = [s.Volume for s in sols]
+        vol = sum(volumes)
+        why = None if math.isfinite(vol) else "Shape.Volume gives %r" % vol
+        if why is None:
+            area = sum(s.Area for s in sols)
+            centres = [s.CenterOfMass for s in sols] if vol > 0 else None
+    except ADAPTER_ERRORS:
+        raise
+    except Exception as e:  # noqa: BLE001  FreeCAD's own error measuring the bodies it built
+        why = "%s: %s" % (type(e).__name__, e)
+    if why is not None:
+        return {"status": "unmeasured", "bodies": len(sols), "stage_volumes": stages, "message": why[:400]}
     obs["volume"] = vol
-    obs["area"] = sum(s.Area for s in sols)
-    if vol > 0:
-        obs["centroid"] = [sum(s.Volume * s.CenterOfMass[i] for s in sols) / vol for i in range(3)]
+    obs["area"] = area
+    if centres is not None:
+        obs["centroid"] = [sum(v * c[i] for v, c in zip(volumes, centres)) / vol for i in range(3)]
     bbs = [s.BoundBox for s in sols]
     obs["bbox"] = {"min": [min(b.XMin for b in bbs), min(b.YMin for b in bbs), min(b.ZMin for b in bbs)],
                    "max": [max(b.XMax for b in bbs), max(b.YMax for b in bbs), max(b.ZMax for b in bbs)]}
@@ -1777,7 +1810,7 @@ def main():
         obs = {"status": "refused", "message": str(e)}
     except Exception as e:  # an error FreeCAD or its kernel raised: a refusal in its own words
         obs = {"status": "refused", "message": ("%s: %s" % (type(e).__name__, e))[:400]}
-        if isinstance(e, (KeyError, AttributeError, TypeError, NameError, IndexError)):
+        if isinstance(e, ADAPTER_ERRORS):
             obs = {"status": "crash", "message": traceback.format_exc()[-400:]}
     obs["id"] = job["id"]
     obs["seconds"] = round(time.perf_counter() - t0, 3)

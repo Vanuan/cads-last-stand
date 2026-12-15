@@ -20,7 +20,11 @@ Verdicts for a built result:
                 or the volume is right and a measure the item asks for (a moment of inertia,
                 an interference volume, a clearance) is outside its band. Never accepted either
   invalid-body  the program's own check says the body it built is not valid
-and otherwise: refused, crash, hang, skipped (the adapter cannot express the item, or
+A result whose status is `unmeasured` (the program built the body and then could not
+measure it, adapters/README.md) is invalid-body too, with a note; so is a `built` result
+that is not valid and has no volume, the way adapters wrote an unmeasured body before
+the status existed.
+And otherwise: refused, crash, hang, skipped (the adapter cannot express the item, or
 gives none of the measures it asks for).
 A verdict is accepted when it is in the item's `accept` list. The report gives no single
 pass rate: see cadexact.metrics for the three groups it reports and why.
@@ -86,6 +90,19 @@ def digits(obs, m):
     return d - 1 if d else 0
 
 
+UNMEASURED = "the program built a body it could not measure"
+
+
+def unmeasured(obs):
+    """A body the program built and then could not measure: the status `unmeasured`, or the
+    older spelling of it, `built`, not valid, with no volume (SolidCraft's adapter up to
+    0.65.0 and MitCad's up to 0.77.0 wrote it so)."""
+    st = obs.get("status")
+    if st == "unmeasured":
+        return True
+    return st == "built" and obs.get("valid") is False and obs.get("volume") is None and obs.get("bodies") != 0
+
+
 def judge(item, obs):
     """{"verdict", "pass", "notes", "secondary", "digits"} for one item and one observation."""
     out = {"verdict": None, "pass": None, "notes": [], "secondary": {}, "digits": None}
@@ -98,6 +115,9 @@ def judge(item, obs):
         out["verdict"] = "crash" if st == "crash" else "hang"
     elif st == "refused":
         out["verdict"] = "refused"
+    elif unmeasured(obs):
+        out["verdict"] = "invalid-body"
+        out["notes"].append(UNMEASURED)
     elif st == "built":
         bodies = obs.get("bodies")
         if obs.get("valid") is False:

@@ -110,7 +110,9 @@ them. The process is ended after the item; a crash or a hang loses only that ite
   `volume_only_mitcad` and `volume_only_step`.
 - `valid` is MitCad's own check (`check_geometry`, the kernel's checker, without the
   slow face-crossing test) and every body a solid. A body that is built and that the
-  `properties` query or the check then cannot read is `built` and not valid.
+  check then cannot read is `built` and not valid; one that the `properties` query cannot
+  measure (an error, or no finite volume) is `unmeasured`, its bodies counted, and no
+  asked measure is tried.
 - Each MitCad process may use `--memory` MiB (default 8192): MitCad stops a command that
   would pass 85 % of it, with an error that says so, and the item is refused.
 
@@ -1426,12 +1428,16 @@ def measure(doc, sheets=False, meshes=False):
             pq["bodies"] = [b["uid"] for b in bodies]
         props = doc.q(pq, optional=("density",))
     except Refused as e:
-        # every step succeeded and the program then failed to measure what it built: a body
-        # its own measure does not accept, not a refusal
-        obs.update(valid=False, message=str(e)[:600])
+        # every step succeeded and the program then failed to measure what it built: the
+        # status unmeasured (adapters/README.md), not a refusal
+        obs.update(status="unmeasured", message=str(e)[:600])
         return obs
     tot = props.get("total") or {}
-    obs["volume"] = tot.get("volume")
+    vol = tot.get("volume")
+    if not isinstance(vol, (int, float)) or isinstance(vol, bool) or not math.isfinite(vol):
+        obs.update(status="unmeasured", message="the properties query gives the volume %r" % (vol,))
+        return obs
+    obs["volume"] = vol
     obs["area"] = tot.get("area")
     if tot.get("center_of_mass") is not None:
         obs["centroid"] = tot["center_of_mass"]
@@ -1790,7 +1796,7 @@ def _observe(cli, version, item, opts, workdir):
                     step(doc, st, names, feats)
         stage = "measure"
         obs.update(measure(doc, any(st["op"] in SHEET_OPS for st in steps), any(st["op"] == "mesh_solid" for st in steps)))
-        if asked:
+        if asked and obs.get("status") != "unmeasured":
             stage = "ask"
             doc.deadline = time.perf_counter() + opts.timeout
             for w in asked["what"]:
@@ -1818,7 +1824,7 @@ def _observe(cli, version, item, opts, workdir):
                 else:
                     got.update(query_body(doc, names[asked["body"]], asked, w))
             obs["measures"] = got
-        obs["status"] = "built"
+        obs.setdefault("status", "built")
         obs.setdefault("message", "")
     except Unsupported as e:
         obs = dict(head, status="unsupported", message=str(e)[:600])

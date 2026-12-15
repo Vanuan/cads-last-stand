@@ -98,6 +98,11 @@ How each step is asked for (adapters/fusion.py lists the same in its notes):
                                        measures in NO_MEASURE: each answers unsupported with
                                        the reason; IGES and configurations answer unsupported
                                        with Fusion's words where its licence forbids them
+
+Every step built and then Fusion's physical properties of the bodies raised an error or
+gave a volume that is not finite: the status unmeasured, with Fusion's words
+(adapters/README.md); a stage whose volume Fusion cannot give is None among the stage
+volumes.
 """
 import json
 import math
@@ -328,8 +333,12 @@ class Build:
         return bs
 
     def total(self):
-        """The volume of every solid body, as the observation measures it."""
-        return sum(b.getPhysicalProperties(VH).volume for b in self.all_bodies() if b.isSolid) * 1000.0
+        """The volume of every solid body, as the observation measures it; None where Fusion
+        cannot measure them (the observation then says so, as unmeasured)."""
+        try:
+            return sum(b.getPhysicalProperties(VH).volume for b in self.all_bodies() if b.isSolid) * 1000.0
+        except RuntimeError:
+            return None
 
     # ---- picks
     def picks(self, kind, name, picks):
@@ -1921,6 +1930,9 @@ class Build:
                                         (bb.minPoint.z, bb.maxPoint.z))):
                 lo[i] = min(lo[i], a * 10.0)
                 hi[i] = max(hi[i], z * 10.0)
+        if not math.isfinite(vol):
+            obs.update(status="unmeasured", message="Fusion gives the volume %r" % vol)
+            return obs
         obs["volume"] = vol
         obs["area"] = area
         if vol > 0:
@@ -2137,8 +2149,15 @@ def observe(job):
             b.step(st)
             stages.append(b.total())
         stage = "measure"
-        obs.update(b.observe(any(st["op"] in SHEET_OPS for st in build)))
+        try:
+            obs.update(b.observe(any(st["op"] in SHEET_OPS for st in build)))
+        except RuntimeError as e:
+            # every step built and Fusion then could not measure what it built: unmeasured
+            # (adapters/README.md), in Fusion's own words
+            obs.update(status="unmeasured", message=" ".join(str(e).split())[:600])
         obs["stage_volumes"] = stages
+        if obs.get("status") == "unmeasured":
+            return obs
         if getattr(b, "measures", None) is not None:
             obs["measures"] = b.measures
         if getattr(b, "mesh_file", None):
