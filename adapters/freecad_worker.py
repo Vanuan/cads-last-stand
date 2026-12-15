@@ -8,9 +8,9 @@ Part workbench would.
 
 A shape FreeCAD makes without raising an error is kept as it is made, also when it fails
 FreeCAD's own check (Shape.isValid): the step is built and the observation's valid is
-false (adapters/README.md). So a Part primitive of size 0 (makeCylinder, makeSphere and
-makeTorus answer with an invalid solid of volume 0), and a sketched feature, a thickening
-or a helix that is not one valid solid, are not refused. Bodies built whose Volume, Area or
+false (adapters/README.md). So a cone whose two radii are 0 (Part's Cone answers with an
+invalid solid of volume 0), and a sketched feature, a thickening or a helix that is not one
+valid solid, are not refused. Bodies built whose Volume, Area or
 CenterOfMass FreeCAD then cannot compute, or whose volume is not finite, make the
 observation unmeasured (adapters/README.md), in FreeCAD's words, with the bodies counted;
 a stage whose volume FreeCAD cannot give is null among the stage volumes.
@@ -29,6 +29,23 @@ features (patterns, Hole, Chamfer, the history document's features) keep their d
 Refine, on, too. Shape.fuse, cut and common, which do none of this, appear only in the
 compositions listed under "Where the Part workbench has no command" and in the
 interference measure.
+
+A recipe's box, cylinder, cone, sphere and torus are the Part workbench's own primitives, as
+its toolbar makes them: a Part::Box, Cylinder, Cone, Sphere or Torus at its default angles
+(a torus's Angle1 -180 and Angle2 180 put the seam of its tube on the inner equator, where
+makeTorus puts it on the outer one), the recipe's sizes set as its properties, placed at the
+corner, base or centre and turned from its z to the axis by the shortest rotation (the
+rotation a user gives the Placement as an axis and an angle), recomputed in a document of
+its own. FreeCAD clamps a negative length at 0, and the objects refuse a size of 0 in their
+own words ("Radius of cylinder too small"), save a cone, which builds with both radii 0 and
+with one radius below 0 (clamped to 0, its apex at that end). The objects build the solid
+at the origin and place it; Part.makeBox, makeCylinder, makeCone, makeSphere and makeTorus
+build it where it stands, and later steps can answer the two differently (measured in
+freecadcmd: an inward offset of a sphere of radius 10000 placed 230 m from the origin is
+"not done", of the same sphere built there it is). Besides, makeCylinder turns the side
+face the other way round with another parameter range, and along x or y puts the seam
+elsewhere, and at a size of 0 or less makeCylinder, makeSphere and makeTorus answer with an
+invalid solid of volume 0 or an error and makeCone with an error, where the objects refuse.
 
 Steps done with another built-in workbench's own feature:
   pattern_linear, pattern_circular   PartDesign's LinearPattern (a second direction is its
@@ -220,21 +237,40 @@ def checked(shape, what):
     return shape
 
 
+# the Part workbench's primitive objects, as its toolbar's Box, Cylinder, Cone, Sphere and
+# Torus make them: the recipe's sizes are the object's properties, the rest stays at its
+# defaults; each with the field it is placed at
+PRIMITIVES = {
+    "box": ("Part::Box", lambda st: zip(("Length", "Width", "Height"), st["size"]), "min"),
+    "cylinder": ("Part::Cylinder", lambda st: (("Radius", st["r"]), ("Height", st["h"])), "base"),
+    "cone": ("Part::Cone", lambda st: (("Radius1", st["r0"]), ("Radius2", st["r1"]), ("Height", st["h"])), "base"),
+    "sphere": ("Part::Sphere", lambda st: (("Radius", st["r"]),), "center"),
+    "torus": ("Part::Torus", lambda st: (("Radius1", st["R"]), ("Radius2", st["r"])), "center"),
+}
+
+
 def tool_of(st):
-    op = st["op"]
-    if op == "box":
-        s = [F(x) for x in st["size"]]
-        return Part.makeBox(s[0], s[1], s[2], P(st["min"]))
-    if op == "cylinder":
-        return Part.makeCylinder(F(st["r"]), F(st["h"]), P(st["base"]),
-                                 AXES[st["axis"]] if isinstance(st["axis"], str) else P(st["axis"]))
-    if op == "cone":
-        return Part.makeCone(F(st["r0"]), F(st["r1"]), F(st["h"]), P(st["base"]), AXES[st["axis"]])
-    if op == "sphere":
-        return Part.makeSphere(F(st["r"]), P(st["center"]))
-    if op == "torus":
-        return Part.makeTorus(F(st["R"]), F(st["r"]), P(st["center"]), AXES[st["axis"]])
-    return None
+    """Part's primitive object for the step in a document of its own: its sizes set (FreeCAD
+    clamps a negative length at 0), placed at the corner, base or centre and turned from its z
+    to the recipe's axis by the shortest rotation, recomputed. One that does not recompute is
+    refused in FreeCAD's words. None for a step that is not a primitive."""
+    if st["op"] not in PRIMITIVES:
+        return None
+    kind, sizes, at = PRIMITIVES[st["op"]]
+    axis = st.get("axis", "+z")
+    axis = AXES[axis] if isinstance(axis, str) else P(axis)
+    doc = App.newDocument("primitive")
+    try:
+        o = doc.addObject(kind, kind.split("::")[1])
+        for prop, value in sizes(st):
+            setattr(o, prop, F(value))
+        o.Placement = App.Placement(P(st[at]), App.Rotation(V(0, 0, 1), axis))
+        doc.recompute()
+        if not o.isValid() or o.Shape.isNull():
+            raise Refused("%s did not build: %s" % (kind, o.getStatusString()))
+        return o.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
 
 
 # Part's own boolean commands, as its toolbar's Union, Cut and Intersection make them

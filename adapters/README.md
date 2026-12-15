@@ -209,6 +209,16 @@ as touching; a check of the result, refusing one that is not valid; and Refine, 
 merges the faces a boolean splits. Such a call may remain only where the recipe asks for no
 boolean: in a measure, or inside a step the adapter composes, noted as above.
 
+A recipe's primitive (`box`, `cylinder`, `cone`, `sphere`, `torus`) is likewise the one the
+program's own command makes, at its defaults, and not a lower-level maker whose solid
+differs from it in any way (the seam elsewhere, a face the other way round, another
+parameter range, another answer to a size of 0, the solid built where it stands rather than
+built at the origin and placed). FreeCAD's `Part.makeTorus` puts the seam of the tube on the
+outer equator where Part's Torus puts it on the inner one, `Part.makeCylinder` turns the
+side face the other way and, along x or y, puts the seam elsewhere, and all five makers
+build the solid where it stands, which later steps can answer differently; so the FreeCAD
+adapter builds Part's Box, Cylinder, Cone, Sphere and Torus objects.
+
 A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
 tapped hole of the size, its thread not modelled: the adapter names the thread and never a
 diameter, and never cuts a plain hole of a diameter it chooses where the program has a
