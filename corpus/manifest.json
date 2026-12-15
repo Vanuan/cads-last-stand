@@ -1,5 +1,5 @@
 {
-  "core": 4332,
+  "core": 4350,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7590,
+      "regular": 7608,
       "subtol": 2443
     },
     "family": {
@@ -97,7 +97,7 @@
       "isect.torus_plane": 132,
       "isect.villarceau": 168,
       "isect.viviani": 240,
-      "lattice.cubic": 2,
+      "lattice.cubic": 20,
       "link.follow": 2,
       "many.features": 3,
       "mass.inertia": 88,
@@ -164,7 +164,7 @@
     },
     "label": {
       "application": 495,
-      "kernel": 10152,
+      "kernel": 10170,
       "modeler": 582
     },
     "subsystem": {
@@ -185,7 +185,7 @@
       "history": 5,
       "interaction": 1204,
       "intersection": 2107,
-      "lattice": 2,
+      "lattice": 20,
       "link": 2,
       "many": 3,
       "mass": 88,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11229,
+  "items": 11247,
   "relative_allowance": "0.000000001",
-  "scored": 11049,
-  "sha256": "18b6023fcf51ebe78777120e378df36976d1498a2ffdfaaa8a30634764e61037",
+  "scored": 11067,
+  "sha256": "e66dd81df6eb500053688b6b56da06621a596f04b790ef61d6b28e15cb5792bb",
   "size_box_mm": "500000",
-  "tier_A": 8577,
+  "tier_A": 8595,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

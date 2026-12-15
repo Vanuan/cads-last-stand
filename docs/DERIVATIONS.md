@@ -1577,6 +1577,18 @@ exclusion: |X ∪ Y ∪ Z| = |X| + |Y| + |Z| − 3 N + N.
   4 · 2 · 4 · 22 = 704, |Z| = 4 · 3 · 4 · 12 = 576; 24 nodes of 8: 2048 − 384 = 1664.
 The reference solid is the union of the bars.
 
+New designs in 0.7.0, by the same count (cells, cell, strut; sides cells · cell + strut):
+one_cell (1, 30, 3) 3132; four_cubed (4, 10, 1) 2825; row_of_five (5 × 1 × 1, 8, 2) 1248;
+slab_3x3 (3 × 3 × 1, 12, 6) 20736; nearly_solid (2, 10, 9) 24057, the 29³ block less the
+8 unit cubes where no coordinate is in a band and the 3 · 27 · 4 where exactly one is;
+wire_cell (1, 10, 0.5) 59/2; strip_6x2 (6 × 2 × 1, 5, 1) 382; pair_heavy (2 × 1 × 1, 25,
+10) 42000; block_3x2x2 (3 × 2 × 2, 15, 4) 15504; stair_1x2x3 (1 × 2 × 3, 20, 7) 37534;
+beam_4 (4 × 1 × 1, 50, 15) 351000; plate_2x2 (2 × 2 × 1, 40, 30) 783000; three_cubed
+(3, 7, 2) 3392; tower_5 (1 × 1 × 5, 6, 1) 244; grid_5x5 (5 × 5 × 1, 4, 1.5) 2241/2;
+block_2x3x4 (2 × 3 × 4, 9, 4) 14480; ladder_10 (10 × 1 × 1, 3, 1) 212; big_cell (1, 100,
+60) 3456000. A strut under 1/20 of the block's longest side is too thin for
+cadexact.numeric's sampled integral; the bracket and the chords check those.
+
 ## Subdivision forms
 
 subdiv.creased: with every edge infinitely sharp, the subdivision rules for a sharp edge
