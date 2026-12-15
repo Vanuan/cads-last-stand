@@ -11,6 +11,7 @@ A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For eac
 Families whose items have no reference solid, or ask for other measures, have their own
 checks below.
 """
+import collections
 import math
 import unittest
 from fractions import Fraction as Q
@@ -67,6 +68,7 @@ VOLUME_GRIDS = {
     ("query.edge_length", "case=thin_inner_rim"): (1200, ()),
     ("query.edge_length", "case=thin_outer_rim"): (1200, ()),
     ("query.analysis", "case=tube_thin"): (1500, ()),
+    ("io.iges", "body=torus_thin"): (1200, ()),
 }
 
 
@@ -521,11 +523,101 @@ def _query_job(it):
     return it["id"], [] if abs(got - want) <= tol else ["%s: %.10g found again, %.10g expected" % (what, got, want)]
 
 
+def _winding(v, tris, p):
+    """How many times a closed mesh winds about p: its triangles' solid angles over 4 pi
+    (the formula of van Oosterom and Strackee)."""
+    def dot(x, y):
+        return x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
+    tot = 0.0
+    for i, j, k in tris:
+        a, b, c = ([v[n][t] - p[t] for t in range(3)] for n in (i, j, k))
+        la, lb, lc = (math.sqrt(dot(x, x)) for x in (a, b, c))
+        det = (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+               + a[2] * (b[0] * c[1] - b[1] * c[0]))
+        tot += 2 * math.atan2(det, la * lb * lc + dot(a, b) * lc + dot(a, c) * lb + dot(b, c) * la)
+    return tot / (4 * math.pi)
+
+
+def _in_step(st, p):
+    """Whether p is inside the box or the cylinder (along +X, +Y or +Z) a step makes."""
+    if st["op"] == "box":
+        lo, size = [float(Q(x)) for x in st["min"]], [float(Q(x)) for x in st["size"]]
+        return all(lo[t] < p[t] < lo[t] + size[t] for t in range(3))
+    base, r, h = [float(Q(x)) for x in st["base"]], float(Q(st["r"])), float(Q(st["h"]))
+    ax = {"+x": 0, "+y": 1, "+z": 2}[st["axis"]]
+    u, w = [t for t in range(3) if t != ax]
+    return 0 < p[ax] - base[ax] < h and (p[u] - base[u]) ** 2 + (p[w] - base[w]) ** 2 < r * r
+
+
+def _mesh_job(it, n=12):
+    """The mesh (or cage) in the recipe bounds the reference solid: its edges pair up, each
+    run once each way, and at a lattice of points over both it winds once about those that
+    the steps after it leave inside the reference solid and not at all about the rest."""
+    first, later = it["build"][0], it["build"][1:]
+    v = [tuple(float(Q(x)) for x in p) for p in first["vertices"]]
+    faces = first["triangles"] if first["op"] == "mesh_solid" else first["faces"]
+    tris = [(f[0], f[k], f[k + 1]) for f in faces for k in range(1, len(f) - 1)]
+    bad = []
+    runs = collections.Counter((t[a], t[(a + 1) % 3]) for t in tris for a in range(3))
+    if any(m != 1 or runs[(b, a)] != 1 for (a, b), m in runs.items()):
+        bad.append("the mesh's edges do not pair up")
+    lines, lo, hi = I._lines(I.unplaced(it["reference"]))
+    lo = [min(lo[t], min(p[t] for p in v)) for t in range(3)]
+    hi = [max(hi[t], max(p[t] for p in v)) for t in range(3)]
+    pad = [0.03 * (hi[t] - lo[t]) for t in range(3)]
+    lo, hi = [lo[t] - pad[t] for t in range(3)], [hi[t] + pad[t] for t in range(3)]
+    off = (0.3819660113, 0.2360679775, 0.4142135624)
+    wrong = 0
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                p = [lo[t] + (hi[t] - lo[t]) * ((i, j, k)[t] + off[t]) / n for t in range(3)]
+                w = _winding(v, tris, p)
+                m = round(w)
+                if abs(w - m) > 1e-6 or m not in (0, 1):
+                    bad.append("the mesh winds %.6f times about %s" % (w, p))
+                    return it["id"], bad
+                got = m == 1
+                for st in later:
+                    if st.get("mode") in ("cut", "join") and _in_step(st, p):
+                        got = st["mode"] == "join"
+                if got != I.inside(lines, p):
+                    wrong += 1
+    if wrong:
+        bad.append("%d of %d points inside one of the mesh and the reference solid only" % (wrong, n ** 3))
+    return it["id"], bad
+
+
+def _band_job(it):
+    """The premise of io.mesh's band (docs/DERIVATIONS.md, "File exchange"): the solid the
+    mesh bounds differs from the body only within rho = c + delta of the body's boundary,
+    delta the 32-bit rounding of a point at the body's largest coordinate; that shell holds
+    at most 2 rho A, plus pi rho^2 per unit length of edge and 4/3 pi rho^3 per vertex, and
+    it must lie within the band. Edges and vertices are over-counted from the steps: every
+    box's twelve edges and eight vertices, and for every cylinder two rims and two curves
+    of length 2 sqrt2 pi r where it may meet another wall, with four vertices."""
+    c = float(Q(_steps(it, "measure")[-1]["chord"]))
+    lo, hi = S.bbox(I.unplaced(it["reference"]))
+    big = max(abs(float(x)) for x in list(lo) + list(hi))
+    delta = math.sqrt(3) * 2.0 ** (math.frexp(big)[1] - 25)     # half a unit in the last place
+    rho, edges, verts = c + delta, 0.0, 0
+    for st in it["build"]:
+        if st["op"] == "box":
+            edges, verts = edges + 4 * sum(float(Q(x)) for x in st["size"]), verts + 8
+        elif st["op"] == "cylinder":
+            r = float(Q(st["r"]))
+            edges, verts = edges + 4 * math.pi * r + 4 * math.sqrt(2) * math.pi * r, verts + 4
+    area = float(Q(it["expected"]["area"]["hi"]))
+    shell = 2 * rho * area + math.pi * rho ** 2 * edges + 4 / 3 * math.pi * rho ** 3 * verts
+    band = float(Q(it["band"]["measures"]["mesh_volume"]))
+    return it["id"], [] if shell <= band else ["the shell may hold %.6g, more than the band %.6g" % (shell, band)]
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
-                "helix.thread": _helix_job}
+                "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job}
 
 
 def _call(job):

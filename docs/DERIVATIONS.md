@@ -1173,6 +1173,47 @@ faces, plus π c² per unit length of edge and (4/3) π c³ per vertex; for thes
 (A = 800π). A missing hole (1963) or a mesh that is not closed is far outside it.
 `watertight` is 1 with a band of 1/2.
 
+New bodies in 0.7.0, shared by io.iges, io.step_inch and io.mesh (`fam_exchange.ADDED`):
+- blocks a × b × c from the origin with holes clear of each other and of the faces they
+  do not open: a through hole of radius r and length L (the side it runs along) takes
+  πr²L and adds 2πrL − 2πr²; a blind hole of depth d from the top takes πr²d and adds
+  2πrd (its floor replaces its mouth). plate_five_holes (100 × 80 × 3, four of radius 4
+  10 in from the corners and one of 20 in the middle): 24000 − 1392π, 17080 − 712π;
+  bar_cross_bore (20 × 20 × 120, radius 3 along X at y = 10, z = 60); cube_three_axes
+  (a 50 cube, radius 5 along Z at (15, 15), along X at y = 35, z = 15 and along Y at
+  x = 35, z = 35: each pair 10 apart); grid_nine (60 × 60 × 10, nine of radius 3 at 10,
+  30, 50 each way); blind_hole (a 30 cube, radius 5, 20 deep, in the middle of the top):
+  27000 − 500π, 5400 + 200π; thin_walls (a 10 cube, radius 4.5 along Z in the middle,
+  walls 0.5 thick); inch_block (50.8 × 25.4 × 12.7, radius 6.35 in the middle: 2 × 1 ×
+  1/2 inches and 1/4, 2048383/125 − 2048383/4000 π); y_hole (30 × 60 × 20, radius 7
+  along Y at x = 15, z = 10); big_block (400 × 300 × 200, radius 50 in the middle);
+  tiny_block (0.5 × 0.4 × 0.3, radius 0.1 in the middle: 3/50 − 3π/1000); thin_sheet
+  (100 × 100 × 0.5) and long_bar (500 × 2 × 2), plain.
+- step_block: the box from (40, 0, 10) to (80, 40, 20) off 80 × 40 × 20 takes 16000; its
+  two new faces equal the top and the end it opens, and each side loses 40 × 10: 48000,
+  10400.
+- crossing_holes: in 70 × 40 × 20, holes of radius r = 6 along Z at (35, 20) and along
+  X at y = 20, z = 10 meet square with their axes crossing at (35, 20, 10). Their union
+  is πr²(20 + 70) less the Steinmetz solid they share, 16r³/3; of each wall the 8r²
+  inside the other goes (on the Z hole's wall |z − 10| ≤ 6|cos θ|, on the X hole's
+  |x − 35| ≤ 6|sin θ|, both inside the block): 56000 − 3240π + 1152, and 10000 − 4πr² +
+  2πr · 90 − 16r² = 9424 + 936π.
+- counterbored: 40 × 40 × 20 with a hole of radius 4 through it and one of radius 9, 5
+  deep, on it from the top: 32000 − 16π · 20 − 65π · 5 = 32000 − 645π; area 6400, less
+  the mouths 16π and 81π, plus the walls 2π · 4 · 15 and 2π · 9 · 5 and the floor 65π:
+  6400 + 178π.
+- cylinders of radius R and height h, bored on the axis to r: πh(R² − r²), 2π(R² − r²) +
+  2πh(R + r): rod (2, 80), disc (40, 3), tube (15, 40, bore 12), ring (30, 5, bore 25).
+- tori 2π²Rr², 4π²Rr: (8, 7) with a hole of radius 1, (30, 10), (100, 2), (50, 49).
+io.iges takes eighteen of them, io.step_inch eighteen (its trap the volume over 25.4³),
+io.mesh eighteen at chords from 0.001 to 0.1, each chord keeping the band under the
+smallest cut so that a missing hole falls outside it. The largest coordinate is now up
+to 500 (long_bar), where a 32-bit coordinate is rounded by up to 2⁻¹⁶, a point by δ =
+√3 · 2⁻¹⁶ < 2.7 · 10⁻⁵, more than τ. The band holds still: the shell bound 2ρA +
+πρ²E + (4/3)πρ³N with ρ = c + δ (E the length of edge, N the vertices) stays under
+3 (c + τ) A, which tests/test_floor.py checks for every design with the edges and the
+vertices over-counted from its steps.
+
 ## Undo, redo, save and reopen
 
 state.undo: the round undone leaves the block with its hole, 60000 − 625π; two steps
@@ -1332,6 +1373,70 @@ reference solid.
 - tetrahedron: the corner tetrahedron of edge 60 holds 60³/6 = 36000; the cube [0, 10]³ is
   inside it (10 + 10 + 10 ≤ 60), so cutting it leaves 35000. The area (5400 + 1800√3, the
   cube's cut leaving it unchanged) is bounded by 8520 for the band.
+
+New designs in 0.7.0: each polyhedron is given by its convex faces, cut into fans of
+triangles; its volume as derived here is checked in the code against the exact sum of
+its tetrahedra and its area against the sum of its triangles, and tests/test_floor.py
+checks the mesh against the reference solid by its winding number at a lattice of points.
+- octahedron: |x| + |y| + |z| ≤ 30, (4/3) 30³ = 36000, area 8 (√3/4)(30√2)² = 3600√3.
+  Inside the hole of radius r = 10 along Z it is 2 (30 − |x| − |y|) high (r√2 < 30, so the
+  hole stays inside the four faces about each apex) and ∫∫|x| over the disc is 4r³/3: the
+  hole takes 2πr² · 30 − 16r³/3, its wall is ∫ 2 (30 − r|cos θ| − r|sin θ|) r dθ = 1200π −
+  1600, and it opens √3 · 100π at each apex (the faces stand at |n|/|n_z| = √3 to the
+  plane): 124000/3 − 6000π; 3600√3 − 200√3π + 1200π − 1600.
+- square_pyramid: 1600 · 30/3 = 16000; each side (base 40, slant √(20² + 30²) = 10√13)
+  200√13. Over [0, 10]² the pyramid is 1.5 min(x, y) high, under the box's top: the cut
+  takes 1.5 · 1000/3 = 500; it removes 100 of the base and 2 · 50 · √13/2 of the two sides
+  by the corner and adds the box's faces x = 10 and y = 10, ∫₀¹⁰ 1.5t dt = 75 each:
+  15500; 1650 + 750√13.
+- roof: the triangle (0, 0), (60, 0), (30, 20) in XZ (600) times 50 = 30000; area 1200 +
+  3000 + 2 · 10√13 · 50. The hole of radius 4 at x = 30, z = 6 (42/√13 from each slope)
+  takes 16π · 50 and adds 400π − 32π: 30000 − 800π; 4200 + 1000√13 + 368π.
+- frustum: 60 × 40 to 30 × 20 over 20 (the sides meet at one apex 40 up): 20 (2400 + 4 ·
+  1350 + 600)/6 = 28000; the ends 3000, the faces across X (40 + 20)/2 · 25, across Y
+  (60 + 30)/2 · 10√5: 4500 + 900√5. The cylinder of radius 8 and height 12 stands inside
+  the top (10 from its nearest side): + 768π, + 192π.
+- l_block: the L (1400) times 15 = 21000; area 2800 + 180 · 15 = 5500. The hole of radius
+  4 along X at y = 10, z = 7.5 runs inside the long arm from x = 0 to 50: − 800π, + 400π
+  − 32π.
+- tall_tet: 40 · 30 · 80/6 = 16000; faces 600, 1600, 1200 and |(2400, 3200, 1200)|/2 =
+  200√109. The cylinder of radius 5 under (10, 8) is inside the base (10, 8 and 58/5 from
+  its sides) and meets the tetrahedron only in its top disc: + 500π, + 200π.
+- notched_box: 60 × 40 less the notch (25, 40), (30, 30), (35, 40) of 50, times 20 =
+  47000; perimeter 190 + 2 · 5√5, area 4700 + 3800 + 200√5. The hole of radius 6 at
+  (15, 15): − 720π, + 240π − 72π.
+- cube_subdivided: the cube of 30 with its faces in 24 triangles (27000, 5400); the hole
+  of radius 8 along X through its middle: − 1920π, + 480π − 128π.
+- thin_plate: 100 × 60 × 1 (6000, 12320); the box takes its 20 × 20 corner through:
+  5600; the faces lose 2 · 400 and the edge keeps its length 320: 11520.
+- bipyramid: two pyramids of 1600 · 15/3, 16000; eight faces of base 40 and slant 25,
+  4000. The hole of radius 5 at (20, 7) lies inside the front pair of faces (7 from the
+  edge, 13/√2 from the diagonals), where the solid runs from −0.75y to 0.75y: it takes
+  1.5 · 7 · 25π = 525π/2, its wall is 1.5 · 7 · 10π = 105π, and it opens 25π · 5/4 above
+  and below: 16000 − 525π/2; 4000 + 85π/2.
+- trapezoid_prism: (60 + 30)/2 · 20 = 900 times 30 = 27000; area 1800 + (60 + 30 + 25 +
+  25) · 30 = 6000. The box takes the part with y < 10 and z > 20, 10 ∫₀¹⁰ (60 − 1.5y) dy
+  = 5250: 21750; then the faces are 900 below, 375 on top, the step's 525 and 45 · 10,
+  the front 60 · 20, the back 30 · 30, the slopes 2 (25 · 20 + 12.5 · 10): 5600.
+- house: the pentagon 1200 + 300 = 1500 times 50 = 75000; perimeter 150, area 3000 +
+  7500. The cylinder of radius 8 on the end at (20, 20) is 20 from every side: + 640π,
+  + 160π.
+- skew_prism: 40 · 30 · 30 = 36000; the ends and the faces square to Y 1200 each, the two
+  leaning faces 30 · 10√13: 4800 + 600√13. The hole of radius 6 along Y at x = 30, z = 15
+  (60/√13 from both leaning faces): − 1080π, + 360π − 72π.
+- u_channel: 50 × 30 less 30 × 20 (900) times 25 = 22500; perimeter 200, area 1800 +
+  5000. The box takes the 5 × 5 column at a corner through the height: 21875; the ends
+  lose 2 · 25 and the sides keep their area: 6750.
+- sliver_wedge: the triangle (0, 0), (100, 0), (100, 2) (100) times 10; the box leaves the
+  triangle (0, 0), (90, 0), (90, 1.8) times 10: 810; area 2 · 81 + 900 + 18 + 10 √(90² +
+  1.8²) = 1080 + 18√2501.
+- polygon_20: the 20-gon through the whole points of the circle of radius 25, by the
+  shoelace 4 · 965/2 = 1930, times 20 = 38600; its edges 5√2 (three a quadrant) and 4√5
+  (two): 3860 + 20 (60√2 + 32√5). The hole of radius 10 on the axis (each side at least
+  11√5 from it): − 2000π, + 400π − 200π.
+- ziggurat: 50 × 30 × 8 with 30 × 10 × 12 on it, 15600; area 1500 + 1200 + 300 + 1280 +
+  960 = 5240. The box takes the 8 × 8 × 8 corner of the lower block, 512, removing 64 from
+  each of the bottom, the ledge and two sides and adding two faces of 64: 15088; 5112.
 
 ## Mold tools
 

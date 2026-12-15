@@ -1,5 +1,5 @@
 {
-  "core": 4261,
+  "core": 4332,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7519,
+      "regular": 7590,
       "subtol": 2443
     },
     "family": {
@@ -81,10 +81,10 @@
       "helix.spring": 20,
       "helix.thread": 20,
       "history.edit": 5,
-      "io.iges": 2,
-      "io.mesh": 2,
+      "io.iges": 20,
+      "io.mesh": 20,
       "io.step": 91,
-      "io.step_inch": 2,
+      "io.step_inch": 20,
       "isect.ball_bore": 87,
       "isect.cone_ball": 156,
       "isect.cone_cyl": 61,
@@ -101,7 +101,7 @@
       "link.follow": 2,
       "many.features": 3,
       "mass.inertia": 88,
-      "mesh.solid": 3,
+      "mesh.solid": 20,
       "mold.split": 3,
       "offset.face": 68,
       "offset.shell_box": 113,
@@ -163,7 +163,7 @@
       "topo.void": 20
     },
     "label": {
-      "application": 424,
+      "application": 495,
       "kernel": 10152,
       "modeler": 582
     },
@@ -178,7 +178,7 @@
       "contact": 967,
       "draft": 77,
       "edit": 269,
-      "exchange": 100,
+      "exchange": 171,
       "feature": 85,
       "frame": 4,
       "helix": 60,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11158,
+  "items": 11229,
   "relative_allowance": "0.000000001",
-  "scored": 10978,
-  "sha256": "1d0c6a2ab88adffadc27712966aca81d3b9878ea2852b3f506a916899c95f426",
+  "scored": 11049,
+  "sha256": "18b6023fcf51ebe78777120e378df36976d1498a2ffdfaaa8a30634764e61037",
   "size_box_mm": "500000",
-  "tier_A": 8506,
+  "tier_A": 8577,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
