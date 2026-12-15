@@ -230,6 +230,14 @@ adapter does not try it again at other settings. FreeCAD's sealed shell (a `shel
 face removed) is Part's 3D Offset of the body inward by the thickness, at the settings the
 command starts with (Join Arc), and Part's Cut of the body by it, each recomputed once.
 
+A setting whose meaning depends on the geometry (which face takes a chamfer's first
+distance, which way a chamfer's angle or a draft leans, which end of an edge a variable
+fillet starts from) is worked out from the recipe's geometry and the program's convention,
+read from its documentation or measured on solids of the adapter's own, and set once before
+the feature is built. The adapter never builds a feature both ways to keep the one that
+builds, or the one whose result looks right; where the program then fails, or builds the
+other thing, that is its result.
+
 A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
 tapped hole of the size, its thread not modelled: the adapter names the thread and never a
 diameter, and never cuts a plain hole of a diameter it chooses where the program has a

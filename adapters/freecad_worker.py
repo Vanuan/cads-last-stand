@@ -63,8 +63,11 @@ Steps done with another built-in workbench's own feature:
                                      degree countersink (its diameter); placed as std_hole
   chamfer_angle                      PartDesign's Chamfer, Distance and Angle: Size the
                                      setback, Angle the arctangent of the recipe's tangent;
-                                     FlipDirection where FreeCAD lays the setback on the
-                                     edge's other face
+                                     FlipDirection where the recipe's face is not the face
+                                     FreeCAD lays the setback on unflipped
+  draft                              PartDesign's Draft about the face in the neutral plane;
+                                     Reversed where FreeCAD's pull direction is against the
+                                     recipe's normal
   edit, configurations, undo, redo,  one document of PartDesign features in a Body (see
   save_reopen                        parametric below), each step a transaction of its own:
                                      an edit sets the feature's property and recomputes;
@@ -122,7 +125,8 @@ these compositions are the adapter's, not a recipe's boolean):
                                      the faces' Wires: Euler-Poincare gives the genus
   helix_sweep                        PartDesign's Additive Helix of a sketch of the profile (in a
                                      document of its own), joined or cut with Part's Union or Cut
-  fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
+  fillet_variable                    makeFillet(r1, r2, edges), the radius linear from r1 where the
+                                     edge's parameter range starts
   full_round                         unsupported (no full round)
   constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
                                      solved by Sketcher's solve() (anything but 0 is a refusal)
@@ -376,33 +380,31 @@ def pattern(bodies, feats, st):
         App.closeDocument(doc.Name)
 
 
+def first_face_is(shape, edge, face):
+    """Whether the face is the edge's first face in the body's map of edges to faces: the face
+    on which FreeCAD's chamfers lay their first size (Part's chamfer its first distance,
+    PartDesign's Distance and Angle chamfer its distance unless FlipDirection is set), as
+    measured in freecadcmd on boxes and cylinders, as made, moved and turned.
+    Shape.ancestorsOfType lists an edge's faces in that order."""
+    return shape.ancestorsOfType(edge, Part.Face)[0].isSame(face)
+
+
 def chamfer(shape, st):
+    """Part's chamfer of the picked edges, at one distance or two. Of two, FreeCAD lays the
+    first on the edge's first face (first_face_is) and the second on its other face, so d1
+    is given first where the recipe's d1 face is the edge's first face and second where it is
+    the other: worked out once, before building, and built once."""
     edges = [e for pk in st["edges"] for e in edges_at(shape, pk)]
     d1, d2 = F(st["d1"]), F(st["d2"])
     if d1 == d2 or "d1_face" not in st:
         return checked(shape.makeChamfer(d1, edges), "the chamfer")
-    # Part's chamfer takes two distances and no face. Build it both ways and keep the one
-    # whose new edge on the d1 face is d1 from the picked edge.
-    pe, pf = P(st["edges"][0]["point"]), P(st["d1_face"]["point"])
-    # the tangent at the picked point: on a curved edge it is not the tangent at the edge's start
-    try:
-        t = edges[0].tangentAt(edges[0].Curve.parameter(pe))
-    except Exception:
-        t = edges[0].tangentAt(edges[0].FirstParameter)
-    u = pf - pe
-    u = u - t * u.dot(t)
-    u.normalize()
-    want = pe + u * d1
-    last = None
-    for a, b in ((d1, d2), (d2, d1)):
-        try:
-            s = checked(shape.makeChamfer(a, b, edges), "the chamfer")
-        except Exception as e:  # noqa: PERF203
-            last = e
-            continue
-        if any(dist(e, want) < max(1e-9, d1 * 1e-6) for e in s.Edges):
-            return s
-    raise Refused("the chamfer did not put d1 on the picked face: %s" % last)
+    face = face_at(shape, st["d1_face"])
+    first = {first_face_is(shape, e, face) for e in edges}
+    if len(first) != 1:
+        raise Unsupported("two distances on edges whose d1 face is the first face of some and not of others "
+                          "(makeChamfer gives all its edges the distances in one order)")
+    a, b = (d1, d2) if first.pop() else (d2, d1)
+    return checked(shape.makeChamfer(a, b, edges), "the chamfer")
 
 
 def shell(shape, st):
@@ -437,13 +439,22 @@ def shell(shape, st):
 
 
 def draft(shape, st):
+    """PartDesign's Draft of the faces, in a Body whose base feature is the body, about the
+    body's face in the neutral plane, at the arctangent of the slope. The Draft pulls along
+    the neutral face's plane axis taken in the body's own frame (the axis turned back by the
+    body's placement), whichever way the face itself faces, and with Reversed off leans the
+    faces inward going along it: measured in freecadcmd on boxes as made, moved, turned a
+    quarter about z and half a turn about x and y, and after Part's Cut, with the neutral
+    face at either end. So Reversed is set, once, where that axis is against the recipe's
+    normal; a draft that does not recompute is refused in FreeCAD's words."""
     def index(f):
         return next(i for i, g in enumerate(shape.Faces) if g.isSame(f)) + 1
 
     sides = ["Face%d" % index(face_at(shape, pk)) for pk in st["faces"]]
-    neutral = "Face%d" % index(plane_face(shape, st["neutral"]))
+    face = plane_face(shape, st["neutral"])
+    neutral = "Face%d" % index(face)
     angle = math.degrees(math.atan(F(st["slope"])))
-    v0 = shape.Volume
+    pull = shape.Placement.Rotation.inverted().multVec(face.Surface.Axis)
     doc = App.newDocument("draft")
     try:
         base = doc.addObject("Part::Feature", "Base")
@@ -454,17 +465,11 @@ def draft(shape, st):
         d.Base = (base, sides)
         d.NeutralPlane = (base, [neutral])
         d.Angle = angle
-        status = ""
-        for rev in (False, True):
-            d.Reversed = rev
-            doc.recompute()
-            status = d.getStatusString()
-            if not d.isValid() or d.Shape.isNull():
-                continue
-            s = d.Shape.copy()
-            if s.Volume < v0:           # the recipe leans the faces inward
-                return s
-        raise Refused("the draft did not build leaning inward: %s" % status)
+        d.Reversed = pull.dot(P(st["neutral"]["normal"])) < 0
+        doc.recompute()
+        if not d.isValid() or d.Shape.isNull():
+            raise Refused("the draft did not build: %s" % d.getStatusString())
+        return d.Shape.copy()
     finally:
         App.closeDocument(doc.Name)
 
@@ -908,22 +913,18 @@ def hole(shape, st):
 def chamfer_angle(shape, st):
     """PartDesign's Chamfer, Distance and Angle, in a Body whose base feature is the body:
     Size is the setback on one face of the edge and Angle the angle from that face (the
-    arctangent of the recipe's tangent). FreeCAD lays the setback on the first face of the
-    edge, or with FlipDirection on the other: the chamfer is built the first way and, if
-    the edge it makes on the picked face is not the setback from the picked edge, the other
-    way. If neither way puts it there, the first is kept as built."""
+    arctangent of the recipe's tangent). FreeCAD lays the setback on the edge's first face
+    (first_face_is), or with FlipDirection on its other face, so FlipDirection is set, once,
+    where the recipe's d face is the other face; a chamfer that does not recompute is
+    refused in FreeCAD's words."""
     edges = [e for pk in st["edges"] for e in edges_at(shape, pk)]
     names = ["Edge%d" % (next(i for i, g in enumerate(shape.Edges) if g.isSame(e)) + 1) for e in edges]
     d = F(st["d"])
-    pe, pf = P(st["edges"][0]["point"]), P(st["d_face"]["point"])
-    try:
-        t = edges[0].tangentAt(edges[0].Curve.parameter(pe))
-    except Exception:
-        t = edges[0].tangentAt(edges[0].FirstParameter)
-    u = pf - pe
-    u = u - t * u.dot(t)
-    u.normalize()
-    want = pe + u * d                           # on the picked face, the setback from the edge
+    face = face_at(shape, st["d_face"])
+    first = {first_face_is(shape, e, face) for e in edges}
+    if len(first) != 1:
+        raise Unsupported("a distance-and-angle chamfer on edges whose d face is the first face of some and "
+                          "not of others (FlipDirection is one setting for all the feature's edges)")
     doc = App.newDocument("chamfer")
     try:
         base = doc.addObject("Part::Feature", "Base")
@@ -932,21 +933,12 @@ def chamfer_angle(shape, st):
         body.BaseFeature = base
         c = body.newObject("PartDesign::Chamfer", "Chamfer")
         c.Base = (base, names)
-        setp(c, ChamferType="Distance and Angle", Size=d, Angle=math.degrees(math.atan(F(st["tan"]))))
-        built, status = [], ""
-        for flip in (False, True):
-            setp(c, FlipDirection=flip)
-            doc.recompute()
-            if not c.isValid() or c.Shape.isNull():
-                status = c.getStatusString()
-                continue
-            s = c.Shape.copy()
-            if any(dist(e, want) < max(1e-9, d * 1e-6) for e in s.Edges):
-                return s
-            built.append(s)
-        if not built:
-            raise Refused("the chamfer did not build: %s" % status)
-        return built[0]
+        setp(c, ChamferType="Distance and Angle", Size=d, Angle=math.degrees(math.atan(F(st["tan"]))),
+             FlipDirection=not first.pop())
+        doc.recompute()
+        if not c.isValid() or c.Shape.isNull():
+            raise Refused("the chamfer did not build: %s" % c.getStatusString())
+        return c.Shape.copy()
     finally:
         App.closeDocument(doc.Name)
 
@@ -1438,10 +1430,15 @@ def run(build):
             if len(found) != 1:
                 raise Refused("%d edges at the picked point" % len(found))
             e = found[0]
-            # makeFillet(r1, r2, edges): r1 at the edge's first vertex, the radius linear between
-            first = e.Vertexes[0].Point
+            # makeFillet(r1, r2, edges) puts r1 where the edge's parameter range starts
+            # (Edge.valueAt(FirstParameter)), whichever way the edge is oriented, and the radius
+            # linear between: measured in freecadcmd on every edge of boxes as made, moved and
+            # turned. That end is not always Vertexes[0] (on Part's Box, as on makeBox's, it
+            # never is), so r0 goes first where the recipe's start is that end: set once,
+            # before building
+            s = P(st["start"]["point"])
             r0, r1 = F(st["r0"]), F(st["r1"])
-            if (first - P(st["start"]["point"])).Length > (e.Vertexes[-1].Point - P(st["start"]["point"])).Length:
+            if (e.valueAt(e.FirstParameter) - s).Length > (e.valueAt(e.LastParameter) - s).Length:
                 r0, r1 = r1, r0
             bodies[st["body"]] = checked(b.makeFillet(r0, r1, [e]), "the variable fillet")
         elif op == "delete_face":
