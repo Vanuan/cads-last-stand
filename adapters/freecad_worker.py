@@ -89,6 +89,9 @@ Steps done with another built-in workbench's own feature:
                                      the projected edges, each edge a tool of its own
   split                              Part's Slice apart of the body by Part's Plane laid in
                                      the recipe's plane, a square reaching past the body
+  shell with no face removed         Part's 3D Offset of the body inward by the thickness, at
+                                     the command's starting settings, and Part's Cut of the
+                                     body by it
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -105,7 +108,6 @@ cut_length, compare and short_edges.
 
 Where the Part workbench has no command for a step (Shape.common, cut and generalFuse in
 these compositions are the adapter's, not a recipe's boolean):
-  shell with no face removed         the body less its inward offset
   sweep of a tube                    the outer sweep less the inner one
   scale by unequal factors           transformGeometry, which rewrites every surface
   delete_face                        the kernel's defeaturing
@@ -404,21 +406,34 @@ def chamfer(shape, st):
 
 
 def shell(shape, st):
+    """Hollow the body inward to the wall thickness. With faces removed: makeThickness of the
+    body less those faces. With none (a sealed void): Part's 3D Offset (Part::Offset) of the
+    body inward by the thickness, at the settings the command starts with (Mode Skin, Join
+    Arc, no Intersection, no Self-intersection, no Fill), and Part's Cut of the body by it,
+    each recomputed once; one that does not recompute is refused in FreeCAD's words. Part's
+    Thickness, which removes faces, refuses none ("Null input shape"), and PartDesign's
+    Thickness with none leaves the body as it was (measured in freecadcmd)."""
     t = F(st["t"])
     if t <= 0:
         raise Refused("a wall thickness of %r" % t)
     if st["open"]:
         return checked(shape.makeThickness([face_at(shape, pk) for pk in st["open"]], -t, 1e-6), "the shell")
-    last = None
-    for join in (0, 2):
-        try:
-            inner = shape.makeOffsetShape(-t, 1e-6, join=join)
-            if inner.isNull() or not inner.Solids:
-                raise Refused("the inward offset is empty")
-            return checked(shape.cut(inner), "the shell")
-        except Exception as e:  # noqa: PERF203
-            last = e
-    raise Refused(str(last))
+    doc = App.newDocument("shell")
+    try:
+        base = doc.addObject("Part::Feature", "Body")
+        base.Shape = shape
+        off = doc.addObject("Part::Offset", "Offset")
+        off.Source, off.Value = base, -t
+        doc.recompute()
+        if not off.isValid():
+            raise Refused("the inward offset did not build: %s" % off.getStatusString())
+        cut = part_boolean(doc, "cut", base, off)
+        doc.recompute()
+        if not cut.isValid():
+            raise Refused("the cut did not build: %s" % cut.getStatusString())
+        return checked(cut.Shape, "the shell").copy()
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def draft(shape, st):

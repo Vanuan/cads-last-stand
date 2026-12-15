@@ -225,6 +225,11 @@ the recipe's plane (a square reaching past the body), and not two intersections 
 half-spaces. Whatever pieces it gives are the result: one where the plane only touches the
 body, none where it misses it.
 
+A command that fails at the settings it starts with has given the program's answer: the
+adapter does not try it again at other settings. FreeCAD's sealed shell (a `shell` with no
+face removed) is Part's 3D Offset of the body inward by the thickness, at the settings the
+command starts with (Join Arc), and Part's Cut of the body by it, each recomputed once.
+
 A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
 tapped hole of the size, its thread not modelled: the adapter names the thread and never a
 diameter, and never cuts a plain hole of a diameter it chooses where the program has a
