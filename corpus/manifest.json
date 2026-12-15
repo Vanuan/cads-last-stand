@@ -1,13 +1,13 @@
 {
-  "core": 3704,
+  "core": 3743,
   "counts": {
     "class": {
       "convention": 161,
-      "degenerate": 667,
+      "degenerate": 670,
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 6887,
+      "regular": 6923,
       "subtol": 2422
     },
     "family": {
@@ -28,10 +28,10 @@
       "blend.fillet_rim": 65,
       "blend.fillet_variable": 2,
       "blend.full_round": 2,
-      "bool.blind": 9,
-      "bool.boss": 9,
+      "bool.blind": 24,
+      "bool.boss": 24,
       "bool.cap": 56,
-      "bool.hole": 15,
+      "bool.hole": 24,
       "bool.lens": 158,
       "bool.napkin": 48,
       "bool.steinmetz": 60,
@@ -164,13 +164,13 @@
     },
     "label": {
       "application": 424,
-      "kernel": 9582,
+      "kernel": 9621,
       "modeler": 443
     },
     "subsystem": {
       "assembly": 301,
       "blend": 416,
-      "boolean": 33,
+      "boolean": 72,
       "chain": 2868,
       "check": 2,
       "compare": 3,
@@ -205,15 +205,15 @@
       "validation": 14
     }
   },
-  "items": 10449,
+  "items": 10488,
   "relative_allowance": "0.000000001",
-  "scored": 10288,
-  "sha256": "161cb03a055ff7300b9ab46c732cdfa811e0624daed4c432ffa318a97738a1b8",
+  "scored": 10327,
+  "sha256": "09bcee051473e7a08b2633b93a2c612ce22449f2213dbb84db51cb9fc107c65a",
   "size_box_mm": "500000",
-  "tier_A": 7858,
+  "tier_A": 7897,
   "tier_B": 1368,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",
-  "weak": 1209
+  "weak": 1210
 }

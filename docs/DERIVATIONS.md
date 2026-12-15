@@ -39,7 +39,18 @@ has one parameter, so every new one would be a scaled copy of the two there are.
 ## Booleans
 
 - **bool.hole, bool.blind, bool.boss**: a cylinder wholly inside (or on) a block; cut
-  subtracts π r² × depth, join adds π r² h by the contact rule.
+  subtracts π r² × depth, join adds π r² h by the contact rule. The area is the block's
+  2(ab + bc + ca), less the two discs a through hole takes from the top and bottom faces and
+  plus its wall 2π r c; a blind hole's floor replaces the disc it takes from the top face, so
+  it adds only its wall 2π r d; a boss's top replaces the disc it covers, so it adds 2π r h.
+  Each needs only the tool's circle inside the face, r ≤ x ≤ a − r and r ≤ y ≤ b − r, and a
+  blind hole shallower than the block. 0.7.0 adds holes whose walls are 0.5 thick at a
+  corner and on four sides, and one whose tool is forty times longer than the plate; blind
+  holes 0.5 deep and 12 wide, 90 deep and 2 wide, a pin hole leaving a floor 0.5 thick, and
+  two 0.5 from the sides; bosses 60 high on a plate 2 thick, 0.5 high and 24 wide, and 0.5
+  from two sides. One boss's base circle is inscribed in the top face (r = x = a − x = y =
+  b − y): the face left over is four pieces, each touching the circle at one point, and the
+  formulas hold unchanged (class `degenerate`).
 - **bool.steinmetz** (two cylinders of radius r at right angles): a horizontal slice at
   height z of the common part is a square of side 2√(r² − z²), so
   V = ∫ 4 (r² − z²) dz over [−r, r] = 16 r³ / 3. The surface is four cylinder patches;

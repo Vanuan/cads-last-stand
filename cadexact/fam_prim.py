@@ -92,7 +92,12 @@ def prim_torus(R, r):
         [dict(a="60", b="40", c="25", r="5", x="20", y="20", over="0"),
          dict(a="60", b="40", c="25", r="5", x="20", y="20", over="1"),
          dict(a="60", b="40", c="2", r="15", x="30", y="20", over="0"),
-         dict(a="20", b="20", c="400", r="1", x="7", y="13", over="0")],
+         dict(a="20", b="20", c="400", r="1", x="7", y="13", over="0"),
+         # 0.7.0: walls 0.5 thick at a corner; a tool forty times longer than the plate; a
+         # hole that leaves walls 0.5 thick on four sides of a cube
+         dict(a="30", b="30", c="10", r="4", x="4.5", y="25.5", over="0.5", _since="0.7.0"),
+         dict(a="50", b="20", c="5", r="6", x="12", y="10", over="100", _since="0.7.0"),
+         dict(a="12", b="12", c="12", r="5.5", x="6", y="6", over="0.25", _since="0.7.0")],
         "A through hole. With over = 0 the tool's ends lie in the block's faces (coincident "
         "planes); with over > 0 they pass through. Both must give the same body.")
 def bool_hole(a, b, c, r, x, y, over):
@@ -114,7 +119,14 @@ def bool_hole(a, b, c, r, x, y, over):
 
 @family("bool.blind", "boolean", ["a", "b", "c", "r", "x", "y", "d"],
         [dict(a="60", b="40", c="25", r="5", x="20", y="20", d="10"),
-         dict(a="60", b="40", c="25", r="5", x="20", y="20", d="24.999")],
+         dict(a="60", b="40", c="25", r="5", x="20", y="20", d="24.999"),
+         # 0.7.0: a wide shallow recess, a deep narrow bore, walls 0.5 on two sides, a pin
+         # hole that leaves a floor 0.5 thick, and a hole 0.5 from one side
+         dict(a="40", b="40", c="10", r="12", x="20", y="20", d="0.5", _since="0.7.0"),
+         dict(a="10", b="10", c="100", r="1", x="5", y="5", d="90", _since="0.7.0"),
+         dict(a="8", b="50", c="6", r="3.5", x="4", y="40", d="3", _since="0.7.0"),
+         dict(a="100", b="80", c="40", r="0.25", x="50", y="40", d="39.5", _since="0.7.0"),
+         dict(a="30", b="20", c="15", r="6", x="6.5", y="10", d="7.5", _since="0.7.0")],
         "A blind hole from the top face; the second leaves a floor 0.001 thick.")
 def bool_blind(a, b, c, r, x, y, d):
     v0 = a * b * c
@@ -133,16 +145,30 @@ def bool_blind(a, b, c, r, x, y, d):
 
 @family("bool.boss", "boolean", ["a", "b", "c", "r", "x", "y", "h"],
         [dict(a="60", b="40", c="25", r="5", x="20", y="20", h="10"),
-         dict(a="60", b="40", c="25", r="0.05", x="20", y="20", h="30")],
-        "A boss joined onto a face: the tool's base lies in the face.")
+         dict(a="60", b="40", c="25", r="0.05", x="20", y="20", h="30"),
+         # 0.7.0: a base circle inscribed in the top face, touching its four edges; a tall pin on
+         # a thin plate; a low wide disc; a boss 0.5 from two sides; a button on a cube
+         dict(a="40", b="40", c="10", r="20", x="20", y="20", h="5", _since="0.7.0"),
+         dict(a="30", b="20", c="2", r="1", x="15", y="10", h="60", _since="0.7.0"),
+         dict(a="50", b="50", c="30", r="12", x="25", y="25", h="0.5", _since="0.7.0"),
+         dict(a="20", b="60", c="10", r="3", x="3.5", y="56.5", h="8", _since="0.7.0"),
+         dict(a="8", b="8", c="8", r="2.5", x="4", y="4", h="2.5", _since="0.7.0")],
+        "A boss joined onto a face: the tool's base lies in the face. Where the base circle "
+        "touches the face's edges (class degenerate) the face it leaves is in four pieces "
+        "that meet the circle at one point each.")
 def bool_boss(a, b, c, r, x, y, h):
+    if not (r <= x <= a - r and r <= y <= b - r):
+        raise ValueError("the boss's base must lie in the top face")
     v0 = a * b * c
     v = v0 + PI * r * r * h
+    touch = r in (x, a - x, y, b - y)
     return Core("bool.boss", "boolean", dict(a=a, b=b, c=c, r=r, x=x, y=y, h=h),
                 "A %s x %s x %s block with a cylindrical boss of radius %s and height %s on its "
-                "top face at (%s, %s)." % (fmt(a), fmt(b), fmt(c), fmt(r), fmt(h), fmt(x), fmt(y)),
+                "top face at (%s, %s)." % (fmt(a), fmt(b), fmt(c), fmt(r), fmt(h), fmt(x), fmt(y))
+                + (" The boss's base circle touches the edges of the top face." if touch else ""),
                 [box_step("A", (0, 0, 0), (a, b, c)),
                  cyl_step("B", (x, y, c), r, h, mode="join", target="A")],
+                "degenerate" if touch else "regular",
                 ref=S.union(S.box((0, 0, 0), (a, b, c)), S.cyl(r, h, base=(x, y, c))),
                 volume=v, area=box_area(a, b, c) + 2 * PI * r * h,
                 bbox=((0, 0, 0), (a, b, c + h)), stages=[v0, v],
