@@ -12,6 +12,21 @@ false (adapters/README.md). So a Part primitive of size 0 (makeCylinder, makeSph
 makeTorus answer with an invalid solid of volume 0), and a sketched feature, a thickening
 or a helix that is not one valid solid, are not refused.
 
+A recipe's boolean (a step's join, cut or intersect, a combine, the join of a mirror) is
+Part's own command, as its toolbar's Union, Cut and Intersection make it (BOPTools'
+BOPFeatures: a Part::MultiFuse, Part::Cut or Part::MultiCommon of the two bodies as Part
+features), recomputed at the settings a new feature has. Refine is on: FreeCAD 26.3's
+default, read from freecadcmd with empty user preferences, so the faces a boolean splits
+are merged again. The features also work to a fuzzy value of a millionth of the diagonal
+of the two bodies' bounding box (measured in freecadcmd: cubes of side 10 side by side
+fuse across a gap of 2e-5 and not 5e-5, cubes of side 1000 across 2e-3 and not 5e-3), and
+check their result: one that is not valid fails with "Resulting shape is invalid". A
+boolean feature that does not recompute is refused in FreeCAD's words. PartDesign
+features (patterns, Hole, Chamfer, the history document's features) keep their default
+Refine, on, too. Shape.fuse, cut and common, which do none of this, appear only in the
+compositions listed under "Where the Part workbench has no command" and in the
+interference measure.
+
 Steps done with another built-in workbench's own feature:
   pattern_linear, pattern_circular   PartDesign's LinearPattern (a second direction is its
                                      Direction2) or PolarPattern of the feature, the feature
@@ -53,9 +68,10 @@ Steps done with another built-in workbench's own feature:
                                      onto the picked face, then Part's Slice of the body by
                                      the projected edges, each edge a tool of its own
   link, combine, edit                a recipe with a link is built as one document of Part's
-                                     Box, Cylinder, Fuse, Cut and Common objects and an
-                                     App::Link to the source: an edit sets the primitive's
-                                     property and the document is recomputed
+                                     Box and Cylinder objects, Part's Union, Cut and
+                                     Intersection of them and an App::Link to the source: an
+                                     edit sets the primitive's property and the document is
+                                     recomputed
   measure face_area, volume_at       Face.Area of the face at the pick; Shape.Volume of the body
                                      whose solid Shape.isInside puts the point in
   measure curvature                  Face.curvatureAt the picked point: the larger of the two
@@ -65,7 +81,8 @@ Unsupported, FreeCAD 26.3 having no command for them (with the reason, in the ob
 mold_split, frame, lattice, subdiv, and the measures draft_angle, min_thickness, undercut,
 cut_length, compare and short_edges.
 
-Where the Part workbench has no command for a step:
+Where the Part workbench has no command for a step (Shape.common, cut and generalFuse in
+these compositions are the adapter's, not a recipe's boolean):
   split                             the body is intersected with each half-space
   shell with no face removed         the body less its inward offset
   sweep of a tube                    the outer sweep less the inner one
@@ -81,7 +98,7 @@ Where the Part workbench has no command for a step:
   topology                           Solids, and each solid's Shells, Vertexes, Edges, Faces and
                                      the faces' Wires: Euler-Poincare gives the genus
   helix_sweep                        PartDesign's Additive Helix of a sketch of the profile (in a
-                                     document of its own), joined or cut with Part's booleans
+                                     document of its own), joined or cut with Part's Union or Cut
   fillet_variable                    makeFillet(r1, r2, edges), the radius linear from the edge's first vertex
   full_round                         unsupported (no full round)
   constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
@@ -114,6 +131,7 @@ import traceback
 
 import FreeCAD as App
 import Part
+from BOPTools import BOPFeatures
 
 V = App.Vector
 AXES = {"+x": V(1, 0, 0), "+y": V(0, 1, 0), "+z": V(0, 0, 1)}
@@ -216,15 +234,43 @@ def tool_of(st):
     return None
 
 
-def combine(bodies, mode, target, tool):
-    if mode == "join":
-        bodies[target] = checked(bodies[target].fuse(tool), "the union")
-    elif mode == "cut":
-        bodies[target] = checked(bodies[target].cut(tool), "the cut")
-    elif mode == "intersect":
-        bodies[target] = checked(bodies[target].common(tool), "the intersection")
-    else:
+# Part's own boolean commands, as its toolbar's Union, Cut and Intersection make them
+# (BOPTools.BOPFeatures, the module the commands run): a Part::MultiFuse, a Part::Cut and a
+# Part::MultiCommon of the selected objects
+BOOLEANS = {"join": ("make_multi_fuse", "the union"), "cut": ("make_cut", "the cut"),
+            "intersect": ("make_multi_common", "the intersection")}
+
+
+def part_boolean(doc, mode, target, tool):
+    """Part's own boolean command for the mode on two objects of the document, the target
+    first, at the settings a new feature has: Refine on, FreeCAD 26.3's default (the
+    preference Mod/Part/Boolean RefineModel, unset), so the faces a boolean splits are
+    merged again."""
+    if mode not in BOOLEANS:
         raise Unsupported("mode %r" % mode)
+    return getattr(BOPFeatures.BOPFeatures(doc), BOOLEANS[mode][0])([target.Name, tool.Name])
+
+
+def combine(bodies, mode, target, tool):
+    """The body and the tool as Part features in a document of their own, and Part's own
+    boolean of them (part_boolean). A boolean that does not recompute is refused in
+    FreeCAD's own words."""
+    if mode not in BOOLEANS:
+        raise Unsupported("mode %r" % mode)
+    what = BOOLEANS[mode][1]
+    doc = App.newDocument("boolean")
+    try:
+        a = doc.addObject("Part::Feature", "Target")
+        a.Shape = bodies[target]
+        b = doc.addObject("Part::Feature", "Tool")
+        b.Shape = tool
+        o = part_boolean(doc, mode, a, b)
+        doc.recompute()
+        if not o.isValid():
+            raise Refused("%s did not build: %s" % (what, o.getStatusString()))
+        bodies[target] = checked(o.Shape, what).copy()
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def pattern(bodies, feats, st):
@@ -279,8 +325,6 @@ def pattern(bodies, feats, st):
             pat.Originals = [feat]
             pat.Axis = line(P(st["axis"]["point"]), P(st["axis"]["dir"]))
             pat.Mode, pat.Angle, pat.Occurrences = "Extent", 360, n
-        for f in (feat, pat):
-            f.Refine = False                    # as Part's booleans: faces are not merged
         doc.recompute()
         for f in (feat, pat):
             if not f.isValid() or f.Shape.isNull():
@@ -753,7 +797,6 @@ def set_hole(h, st):
         setp(h, HoleCutType="Countersink", HoleCutDiameter=F(st["cs_d"]), HoleCutCountersinkAngle=90.0)
     elif st["kind"] != "simple":
         raise Unsupported("a %s hole" % st["kind"])
-    setp(h, Refine=False)                       # as Part's booleans: faces are not merged
 
 
 def hole_in(body, st):
@@ -816,7 +859,7 @@ def chamfer_angle(shape, st):
         body.BaseFeature = base
         c = body.newObject("PartDesign::Chamfer", "Chamfer")
         c.Base = (base, names)
-        setp(c, ChamferType="Distance and Angle", Size=d, Angle=math.degrees(math.atan(F(st["tan"]))), Refine=False)
+        setp(c, ChamferType="Distance and Angle", Size=d, Angle=math.degrees(math.atan(F(st["tan"]))))
         built, status = [], ""
         for flip in (False, True):
             setp(c, FlipDirection=flip)
@@ -1021,7 +1064,6 @@ def std_hole(shape, st):
         else:
             h.DepthType, h.Depth = "Dimension", F(st["depth"])
         h.DrillPoint = "Flat"
-        h.Refine = False
         doc.recompute()
         if not h.isValid() or h.Shape.isNull():
             raise Refused("the hole did not build: %s" % h.getStatusString())
@@ -1303,17 +1345,9 @@ def run(build):
             b = bodies[st["body"]]
             m = b.mirror(P(st["plane"]["point"]), P(st["plane"]["normal"]))
             if st["join"]:
-                # A body joined to its image has every face that crosses the plane in two
-                # halves. Refine it, as the Mirrored feature does by default, so that a later
-                # pick of such a face names the whole face.
-                joined = checked(b.fuse(m), "the union")
-                try:
-                    refined = joined.removeSplitter()
-                    if not refined.isNull() and refined.isValid():
-                        joined = refined
-                except Exception:
-                    pass
-                bodies[st["body"]] = joined
+                # Part's Union of the body and its image (combine), which merges the halves of
+                # each face that crosses the plane (Refine, on by default)
+                combine(bodies, "join", st["body"], m)
             else:
                 bodies[st["body"] + "_mirror"] = m
         elif op == "split":
@@ -1405,10 +1439,11 @@ def run(build):
 
 def linked(build):
     """A recipe with a link, built as one FreeCAD document so that the link follows its
-    source: Part's Box and Cylinder objects, Part's Fuse, Cut and Common of them, and an
-    App::Link to the source body. combine is Part's boolean of the two bodies' objects (the
-    tool consumed); an edit sets the primitive's property (r: Radius, h: Height, size:
-    Length, Width, Height), and the document's recompute rebuilds every object after it."""
+    source: Part's Box and Cylinder objects, Part's own Union, Cut and Intersection of them
+    (part_boolean), and an App::Link to the source body. combine is Part's boolean of the
+    two bodies' objects (the tool consumed); an edit sets the primitive's property (r:
+    Radius, h: Height, size: Length, Width, Height), and the document's recompute rebuilds
+    every object after it."""
     doc = App.newDocument("linked")
     try:
         objs, made, stages, asked = {}, {}, [], {}
@@ -1419,14 +1454,6 @@ def linked(build):
                 if not o.isValid():
                     raise Refused("%s did not recompute: %s" % (o.TypeId, o.getStatusString()))
             return {k: Part.getShape(o) for k, o in objs.items()}
-
-        def boolean(mode, base, tool):
-            kind = {"join": "Part::Fuse", "cut": "Part::Cut", "intersect": "Part::Common"}.get(mode)
-            if kind is None:
-                raise Unsupported("mode %r" % mode)
-            b = doc.addObject(kind, "Boolean")
-            b.Base, b.Tool = base, tool
-            return b
 
         for st in build:
             op = st["op"]
@@ -1444,7 +1471,7 @@ def linked(build):
                 o.LinkedObject = objs[st["source"]]
                 objs[st["name"]] = o
             elif op == "combine":
-                objs[st["target"]] = boolean(st["mode"], objs[st["target"]], objs.pop(st["tool"]))
+                objs[st["target"]] = part_boolean(doc, st["mode"], objs[st["target"]], objs.pop(st["tool"]))
             elif op == "edit":
                 o = made.get(st["step"])
                 for field, value in st["set"].items():
@@ -1465,7 +1492,7 @@ def linked(build):
                 if st["mode"] == "new":
                     objs[st["name"]] = o
                 else:
-                    objs[st["target"]] = boolean(st["mode"], objs[st["target"]], o)
+                    objs[st["target"]] = part_boolean(doc, st["mode"], objs[st["target"]], o)
             stages.append(sum(s.Volume for b in shapes().values() for s in b.Solids))
         return shapes(), stages, asked
     finally:
@@ -1517,7 +1544,6 @@ def pattern_in(body, feat, st):
         pat.Originals = [feat]
         pat.Axis = line(P(st["axis"]["point"]), P(st["axis"]["dir"]))
         pat.Mode, pat.Angle, pat.Occurrences = "Extent", 360, n
-    pat.Refine = False
     # a pattern made with no Originals is not taken as the Body's next solid feature, so
     # its tip stays where it was: FreeCAD's own pattern command sets the tip itself
     body.Tip = pat
@@ -1649,14 +1675,13 @@ def parametric(build):
                         f.Radius, f.Height = F(st["r"]), F(st["h"])
                         axis = AXES[st["axis"]] if isinstance(st["axis"], str) else P(st["axis"])
                         f.Placement = App.Placement(P(st["base"]), App.Rotation(V(0, 0, 1), axis))
-                    f.Refine = False
                     feats[st["name"]] = f.Name
                 elif op == "fillet":
                     body = obj(bodies[st["body"]])
                     tip = body.Tip
                     f = body.newObject("PartDesign::Fillet", "Fillet")
                     f.Base = (tip, names(tip, st["edges"], "Edge"))
-                    setp(f, Radius=F(st["r"]), Refine=False)
+                    setp(f, Radius=F(st["r"]))
                 elif op == "hole":
                     hole_in(obj(bodies[st["body"]]), st)
                 elif op == "shell":
@@ -1666,7 +1691,7 @@ def parametric(build):
                     tip = body.Tip
                     t = body.newObject("PartDesign::Thickness", "Shell")
                     t.Base = (tip, names(tip, st["open"], "Face"))
-                    setp(t, Value=F(st["t"]), Reversed=True, Refine=False)        # Reversed: inward
+                    setp(t, Value=F(st["t"]), Reversed=True)        # Reversed: inward
                 elif op in ("pattern_linear", "pattern_circular"):
                     feat = feature_of(st["feature"])
                     pattern_in(feat.getParentGeoFeatureGroup(), feat, st)

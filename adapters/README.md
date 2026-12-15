@@ -199,6 +199,16 @@ sweep, not the fillet. Where an adapter does compose a step from other commands 
 the program's interface offers nothing closer, the results' notes must say so, row by
 row, so that a reader knows which command those rows tested.
 
+A recipe's boolean (a step's `join`, `cut` or `intersect`, a `combine`, the join of a
+`mirror`) is the program's own boolean command, the feature its interface makes for a user,
+at the settings the program starts with; never a lower-level call that leaves out part of
+what the command does. FreeCAD's `Shape.fuse`, `cut` and `common` leave out three things
+its Union, Cut and Intersection features do by default: a fuzzy value of a millionth of
+the diagonal of the two bodies' bounding box, so that what is nearer than that is treated
+as touching; a check of the result, refusing one that is not valid; and Refine, which
+merges the faces a boolean splits. Such a call may remain only where the recipe asks for no
+boolean: in a measure, or inside a step the adapter composes, noted as above.
+
 ## The observation
 
 One JSON object per item:
