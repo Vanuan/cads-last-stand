@@ -374,6 +374,8 @@ family's integral. The ball and the block are done as examples of what that look
 ## 12. Reading a report
 
 ```
+headline          the must-build exact rate on the core set, every subsystem weighing
+                  the same (and the core items' rate one by one)
 must build        regular and degenerate items: built exactly / gaps / defects
                   (and the exact rate with every family weighing the same)
 must refuse       invalid items: how many were refused
@@ -387,7 +389,7 @@ the rest          one line per gap, defect or unaccepted answer, with the progra
 ```
 
 `cadexact/metrics.py` is the one place these are computed; the judge, the history and
-the site all use it. Four choices keep the numbers from flattering anyone:
+the site all use it. Five choices keep the numbers from flattering anyone:
 
 - **No pass rate.** Read the defects first (`wrong`, `mismeasured`, `invalid-body`,
   `crash`, `hang`): no choice of tolerance moves them and no refusal hides them. Then the
@@ -400,6 +402,11 @@ the site all use it. Four choices keep the numbers from flattering anyone:
   mean over families.
 - **Paired changes.** Between two versions the report gives the items gained and the
   items lost, on the items both were asked, never only the net.
+- **A headline on the core set.** A run is quoted by its must-build exact rate on the
+  core items (at most four of a design and 48 of a family, marked by a fixed rule, never
+  by results) with every subsystem weighing the same (`metrics.headline`). The rate over
+  every item, one by one, stays beside it as the smaller figure; every item is still run
+  and judged. A corpus from before 0.7.0 marks no core set, and then every item is core.
 
 One bias is left that no number removes: every adapter was written by the corpus's
 author, so a weak adapter can look like a weak program.

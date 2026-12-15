@@ -84,8 +84,14 @@ class Site(unittest.TestCase):
                                           "defects_fixed": 1, "defects_new": 0})
         self.assertEqual(old["families"]["prim.box"], [1, 2])
         self.assertEqual(new["subsystems"][good["subsystem"]], [2, 2])
-        self.assertEqual(summary["compare"]["items"], 2)    # one program: its own tally
-        self.assertEqual(summary["compare"]["rows"][0]["build"]["exact"], 2)
+        # the headline is on the core items only; one program is compared with itself
+        core = [it for it in (good, bad) if it["set"] == "core"]
+        self.assertEqual(new["core"]["n"], len(core))
+        self.assertEqual(old["core"]["exact"], sum(1 for it in core if it is good))
+        self.assertEqual(summary["compare"]["items"], len(core))
+        self.assertEqual(summary["compare"]["all_items"], 2)
+        self.assertEqual(summary["compare"]["rows"][0]["build"]["exact"], len(core))
+        self.assertEqual(summary["compare"]["rows"][0]["all"]["build"]["exact"], 2)
 
         self.assertEqual(per_item["runs"], ["demo 1.9.0", "demo 1.10.0"])
         verdict = lambda iid, k: per_item["verdicts"][int(per_item["items"][iid][k], 36)]
@@ -117,6 +123,97 @@ class Site(unittest.TestCase):
                          sum(1 for it in (old, new) if it.get("scored")))
         self.assertEqual(history["programs"][0]["runs"][0]["asked"], 1)   # the old item only
 
+    def test_the_headline_is_on_the_core_set(self):
+        """Each run's headline is cadexact.metrics.headline: the must-build exact rate on its
+        core items with every subsystem weighing the same. Side by side, the programs are
+        tallied on the core items all of them were asked, and on all those items beside."""
+        from cadexact import metrics
+        with open(os.path.join(judge.ROOT, "corpus", "history.json"), encoding="utf-8") as f:
+            step = json.load(f)
+        new_families = step[max(step, key=site._key)]["new_families"]
+        right = lambda it: {"id": it["id"], "status": "built", "bodies": 1, "valid": True,
+                            "volume": mid(it["expected"]["volume"])}
+
+        def regular(fam):
+            return [it for it in ITEMS.values() if it["family"] == fam and it.get("scored") and it["class"] == "regular"
+                    and "volume" in it["expected"] and judge.judge(it, right(it))["verdict"] == "exact"]
+        # a family this corpus version added (so the runs are on the front page), with core
+        # and extended items that a body of the right volume answers exactly
+        fam = next(f for f in sorted(new_families) if {it["set"] for it in regular(f)} == {"core", "extended"})
+        mine = regular(fam) + regular("prim.box")[:12]
+        core = [it for it in mine if it["set"] == "core"]
+        extended = [it for it in mine if it["set"] == "extended"]
+        # a: every item right; b: every extended item wrong, and one core item; c: the core items
+        # (refusing one) and two extended ones, so those are the items all three were asked
+        runs = {"a-1.0.0": [right(it) for it in mine],
+                "b-1.0.0": [right(it) for it in core[1:]] + [dict(right(it), volume=0.5 * right(it)["volume"])
+                                                         for it in extended + core[:1]],
+                "c-1.0.0": [right(it) for it in core[:-1] + extended[:2]] + [{"id": core[-1]["id"], "status": "refused"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for name, rows in runs.items():
+                paths.append(os.path.join(tmp, name + ".jsonl"))
+                with open(paths[-1], "w", encoding="utf-8") as f:
+                    f.writelines(json.dumps(r) + "\n" for r in rows)
+            summary = site.build(paths, os.path.join(tmp, "out"))
+            judged = {site.split_name(p)[0]: site.judge_file(p, ITEMS) for p in paths}
+        by_key = {p["key"]: p["runs"][-1] for p in summary["programs"]}
+        self.assertEqual(sorted(by_key), ["a", "b", "c"])
+        for key, run in by_key.items():
+            want = metrics.headline(judged[key])
+            self.assertEqual({k: run["core"][k] for k in want}, want, key)
+        self.assertEqual(by_key["a"]["core"]["by_subsystem"], 100.0)
+        self.assertLess(by_key["b"]["core"]["by_subsystem"], 100.0)
+        self.assertEqual(by_key["b"]["core"]["n"], len(core))
+        self.assertEqual(by_key["b"]["build"]["n"], len(mine))
+        # side by side: c was asked the fewest (a refusal is asked), so the items all three
+        # were asked are c's, and the core among them is every core item
+        cmp = summary["compare"]
+        common = set(metrics.asked(judged["c"]))
+        self.assertEqual(cmp["all_items"], len(core) + 2)
+        self.assertEqual(cmp["items"], len(core))
+        for row in cmp["rows"]:
+            rows = judged[row["name"]]
+            self.assertEqual(row["exact_by_subsystem"], metrics.tally(rows, {it["id"] for it in core})["exact_by_subsystem"])
+            self.assertEqual(row["all"]["build"], metrics.tally(rows, common)["build"])
+            self.assertEqual(row["all"]["skipped"], metrics.tally(rows)["skipped"])
+        # here every program was asked the same core items, so side by side each big figure
+        # is its own headline
+        for row in cmp["rows"]:
+            self.assertEqual(row["exact_by_subsystem"], by_key[row["name"]]["core"]["by_subsystem"])
+
+    def test_a_corpus_with_no_core_set_counts_every_item(self):
+        """A corpus written before 0.7.0 marks no core set: every item is core, so the
+        headline is the all-items rate with every subsystem weighing the same."""
+        from cadexact import metrics
+        items = scored("prim.box", 3) + scored("prim.cylinder", 2)
+        rows = {}
+        for k, it in enumerate(items):
+            it = {key: v for key, v in it.items() if key != "set"}
+            obs = {"id": it["id"], "status": "built", "bodies": 1, "valid": True,
+                   "volume": mid(it["expected"]["volume"]) * (2 if k == 0 else 1)}
+            rows[it["id"]] = (it, judge.judge(it, obs))
+        self.assertEqual(metrics.core_ids(rows), set(rows))
+        h, t = site.core_row(rows), metrics.tally(rows)
+        self.assertEqual((h["n"], h["exact"], h["by_subsystem"]), (5, 4, t["exact_by_subsystem"]))
+        self.assertEqual(h["subsystems"], t["subsystems"])
+
+    def test_the_pages_draw_the_headline(self):
+        """The front page and the program page draw the headline from each run's "core"
+        (falling back to every item for a summary with none), the all-items rate beside it,
+        and say what the core set is; their scripts' brackets pair up."""
+        for name in ("index.html", "program.html"):
+            with open(os.path.join(judge.ROOT, "site", name), encoding="utf-8") as f:
+                page = f.read()
+            self.assertIn("const coreOf = r => r.core ||", page)
+            self.assertIn("by_subsystem", page)
+            self.assertIn("all items, one by one", page)
+            self.assertIn("at most four items of each design", page)
+            self.assertIn("never by any program's results", page)
+            script = page[page.index("<script>") + 8:page.index("</script>")]
+            self.assertEqual(unpaired(script), None, name)
+
+
     def test_groups(self):
         """A refusal is a gap on a must-build item, the right answer on a must-refuse item,
         and one of several accepted choices, never a score, where the mathematics allows it."""
@@ -133,6 +230,32 @@ class Site(unittest.TestCase):
         crash = {i: (it, judge.judge(it, {"id": i, "status": "crash"})) for i, (it, _) in rows.items()}
         self.assertEqual(metrics.tally(crash)["defects"], 3)
         self.assertEqual(metrics.tally(rows, only={reg["id"]})["asked"], 1)
+
+
+def unpaired(code):
+    """The first bracket of a script, strings and comments left out, that does not pair up
+    (its offset and the bracket), or None: a check of the pages' scripts with no
+    JavaScript engine at hand."""
+    stack, k, n = [], 0, len(code)
+    pairs = {")": "(", "]": "[", "}": "{"}
+    while k < n:
+        c = code[k]
+        if c in "'\"":
+            k += 1
+            while code[k] != c:
+                k += 2 if code[k] == "\\" else 1
+        elif code.startswith("//", k):
+            k = code.find("\n", k) % (n + 1)
+        elif code.startswith("/*", k):
+            k = code.index("*/", k) + 1
+        elif c in "([{":
+            stack.append((k, c))
+        elif c in ")]}":
+            if not stack or stack[-1][1] != pairs[c]:
+                return k, c
+            stack.pop()
+        k += 1
+    return stack[-1] if stack else None
 
 
 if __name__ == "__main__":

@@ -106,7 +106,7 @@
   <div id="history-body"></div>
   <h2 id="reading">Reading the numbers</h2>
   <p class="note"><b>Built exactly, gaps, defects.</b> A must-build item ends built exactly (right body count, volume inside its band), as a gap (a valid request refused), or as a defect: a bad answer handed over as good. Refusing is never a defect on a must-build item, and never a pass either.</p>
-  <p class="note"><b>Two exact rates.</b> "Built exactly" counts items. "Families weighing the same" is the mean of each family's exact rate, so a few large families do not decide it.</p>
+  <p class="note"><b>Two figures.</b> The big one, the headline, is the share of must-build items built exactly in the core set, with every subsystem weighing the same. The core set keeps at most four items of each design (one part, in its sizes and placements) and at most 48 of each family, chosen by a fixed rule and never by any program's results. The small figure counts every must-build item one by one. Every item, core or not, is still run and judged. "Families weighing the same", in the table, is the mean of each family's exact rate.</p>
   <p class="note"><b>Changes between versions</b> are paired: they count the items both versions were asked, and give what was gained and what was lost separately, because a net change of zero can hide both.</p>
   <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. <a id="json" href="data/summary.json">These numbers as JSON</a>.</p>
 </main>
@@ -143,6 +143,11 @@ function stacked(grid, name, sub, parts, total, unit) {
   grid.append(el("div"), key, el("div"));
 }
 const buildParts = b => [["exact", "built exactly", b.exact], ["gap", "gaps", b.gaps], ["defect", "defects", b.defects]];
+// A run's headline on the core set (cadexact.metrics.headline). A summary written before the
+// corpus marked a core set has none: then every item is core, and the headline is the
+// all-items figure with every subsystem weighing the same.
+const coreOf = r => r.core || { n: r.build.n, exact: r.build.exact, gaps: r.build.gaps, defects: r.build.defects,
+  by_subsystem: r.exact_by_subsystem, by_family: r.exact_by_family, by_item: pct(r.build.exact, r.build.n), subsystems: r.subsystems, families: r.families };
 const latParts = x => ["exact", "snapped", "split", "empty", "refused", "unaccepted", "defects"].map(k => [k, CHOICE_NAME[k], x[k]]);
 
 // A small line chart: series = [{name, color, y[], dash}], one shared y axis in percent.
@@ -202,11 +207,11 @@ function lineChart(runs, series, opts) {
 
 function versionsTable(runs) {
   const t = el("table"), head = el("tr");
-  ["Version", "Released", "Must build", "Built exactly", "", "Families weighing the same", "Gaps", "", "Must refuse: refused", "Defects, all asked", "", "wrong", "invalid", "mismeasured", "no answer", "crash", "Skipped"].forEach(h => head.append(el("th", {}, h)));
+  ["Version", "Released", "Headline", "Must build, all items", "Built exactly", "", "Families weighing the same", "Gaps", "", "Must refuse: refused", "Defects, all asked", "", "wrong", "invalid", "mismeasured", "no answer", "crash", "Skipped"].forEach(h => head.append(el("th", {}, h)));
   t.append(head);
   [...runs].reverse().forEach(r => {
     const b = r.build, tr = el("tr");
-    [r.version + (r.prerelease ? " (pre)" : ""), r.released ? r.released.slice(0, 10) : "", num(b.n), num(b.exact), f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps), f1(pct(b.gaps, b.n)),
+    [r.version + (r.prerelease ? " (pre)" : ""), r.released ? r.released.slice(0, 10) : "", f1(coreOf(r).by_subsystem), num(b.n), num(b.exact), f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps), f1(pct(b.gaps, b.n)),
      r.refuse.refused + " of " + r.refuse.n, r.defects, f2(pct(r.defects, r.asked)), r.kinds.wrong, r.kinds["invalid-body"], r.kinds.mismeasured, r.kinds.hang, r.kinds.crash, r.skipped]
       .forEach(c => tr.append(el("td", {}, String(c))));
     t.append(tr);
@@ -235,12 +240,14 @@ function heat(runs, key, names) {
   runs.forEach(r => head.append(el("th", {}, r.version)));
   head.append(el("th", {}, "Must-build items"));
   t.append(head);
+  // on the core set: each run's core tally by subsystem or family
+  const of = r => coreOf(r)[key] || {};
   names.forEach(n => {
-    if (!runs.some(r => r[key][n])) return;
+    if (!runs.some(r => of(r)[n])) return;
     const tr = el("tr"); tr.append(el("td", {}, n));
     let last = 0;
     runs.forEach(r => {
-      const c = r[key][n], td = el("td", {}, c ? Math.round(pct(c[0], c[1])) + "%" : "");
+      const c = of(r)[n], td = el("td", {}, c ? Math.round(pct(c[0], c[1])) + "%" : "");
       if (c) { td.style.background = "rgba(var(--shade)," + (0.05 + 0.5 * Math.pow(Math.max(0, (c[0] / c[1] - 0.4) / 0.6), 1.5)).toFixed(3) + ")"; td.title = c[0] + " of " + c[1] + " built exactly"; last = c[1]; }
       tr.append(td);
     });
@@ -283,9 +290,19 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
 
   rep.append(el("h2", {}, "The newest version: " + last.version));
   rep.append(el("p", { class: "sub" }, "Every scored item its adapter can express: " + num(last.asked) + " asked, " + last.skipped + " skipped." + (last.released ? " Released " + last.released.slice(0, 10) + "." : "")));
+  const core = coreOf(last), c0 = el("div", { class: "card" }), sc = el("div", { class: "score" }), hr = el("div", { class: "row" });
+  hr.style.borderLeftColor = "var(--exact)";
+  const nm = el("div"); nm.append(el("b", { class: "nm" }, "Headline"), el("small", {}, "  " + last.version));
+  hr.append(nm, el("div", { class: "big", title: "Built exactly on the core set, the mean of the subsystems' own percentages" }, f1(core.by_subsystem)),
+    el("div", { class: "rest" }, "built exactly, every subsystem weighing the same: " + num(core.exact) + " of " + num(core.n) + " core must-build items"),
+    el("div", { class: "rest", title: "Every must-build item asked, counted one by one" }, "all items, one by one: " + f1(pct(b.exact, b.n)) + " (" + num(b.exact) + " of " + num(b.n) + ")"));
+  sc.append(hr); c0.append(sc); rep.append(c0);
   const c1 = el("div", { class: "card" });
-  c1.append(el("h3", {}, "Must-build items: how each one ended"));
-  const g1 = el("div", { class: "bars" }); stacked(g1, "Must build", "regular and degenerate", buildParts(b), b.n, "items"); c1.append(g1); rep.append(c1);
+  c1.append(el("h3", {}, "Must-build items: how each one ended"), el("p", { class: "sub" }, "The core set, and every must-build item, each counted one by one."));
+  const g1 = el("div", { class: "bars" });
+  stacked(g1, "Core", "regular and degenerate", buildParts(core), core.n, "items");
+  stacked(g1, "All items", "regular and degenerate", buildParts(b), b.n, "items");
+  c1.append(g1); rep.append(c1);
   if (last.designs) {
     const cD = el("div", { class: "card" }), dz = last.designs, sk = last.skipped_by_label || {};
     cD.append(el("h3", {}, "Designs right in every pose and scale"), el("p", { class: "sub" }, "A design is one family and one parameter set, the same part moved and scaled; it is right only when every item of it asked is right. Not attempted (no command): " + ["kernel", "modeler", "application"].map(k => num(sk[k] || 0) + " " + k).join(", ") + "."));
@@ -301,12 +318,12 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   if (runs.length > 1) {
     const trio = el("div", { class: "trio" });
     trio.append(lineChart(runs, [
-      { name: "Built exactly", color: "var(--exact)", y: runs.map(r => pct(r.build.exact, r.build.n)), detail: r => num(r.build.exact) + " of " + num(r.build.n) },
-      { name: "Families weighing the same", color: "var(--split)", dash: true, y: runs.map(r => r.exact_by_family) },
-    ], { title: "Built exactly", sub: "Must-build items. Higher is better.", step: 5 }));
+      { name: "Headline", color: "var(--exact)", y: runs.map(r => coreOf(r).by_subsystem), detail: r => num(coreOf(r).exact) + " of " + num(coreOf(r).n) + " core" },
+      { name: "All items, one by one", color: "var(--split)", dash: true, y: runs.map(r => pct(r.build.exact, r.build.n)), detail: r => num(r.build.exact) + " of " + num(r.build.n) },
+    ], { title: "Built exactly", sub: "The headline: must-build items of the core set, every subsystem weighing the same. Dashed: every must-build item, one by one. Higher is better.", step: 5 }));
     trio.append(lineChart(runs, [
-      { name: "Gaps", color: "var(--gap)", y: runs.map(r => pct(r.build.gaps, r.build.n)), detail: r => num(r.build.gaps) + " of " + num(r.build.n) },
-    ], { title: "Gaps", sub: "Must-build items refused or not built. Lower is better.", step: 5 }));
+      { name: "Gaps", color: "var(--gap)", y: runs.map(r => pct(coreOf(r).gaps, coreOf(r).n)), detail: r => num(coreOf(r).gaps) + " of " + num(coreOf(r).n) + " core" },
+    ], { title: "Gaps", sub: "Core must-build items refused or not built. Lower is better.", step: 5 }));
     trio.append(lineChart(runs, [
       { name: "Defects", color: "var(--defect)", y: runs.map(r => pct(r.defects, r.asked)), detail: r => r.defects + " of " + num(r.asked) },
     ], { title: "Defects", sub: "All scored items asked. Lower is better.", step: 0.5, fmt: f2 }));
@@ -315,9 +332,9 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   }
   const t1 = el("div", { class: "card" }); t1.append(el("h3", {}, "The numbers, version by version"), versionsTable(runs)); hist.append(t1);
   if (runs.length > 1) { const ch = el("div", { class: "card" }); ch.append(el("h3", {}, "What changed from each version to the next"), el("p", { class: "sub" }, "Paired, on the items both versions were asked. Exact changes are on must-build items; defects are on all items."), changesTable(runs)); hist.append(ch); }
-  const t2 = el("div", { class: "card" }); t2.append(el("h3", {}, "Built exactly, by subsystem"), el("p", { class: "sub" }, "Must-build items only."), heat(runs, "subsystems", c.subsystems)); hist.append(t2);
+  const t2 = el("div", { class: "card" }); t2.append(el("h3", {}, "Built exactly, by subsystem"), el("p", { class: "sub" }, "Must-build items of the core set: the headline is the mean of each column."), heat(runs, "subsystems", c.subsystems)); hist.append(t2);
   const fams = Object.keys(c.family_subsystem).sort();
-  const det = el("details", { class: "card" }); det.append(el("summary", {}, "Built exactly, by family (" + fams.length + " families)"), heat(runs, "families", fams)); hist.append(det);
+  const det = el("details", { class: "card" }); det.append(el("summary", {}, "Built exactly on the core set, by family (" + fams.length + " families)"), heat(runs, "families", fams)); hist.append(det);
 }).catch(e => { document.getElementById("report-body").textContent = "Could not load " + SUMMARY + " (" + e.message + "). Build the site with: python -m cadexact.site"; });
 </script>
 </body>

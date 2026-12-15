@@ -13,9 +13,10 @@ The site is plain files:
                                page, reading data/summary-<version>.json)
     program.html?p=<program>   one program's versions over time (site/program.html); with
                                &c=<version>, on the earlier corpus version's items
-    data/summary.json          one row per program and version (cadexact.metrics), the paired
-                               changes between versions, and the programs side by side on
-                               the items all of them were asked
+    data/summary.json          one row per program and version (cadexact.metrics), each with
+                               its headline on the core set ("core"), the paired changes
+                               between versions, and the programs side by side on the core
+                               items all of them were asked (and on all those items, "all")
     data/summary-<version>.json  the same over the earlier corpus version's items, all runs
     data/item-results.json     what each program did on each item, for the viewer
     viewer/index.html          the item viewer (viewer/index.html)
@@ -65,9 +66,14 @@ def tally(rows, only=None):
 
 
 def compare(programs):
-    """The newest version of each program, tallied on the scored items every one of them
-    was asked, so the rates are over the same items. With one program it is that program's
-    own tally, so the page can still draw it; None with no program."""
+    """The newest version of each program, tallied on the core items every one of them was
+    asked, so the rates are over the same items and each subsystem weighs the same in the
+    big figure. Each row also carries, under "all", its tally over every scored item they
+    were all asked: the smaller figure beside the big one, and the designs, which are judged
+    over every pose and size; and, there too, how many items of the whole corpus the program
+    could not attempt (an item skipped is never asked, so it is in no common set). With one
+    program it is that program's own tally, so the page can still draw it; None with no
+    program."""
     newest = [(name, version, rows) for name, (version, rows) in programs]
     if not newest:
         return None
@@ -75,9 +81,26 @@ def compare(programs):
     for _, _, rows in newest:
         ids = set(metrics.asked(rows))
         common = ids if common is None else common & ids
-    return {"items": len(common),
-            "rows": [dict({"name": name, "version": version}, **metrics.tally(rows, common))
-                     for name, version, rows in newest]}
+    first = newest[0][2]
+    core = metrics.core_ids({i: first[i] for i in common})
+    out = []
+    for name, version, rows in newest:
+        row = dict({"name": name, "version": version}, **metrics.tally(rows, core))
+        every, own = metrics.tally(rows, common), metrics.tally(rows)
+        row["all"] = {k: every[k] for k in ("asked", "build", "designs", "defects", "exact_by_family",
+                                            "exact_by_subsystem")}
+        row["all"].update(skipped=own["skipped"], skipped_by_label=own["skipped_by_label"])
+        out.append(row)
+    return {"items": len(core), "all_items": len(common), "rows": out}
+
+
+def core_row(rows):
+    """One run's headline (cadexact.metrics.headline) with its core tally by subsystem and
+    by family, for the charts and tables drawn on the core set."""
+    row = metrics.headline(rows)
+    t = metrics.tally(rows, metrics.core_ids(rows))
+    row["subsystems"], row["families"] = t["subsystems"], t["families"]
+    return row
 
 
 def item_label(item, j):
@@ -114,6 +137,7 @@ def summarize(programs, items, version, meta):
             "version": version,
             "items": len(items),
             "scored": sum(1 for i in items.values() if i.get("scored")),
+            "core": len(metrics.core_ids({iid: (it, None) for iid, it in items.items()})),
             "families": len({i["family"] for i in items.values()}),
             "subsystems": sorted({i["subsystem"] for i in items.values()}),
             "family_subsystem": {i["family"]: i["subsystem"] for i in items.values()},
@@ -131,7 +155,7 @@ def summarize(programs, items, version, meta):
             row = {"version": version_}
             row.update(info.get("versions", {}).get(version_, {}))
             row.update(tally(rows))
-            row["core"] = metrics.headline(rows)
+            row["core"] = core_row(rows)
             if entry["runs"]:
                 ch = metrics.changes(runs[len(entry["runs"]) - 1][1], rows)
                 row["changes"] = {k: (v if k == "both" else len(v)) for k, v in ch.items()}
@@ -246,10 +270,11 @@ def main(argv):
     print("on corpus %s:" % summary["corpus"]["version"])
     for p in summary["programs"]:
         for r in p["runs"]:
-            b = r["build"]
-            print("%-12s %-8s must build: %5d of %5d exact (%.1f%%), %4d gaps; defects %4d of %5d asked" % (
-                p["name"], r["version"], b["exact"], b["n"], metrics.pct(b["exact"], b["n"]),
-                b["gaps"], r["defects"], r["asked"]))
+            b, c = r["build"], r["core"]
+            print("%-12s %-8s headline %.1f%% (core, %d must-build); all items: %5d of %5d exact (%.1f%%), "
+                  "%4d gaps; defects %4d of %5d asked" % (
+                      p["name"], r["version"], c["by_subsystem"], c["n"], b["exact"], b["n"],
+                      metrics.pct(b["exact"], b["n"]), b["gaps"], r["defects"], r["asked"]))
     print("site written to " + out_dir)
     return 0
 

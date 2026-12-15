@@ -131,6 +131,7 @@
   </section>
 
   <h2 id="compare">The newest releases, side by side</h2>
+  <p class="note" id="two-figures"><b>Two figures for each program.</b> The big one, the headline, is the share of must-build items built exactly in the core set, with every subsystem weighing the same. The core set keeps at most four items of each design (one part, in its sizes and placements) and at most 48 of each family, chosen by a fixed rule and never by any program's results. The small figure counts every must-build item one by one. Every item, core or not, is still run and judged. Side by side, both are taken over the items every program shown was asked, so they can differ a little from each program's own figures under <a href="#report">Each program</a>.</p>
   <div id="compare-body"><p id="err">Loading the results…</p></div>
 
   <h2 id="scoring">How it is scored</h2>
@@ -151,7 +152,7 @@
 
   <h2 id="reading">Reading the numbers</h2>
   <p class="note"><b>This is not a ranking.</b> Each program is driven by its own adapter, the adapters do not exercise the same commands, and all of them were written by the corpus's author, so a weak adapter can look like a weak program. Programs are compared only on the items every one of them was asked.</p>
-  <p class="note"><b>Two exact rates.</b> "Built exactly" counts items. The corpus holds many variants of some families and few of others, so that figure follows the corpus's own mix. "Families weighing the same" is the mean of each family's exact rate, which does not. Where the two differ a lot, a few large families are deciding the first one.</p>
+  <p class="note"><b>Two exact rates.</b> The headline is the mean of each subsystem's exact rate on the core set, so neither a large subsystem nor a family built in many sizes and placements decides it. The figure under it counts every must-build item one by one; the corpus holds many variants of some families and few of others, so that one follows the corpus's own mix. Where the two differ a lot, a few large families are deciding the second. "Families weighing the same", in the tables, is the mean of each family's exact rate.</p>
   <p class="note"><b>The tolerance.</b> An item is in the "more than one right answer" group when a gap, overlap or feature in it is no larger than 1e-5 mm, the corpus's reference tolerance. A program with a finer tolerance may build those exactly and one with a coarser tolerance may refuse items just above it. That is why those items are shown and not scored.</p>
   <p class="note"><b>Changes between versions</b> are paired: they count the items both versions were asked, and give what was gained and what was lost separately, because a net change of zero can hide both.</p>
   <p class="note">Every results file is judged again with today's corpus when this site is built, so a number here can differ from one published earlier if the corpus has grown since. Nothing in the corpus was produced by a CAD program, and no expected value is ever changed to match one. To reproduce a row: <code>python adapters/solidcraft.py --cli PATH --out results/solidcraft-VERSION.jsonl</code>, then <code>python -m cadexact.judge results/solidcraft-VERSION.jsonl</code>. <a id="json" href="data/summary.json">These numbers as JSON</a>.</p>
@@ -199,15 +200,22 @@ function stacked(grid, name, sub, parts, total, unit) {
   grid.append(el("div"), key, el("div"));
 }
 const buildParts = b => [["exact", "built exactly", b.exact], ["gap", "gaps", b.gaps], ["defect", "defects", b.defects]];
+// A run's headline on the core set (cadexact.metrics.headline). A summary written before the
+// corpus marked a core set has none: then every item is core, and the headline is the
+// all-items figure with every subsystem weighing the same.
+const coreOf = r => r.core || { n: r.build.n, exact: r.build.exact, gaps: r.build.gaps, defects: r.build.defects,
+  by_subsystem: r.exact_by_subsystem, by_family: r.exact_by_family, by_item: pct(r.build.exact, r.build.n), subsystems: r.subsystems, families: r.families };
+// A side-by-side row's tally over every item all the programs were asked (beside its core tally).
+const allOf = r => r.all || r;
 
 function numbersTable(rows) {
   const t = el("table"), head = el("tr");
-  ["", "Must build", "Built exactly", "Families weighing the same", "Gaps", "Defects there", "Must refuse: refused", "Defects, all asked", "Defect rate", "Skipped"].forEach(h => head.append(el("th", {}, h)));
+  ["", "Headline", "Core: must build", "Built exactly", "Families weighing the same", "Gaps", "Defects there", "Must refuse: refused", "Defects, all asked", "Defect rate", "All items: built exactly", "Skipped"].forEach(h => head.append(el("th", {}, h)));
   t.append(head);
   rows.forEach(r => {
-    const b = r.build, tr = el("tr");
-    [r.label, num(b.n), num(b.exact) + "  " + f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps) + "  " + f1(pct(b.gaps, b.n)), num(b.defects) + "  " + f1(pct(b.defects, b.n)),
-     r.refuse.refused + " of " + r.refuse.n, num(r.defects) + " of " + num(r.asked), f2(pct(r.defects, r.asked)), r.skipped].forEach(c => tr.append(el("td", {}, String(c))));
+    const b = r.build, a = allOf(r).build, tr = el("tr");
+    [r.label, f1(r.exact_by_subsystem), num(b.n), num(b.exact) + "  " + f1(pct(b.exact, b.n)), f1(r.exact_by_family), num(b.gaps) + "  " + f1(pct(b.gaps, b.n)), num(b.defects) + "  " + f1(pct(b.defects, b.n)),
+     r.refuse.refused + " of " + r.refuse.n, num(r.defects) + " of " + num(r.asked), f2(pct(r.defects, r.asked)), num(a.exact) + " of " + num(a.n) + "  " + f1(pct(a.exact, a.n)), allOf(r).skipped].forEach(c => tr.append(el("td", {}, String(c))));
     t.append(tr);
   });
   const d = el("div", { class: "scroll" }); d.append(t); return d;
@@ -330,7 +338,7 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
     }
   }
   tile(top, "Corpus version", c.version || "");
-  tile(top, "Items", num(c.items), num(c.scored) + " scored");
+  tile(top, "Items", num(c.items), num(c.scored) + " scored" + (c.core ? ", " + num(c.core) + " in the core set" : ""));
   tile(top, "Families", String(c.families), c.subsystems.length + " subsystems");
   tile(top, "Programs", String(data.programs.length), data.programs.map(p => p.name + " (" + p.runs.length + ")").join(", "));
 
@@ -339,7 +347,7 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
     const all = Object.entries(c.subsystem_items).sort((x, y) => y[1] - x[1]), KEEP = 9;
     const parts = all.slice(0, KEEP), rest = all.slice(KEEP), restN = rest.reduce((a, p) => a + p[1], 0);
     if (rest.length) parts.push([rest.length + " smaller subsystems", restN]);
-    document.getElementById("mix-lead").textContent = "The " + num(c.items) + " items are not spread evenly: " + parts.slice(0, 3).map(p => p[0] + " " + f1(pct(p[1], c.items))).join(", ") + ". A headline percentage follows the big groups, which is why each score also has a line with every family weighing the same.";
+    document.getElementById("mix-lead").textContent = "The " + num(c.items) + " items are not spread evenly: " + parts.slice(0, 3).map(p => p[0] + " " + f1(pct(p[1], c.items))).join(", ") + ". A percentage over items follows the big groups, which is why the headline is taken on the core set" + (c.core ? " (" + num(c.core) + " items)" : "") + " with every subsystem weighing the same.";
     const list = el("div", { class: "mixlist" });
     parts.forEach(([label, n], k) => { const chip = el("i", { class: "chip" }); chip.style.background = "rgba(var(--shade)," + ringShade(k, parts.length) + ")"; chip.style.margin = "0";
       list.append(chip, el("div", {}, label), el("div", { class: "n" }, num(n)), el("div", { class: "p" }, f1(pct(n, c.items)))); });
@@ -357,13 +365,14 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
     const cmp = data.compare, rows = cmp.rows;
     const colorOf = {}; data.programs.forEach((p, i) => { colorOf[p.name] = "var(--p" + (i % 6 + 1) + ")"; });
     const colors = rows.map(r => colorOf[r.name]);
-    cmpBody.append(el("p", { class: "sub" }, rows.length > 1 ? rows.map(r => r.name + " " + r.version).join(", ") + ", counted only on the " + num(cmp.items) + " scored items every one of them was asked."
-      : "Only " + rows[0].name + " " + rows[0].version + " has been run on this corpus so far, on " + num(cmp.items) + " scored items; the others join it here as they are run."));
+    const every = cmp.all_items === undefined ? "" : " (" + num(cmp.all_items) + " scored items in all)";
+    cmpBody.append(el("p", { class: "sub" }, rows.length > 1 ? rows.map(r => r.name + " " + r.version).join(", ") + ", counted only on the " + num(cmp.items) + " core items every one of them was asked" + every + "."
+      : "Only " + rows[0].name + " " + rows[0].version + " has been run on this corpus so far, on " + num(cmp.items) + " core items" + every + "; the others join it here as they are run."));
     const shared = key => Object.keys(rows[0][key]).filter(nm => rows.every(r => r[key][nm] && r[key][nm][1] > 0));
     const mean = (key, nm) => rows.reduce((a, r) => a + r[key][nm][0] / r[key][nm][1], 0) / rows.length;
     const subs = shared("subsystems").sort((x, y) => mean("subsystems", y) - mean("subsystems", x));
     const card0 = el("div", { class: "card" });
-    card0.append(el("h3", {}, "Built exactly, by kind of work"), el("p", { class: "sub" }, "One spoke for each of the corpus's " + subs.length + " subsystems with must-build items (the " + c.families + " families, grouped). Farther out is better: the rim is 100% built exactly, the centre " + 40 + "%. Spokes run clockwise from the strongest on average to the weakest."));
+    card0.append(el("h3", {}, "Built exactly, by kind of work"), el("p", { class: "sub" }, "One spoke for each of the corpus's " + subs.length + " subsystems with must-build items (the " + c.families + " families, grouped), on the core set: the headline is the mean of the spokes. Farther out is better: the rim is 100% built exactly, the centre " + 40 + "%. Spokes run clockwise from the strongest on average to the weakest."));
     const chart = radar(rows, "subsystems", subs, colors);
     const keys = el("div", { class: "legend toggles", role: "group", "aria-label": "Programs shown on the chart" });
     rows.forEach((r, k) => {
@@ -376,33 +385,34 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
     if (rows.length > 1) card0.append(el("p", { class: "sub hint" }, "Click a program to take it off the chart or put it back."));
     const duo = el("div", { class: "duo" }), score = el("div", { class: "score" });
     rows.forEach((r, k) => {
-      const b = r.build, row = el("div", { class: "row" }); row.style.borderLeftColor = colors[k];
+      const b = r.build, a = allOf(r).build, row = el("div", { class: "row" }); row.style.borderLeftColor = colors[k];
       const nm = el("div"); nm.append(el("b", { class: "nm" }, r.name), el("small", {}, "  " + r.version));
-      row.append(nm, el("div", { class: "big" }, f1(pct(b.exact, b.n))), el("div", { class: "rest" }, "built exactly: " + num(b.exact) + " of " + num(b.n) + " must-build items"),
-        el("div", { class: "rest", title: "The plain average of the families' own percentages: a family of 5 items counts as much as one of 500" }, f1(r.exact_by_family) + " with every family weighing the same"),
-        el("div", { class: "rest" }, f1(pct(b.gaps, b.n)) + " gaps (" + num(b.gaps) + ")  ·  " + f2(pct(r.defects, r.asked)) + " defects (" + num(r.defects) + " of all " + num(r.asked) + ")"));
+      row.append(nm, el("div", { class: "big", title: "Built exactly on the core items every program here was asked, the mean of the subsystems' own percentages" }, f1(r.exact_by_subsystem)),
+        el("div", { class: "rest" }, "built exactly, every subsystem weighing the same: " + num(b.exact) + " of " + num(b.n) + " core must-build items"),
+        el("div", { class: "rest", title: "Every must-build item all the programs were asked, counted one by one" }, "all items, one by one: " + f1(pct(a.exact, a.n)) + " (" + num(a.exact) + " of " + num(a.n) + ")"),
+        el("div", { class: "rest" }, f1(pct(b.gaps, b.n)) + " gaps (" + num(b.gaps) + ")  ·  " + f2(pct(r.defects, r.asked)) + " defects (" + num(r.defects) + " of " + num(r.asked) + " core items asked)"));
       score.append(row);
     });
     duo.append(chart, score); card0.append(duo);
     const d0 = el("details", { class: "more" }); d0.append(el("summary", {}, "The chart as a table"), cmpTable(rows, "subsystems", subs, "Subsystem")); card0.append(d0);
     cmpBody.append(card0);
     const card = el("div", { class: "card" });
-    card.append(el("h3", {}, "Must-build items: how each one ended"), el("p", { class: "sub" }, "Each bar is 100% of the must-build items. Blue is the goal; amber is a refusal of something valid; red is a bad answer handed over as good."));
+    card.append(el("h3", {}, "Core must-build items: how each one ended"), el("p", { class: "sub" }, "Each bar is 100% of the core must-build items, counted one by one. Blue is the goal; amber is a refusal of something valid; red is a bad answer handed over as good."));
     const grid = el("div", { class: "bars" });
     rows.forEach(r => stacked(grid, r.name, r.version, buildParts(r.build), r.build.n, "items"));
     card.append(grid); cmpBody.append(card);
     const cardD = el("div", { class: "card" });
-    cardD.append(el("h3", {}, "Designs right in every pose and scale"), el("p", { class: "sub" }, "A design is one family and one parameter set: the same part, moved and scaled. It counts as right only when every item of it the program was asked is right (built exactly, or refused where nothing can be built, and no defect). Grey: wrong in at least one pose or scale. Under each bar, how many items the program could not attempt, by label."));
+    cardD.append(el("h3", {}, "Designs right in every pose and scale"), el("p", { class: "sub" }, "A design is one family and one parameter set: the same part, moved and scaled. It counts as right only when every item of it the program was asked is right (built exactly, or refused where nothing can be built, and no defect), over all its items, core or not. Grey: wrong in at least one pose or scale. Under each bar, how many items the program could not attempt, by label."));
     const gridD = el("div", { class: "bars" });
     rows.forEach(r => {
-      const dz = r.designs, sk = r.skipped_by_label || {};
+      const dz = allOf(r).designs, sk = allOf(r).skipped_by_label || {};
       stacked(gridD, r.name, r.version, [["exact", "right in every pose and scale", dz.exact], ["notall", "wrong somewhere", dz.n - dz.exact]], dz.n, "designs");
       gridD.append(el("div"), el("small", {}, "not attempted: " + ["kernel", "modeler", "application"].map(k => num(sk[k] || 0) + " " + k).join(", ")), el("div"));
     });
     cardD.append(gridD); cmpBody.append(cardD);
-    const tc = el("details", { class: "card" }); tc.append(el("summary", {}, "All the side-by-side numbers"), numbersTable(rows.map(r => Object.assign({ label: r.name + " " + r.version }, r)))); cmpBody.append(tc);
+    const tc = el("details", { class: "card" }); tc.append(el("summary", {}, "All the side-by-side numbers"), el("p", { class: "sub" }, "Over the core items every program here was asked; the last two columns over every item they were all asked, and over the whole corpus."), numbersTable(rows.map(r => Object.assign({ label: r.name + " " + r.version }, r)))); cmpBody.append(tc);
     const fams = shared("families").sort();
-    const tf = el("details", { class: "card" }); tf.append(el("summary", {}, "Built exactly, family by family (" + fams.length + " families)"), cmpTable(rows, "families", fams, "Family")); cmpBody.append(tf);
+    const tf = el("details", { class: "card" }); tf.append(el("summary", {}, "Built exactly on the core set, family by family (" + fams.length + " families)"), cmpTable(rows, "families", fams, "Family")); cmpBody.append(tf);
     cmpBody.append(el("p", { class: "note" }, "This is not a ranking. Each program is driven by its own adapter, and all the adapters were written by the corpus's author, so a weak adapter can look like a weak program."));
   } else {
     cmpBody.append(el("p", { class: "sub" }, "No program has been run on this corpus yet."));
@@ -410,8 +420,8 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   data.programs.forEach(p => {
     const runs = p.runs, last = runs[runs.length - 1], b = last.build;
     const a = el("a", { class: "tile", href: PROGRAM(p.key) });
-    a.append(el("div", { class: "k" }, p.name + " " + last.version), el("div", { class: "v" }, f1(pct(b.exact, b.n))),
-      el("div", { class: "n" }, "built exactly; " + (runs.length > 1 ? runs.length + " versions" : "one version") + " run"));
+    a.append(el("div", { class: "k" }, p.name + " " + last.version), el("div", { class: "v", title: "The headline: built exactly on the core set, every subsystem weighing the same" }, f1(coreOf(last).by_subsystem)),
+      el("div", { class: "n" }, "built exactly, the headline; all items one by one " + f1(pct(b.exact, b.n)) + "; " + (runs.length > 1 ? runs.length + " versions" : "one version") + " run"));
     rep.append(a);
   });
 }).catch(e => { document.getElementById("compare-body").textContent = "Could not load " + SUMMARY + " (" + e.message + "). Build the site with: python -m cadexact.site"; });
