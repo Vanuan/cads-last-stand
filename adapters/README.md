@@ -238,6 +238,11 @@ the feature is built. The adapter never builds a feature both ways to keep the o
 builds, or the one whose result looks right; where the program then fails, or builds the
 other thing, that is its result.
 
+A recipe's `fillet`, `fillet_variable` and `chamfer` are the program's own Fillet and
+Chamfer features at their defaults, and a size of 0 or less is theirs to answer: in
+FreeCAD, Part's Fillet and Chamfer objects (and PartDesign's Chamfer for a distance and an
+angle, which Part's has not), not `Shape.makeFillet` or `makeChamfer`.
+
 A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
 tapped hole of the size, its thread not modelled: the adapter names the thread and never a
 diameter, and never cuts a plain hole of a diameter it chooses where the program has a

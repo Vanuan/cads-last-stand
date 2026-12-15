@@ -47,6 +47,13 @@ face the other way round with another parameter range, and along x or y puts the
 elsewhere, and at a size of 0 or less makeCylinder, makeSphere and makeTorus answer with an
 invalid solid of volume 0 or an error and makeCone with an error, where the objects refuse.
 
+A fillet, a variable fillet and a chamfer are Part's own Fillet and Chamfer objects
+(Part::Fillet, Part::Chamfer), as the Part workbench's Fillet and Chamfer dialogs make them:
+the body as their Base, an element of their Edges for each picked edge (its number and its
+two sizes), recomputed at the settings a new object has; one that does not recompute is
+refused in FreeCAD's words, and a size of 0 or less is the objects' to answer. A
+distance-and-angle chamfer is PartDesign's (Part's Chamfer has no angle).
+
 Steps done with another built-in workbench's own feature:
   pattern_linear, pattern_circular   PartDesign's LinearPattern (a second direction is its
                                      Direction2) or PolarPattern of the feature, the feature
@@ -125,8 +132,6 @@ these compositions are the adapter's, not a recipe's boolean):
                                      the faces' Wires: Euler-Poincare gives the genus
   helix_sweep                        PartDesign's Additive Helix of a sketch of the profile (in a
                                      document of its own), joined or cut with Part's Union or Cut
-  fillet_variable                    makeFillet(r1, r2, edges), the radius linear from r1 where the
-                                     edge's parameter range starts
   full_round                         unsupported (no full round)
   constrained profile                a Sketcher sketch of the rough polygon with the recipe's constraints,
                                      solved by Sketcher's solve() (anything but 0 is a refusal)
@@ -389,22 +394,45 @@ def first_face_is(shape, edge, face):
     return shape.ancestorsOfType(edge, Part.Face)[0].isSame(face)
 
 
+def edge_number(shape, edge):
+    """The edge's number among the body's edges, from 1, as FreeCAD names it (Edge1, ...)."""
+    return next(i for i, g in enumerate(shape.Edges) if g.isSame(edge)) + 1
+
+
+def part_blend(shape, kind, elements, what):
+    """Part's own Fillet or Chamfer object (Part::Fillet, Part::Chamfer), as the Part
+    workbench's Fillet and Chamfer dialogs make it: its Base the body as a Part feature, each
+    edge an element of its Edges (the edge's number and its two sizes: a fillet's radius at
+    the start and the end of the edge, a chamfer's two distances), recomputed at the
+    settings a new object has. One that does not recompute is refused in FreeCAD's words."""
+    doc = App.newDocument(kind.lower())
+    try:
+        base = doc.addObject("Part::Feature", "Base")
+        base.Shape = shape
+        o = doc.addObject("Part::" + kind, kind)
+        o.Base = base
+        o.Edges = elements
+        doc.recompute()
+        if not o.isValid() or o.Shape.isNull():
+            raise Refused("%s did not build: %s" % (what, o.getStatusString()))
+        return o.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def chamfer(shape, st):
-    """Part's chamfer of the picked edges, at one distance or two. Of two, FreeCAD lays the
-    first on the edge's first face (first_face_is) and the second on its other face, so d1
-    is given first where the recipe's d1 face is the edge's first face and second where it is
-    the other: worked out once, before building, and built once."""
+    """Part's Chamfer of the picked edges (part_blend), at one distance or two. Of two,
+    FreeCAD lays an element's first distance on its edge's first face (first_face_is) and
+    the second on the other face, so each edge's element gives d1 first where the recipe's
+    d1 face is that edge's first face and second where it is the other: worked out once,
+    before building, and built once."""
     edges = [e for pk in st["edges"] for e in edges_at(shape, pk)]
     d1, d2 = F(st["d1"]), F(st["d2"])
     if d1 == d2 or "d1_face" not in st:
-        return checked(shape.makeChamfer(d1, edges), "the chamfer")
+        return part_blend(shape, "Chamfer", [(edge_number(shape, e), d1, d1) for e in edges], "the chamfer")
     face = face_at(shape, st["d1_face"])
-    first = {first_face_is(shape, e, face) for e in edges}
-    if len(first) != 1:
-        raise Unsupported("two distances on edges whose d1 face is the first face of some and not of others "
-                          "(makeChamfer gives all its edges the distances in one order)")
-    a, b = (d1, d2) if first.pop() else (d2, d1)
-    return checked(shape.makeChamfer(a, b, edges), "the chamfer")
+    return part_blend(shape, "Chamfer", [(edge_number(shape, e),) + ((d1, d2) if first_face_is(shape, e, face) else (d2, d1))
+                                         for e in edges], "the chamfer")
 
 
 def shell(shape, st):
@@ -1390,14 +1418,12 @@ def run(build):
             # the step, and its target before and after it: a pattern makes the feature again
             feats[st["name"]] = (st, before, bodies.get(st.get("target")))
         elif op == "fillet":
-            r = F(st["r"])
-            if r <= 0:
-                raise Refused("a round of radius %r" % r)
-            b = bodies[st["body"]]
-            bodies[st["body"]] = checked(b.makeFillet(r, [e for pk in st["edges"] for e in edges_at(b, pk)]), "the round")
+            # Part's Fillet (part_blend), the radius at both ends of each edge; a radius of 0
+            # or less is FreeCAD's to answer
+            r, b = F(st["r"]), bodies[st["body"]]
+            edges = [e for pk in st["edges"] for e in edges_at(b, pk)]
+            bodies[st["body"]] = part_blend(b, "Fillet", [(edge_number(b, e), r, r) for e in edges], "the round")
         elif op == "chamfer":
-            if F(st["d1"]) <= 0 or F(st["d2"]) <= 0:
-                raise Refused("a chamfer of size 0")
             bodies[st["body"]] = chamfer(bodies[st["body"]], st)
         elif op == "shell":
             bodies[st["body"]] = shell(bodies[st["body"]], st)
@@ -1430,17 +1456,17 @@ def run(build):
             if len(found) != 1:
                 raise Refused("%d edges at the picked point" % len(found))
             e = found[0]
-            # makeFillet(r1, r2, edges) puts r1 where the edge's parameter range starts
-            # (Edge.valueAt(FirstParameter)), whichever way the edge is oriented, and the radius
-            # linear between: measured in freecadcmd on every edge of boxes as made, moved and
-            # turned. That end is not always Vertexes[0] (on Part's Box, as on makeBox's, it
-            # never is), so r0 goes first where the recipe's start is that end: set once,
-            # before building
+            # Part's Fillet with a variable radius (part_blend): an element's first radius is
+            # where the edge's parameter range starts (Edge.valueAt(FirstParameter)), whichever
+            # way the edge is oriented, and the radius linear between: measured in freecadcmd
+            # on every edge of boxes as made, moved and turned. That end is not always
+            # Vertexes[0] (on Part's Box, as on makeBox's, it never is), so r0 goes first
+            # where the recipe's start is that end: set once, before building
             s = P(st["start"]["point"])
             r0, r1 = F(st["r0"]), F(st["r1"])
             if (e.valueAt(e.FirstParameter) - s).Length > (e.valueAt(e.LastParameter) - s).Length:
                 r0, r1 = r1, r0
-            bodies[st["body"]] = checked(b.makeFillet(r0, r1, [e]), "the variable fillet")
+            bodies[st["body"]] = part_blend(b, "Fillet", [(edge_number(b, e), r0, r1)], "the variable fillet")
         elif op == "delete_face":
             bodies[st["body"]] = delete_faces(bodies[st["body"]], st)
         elif op == "std_hole":
