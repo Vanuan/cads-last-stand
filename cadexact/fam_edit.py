@@ -303,7 +303,10 @@ CORNER = ["0", "0.000001", "0.00001", "0.00002", "0.0001", "0.01"]
 
 @family("edit.vertex_chamfer", "edit", ["a", "b", "c", "d1", "d2"],
         [dict(BLOCK, d1="5", d2="5", g="20", _scales=["1"]), dict(BLOCK, d1="6", d2="4", g="22", _scales=["1"])]
-        + ladder(dict(BLOCK, d1="6", d2="4"), "g", CORNER),
+        + ladder(dict(BLOCK, d1="6", d2="4"), "g", CORNER)
+        # 0.7.0: a tall narrow column, its corner cut 19 of 20 across, 2 of 30 deep and all but
+        # 0.5 of its height (g is not scaled: at size 0.01 the cut is 0.3 high)
+        + [dict(a="20", b="30", c="80", d1="19", d2="2", g="0.5", _since="0.7.0")],
         "One corner of a block cut off by the plane through three points on its edges: d1 "
         "along x, d2 along y, and all but g of the upright edge. At g = 0 the plane passes "
         "through the corner below, and the upright edge is gone.")

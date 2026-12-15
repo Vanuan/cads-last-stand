@@ -699,7 +699,8 @@ unique); continuity or fairness (not a volume).
   factors).
 - **edit.vertex_chamfer**: the corner cut off is a tetrahedron with three edges d1, d2, d3
   at right angles: d1 d2 d3 / 6. It removes three right triangles of the faces and adds
-  the triangle √(d1² d2² + d2² d3² + d3² d1²) / 2.
+  the triangle √(d1² d2² + d2² d3² + d3² d1²) / 2. New in 0.7.0: a 20 × 30 × 80 column with
+  d1 19, d2 2 and g 0.5 (d3 = 79.5 at size 1; g is not scaled).
 - **edit.delete_face**: the faces of one feature are deleted and the neighbours extended
   to close the gap; the result is the body before the feature. A side of a plain block
   has no neighbours that can close it: there is no answer, and a refusal is right.
@@ -933,6 +934,20 @@ hole's wall running on to the new top, 72000 − 750π (the trap: the hole left 
 8, 60000 − 1600π. A block with one edge rounded 5 (58500 + 375π) whose round face is
 deleted and healed is the sharp block again, 60000: the two faces beside the round are
 planes, extended until they meet in the old edge. Every trap is the body unedited.
+
+New designs in 0.7.0, the same five edits on an a × b × c block with a hole of radius r at
+(x, y): an end face moved m gives (a + m) b c − π r² c, with area 2((a + m)b + bc +
+c(a + m)) − 2π r² + 2π r c; the top offset d gives a b (c + d) − π r² (c + d); the hole's
+wall deleted, a b c; the wall moved to radius R, a b c − π R² c; a round of radius ρ deleted,
+a b c (the trap, the rounded block, a b c − (1 − π/4) ρ² a). The sets: moved 60 on
+40 × 30 × 10, 0.5 on 80 × 20 × 50, 10 on a 30 cube whose hole of radius 12 leaves walls of
+3; offset 45 on a 50 × 50 × 5 plate, 0.25 on 20 × 60 × 40 with a hole of radius 2, 20 on
+70 × 40 × 20 with walls of 5; rounds of 20 on 30 × 80 × 40, 9.5 on 100 × 10 × 10 and 0.5
+on 25 × 25 × 60 deleted; holes of radius 18 in a 40 × 40 × 8 plate (walls of 2), 1 in
+10 × 90 × 30 and 25 in a 60 cube deleted; holes widened from 5 to 12 (walls of 3 left),
+narrowed from 30 to 2, and widened from 4 to 4.5. Each pick's margin is its distance to the
+nearest other face, through the body too, rounded down to a hundredth: the point picked on
+a round of radius ρ, (2ρ/5, c − ρ/5) across the edge, is ρ √10/5 from the top face.
 
 ## Configurations
 

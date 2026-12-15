@@ -1,5 +1,5 @@
 {
-  "core": 4052,
+  "core": 4070,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 42,
       "nonmanifold": 205,
-      "regular": 7320,
+      "regular": 7338,
       "subtol": 2437
     },
     "family": {
@@ -67,12 +67,12 @@
       "contact.torus_stack": 55,
       "contact.void": 72,
       "contact.wall": 92,
-      "direct.after_import": 5,
+      "direct.after_import": 20,
       "draft.box": 77,
       "edit.delete_face": 85,
       "edit.move_face": 72,
       "edit.scale": 72,
-      "edit.vertex_chamfer": 17,
+      "edit.vertex_chamfer": 20,
       "feature.hole": 23,
       "feature.hole_limit": 42,
       "feature.std_hole": 20,
@@ -164,7 +164,7 @@
     },
     "label": {
       "application": 424,
-      "kernel": 9991,
+      "kernel": 10009,
       "modeler": 534
     },
     "subsystem": {
@@ -177,7 +177,7 @@
       "configuration": 3,
       "contact": 967,
       "draft": 77,
-      "edit": 251,
+      "edit": 269,
       "exchange": 100,
       "feature": 85,
       "frame": 4,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 10949,
+  "items": 10967,
   "relative_allowance": "0.000000001",
-  "scored": 10769,
-  "sha256": "5fe49fed5496b95e341edc4a13e8e037d9242dbbda7b19652b900f3b24a37083",
+  "scored": 10787,
+  "sha256": "b60e465b445e5a8287e2d089c7125860c27020ca34ec320ac8140fd2a725bdc4",
   "size_box_mm": "500000",
-  "tier_A": 8301,
+  "tier_A": 8319,
   "tier_B": 1416,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
