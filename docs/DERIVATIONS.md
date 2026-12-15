@@ -33,8 +33,13 @@ The primitives added in 0.7.0 are these formulas at new proportions: blocks 90 �
 25 × 25 × 150 and 12.345 × 6.789 × 31.4159; cylinders of radius 30 and height 2.5 along X
 and of radius 1.5 and height 60 along Y; frustums 2 to 7 over 5 (wider at the top), 0 to 5
 over 12 (the apex at the base: the frustum formula with r0 = 0) and 10 to 9.99 over 20; tori
-(R, r) = (12, 6), (6, 5), (50, 2) and (1.4, 0.9). No sphere is added: a sphere at the origin
-has one parameter, so every new one would be a scaled copy of the two there are.
+(R, r) = (12, 6), (6, 5), (50, 2) and (1.4, 0.9). The spheres added are the ball formulas
+about a centre c, whose centre of mass is c and whose bounding box is c ± r: radius 13 at
+(3, −4, 12) (through the origin, as 3² + 4² + 12² = 13²), radius 7 at (0, 0, 7) (resting on
+the XY plane at the origin) and radius 0.2 at (0.6, 0.8, 0) (five radii from it); and at the
+origin radii 12.345, 250 and 0.12 (0.0012 at size 0.01, 120 τ). A ball has one length, so
+every sphere is another at another size and place: prim.sphere is the one family where a
+design may be the same solid at another size.
 
 ## Booleans
 

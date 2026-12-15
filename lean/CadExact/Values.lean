@@ -38,4 +38,4 @@ import CadExact.Values.P35
 import CadExact.Values.P36
 import CadExact.Values.P37
 
-/-! 7500 values, one theorem each. -/
+/-! 7545 values, one theorem each. -/

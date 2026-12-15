@@ -40,13 +40,27 @@ def prim_cylinder(r, h, axis):
                 centroid=cen, bbox=bb, stages=[v])
 
 
-@family("prim.sphere", "primitive", ["r"], [dict(r="10"), dict(r="0.75")],
-        "Two poles and a seam on one face.")
-def prim_sphere(r):
+@family("prim.sphere", "primitive", ["r", "cx", "cy", "cz"],
+        [dict(r="10"), dict(r="0.75"),
+         # 0.7.0: balls away from the origin (one through it, one resting on the XY plane at
+         # it, a small one five radii from it), and at the origin a radius with no round
+         # digits, a large one and a tiny one (0.0012 at size 0.01, 120 tolerances)
+         dict(r="13", cx="3", cy="-4", cz="12", _since="0.7.0"),
+         dict(r="7", cx="0", cy="0", cz="7", _since="0.7.0"),
+         dict(r="0.2", cx="0.6", cy="0.8", cz="0", _since="0.7.0"),
+         dict(r="12.345", _since="0.7.0"), dict(r="250", _since="0.7.0"), dict(r="0.12", _since="0.7.0")],
+        "Two poles and a seam on one face; a ball away from the origin, whose centre of mass "
+        "is its centre.")
+def prim_sphere(r, cx=None, cy=None, cz=None):
     v = PI * r ** 3 * 4 / 3
-    return Core("prim.sphere", "primitive", dict(r=r), "A sphere of radius %s at the origin." % fmt(r),
-                [sphere_step("A", (0, 0, 0), r)], ref=S.sphere(r), volume=v, area=4 * PI * r * r,
-                centroid=(0, 0, 0), bbox=((-r, -r, -r), (r, r, r)), stages=[v])
+    if cx is None:
+        c, params, text = (0, 0, 0), dict(r=r), "A sphere of radius %s at the origin." % fmt(r)
+    else:
+        c, params = (cx, cy, cz), dict(r=r, cx=cx, cy=cy, cz=cz)
+        text = "A sphere of radius %s at (%s, %s, %s)." % (fmt(r), fmt(cx), fmt(cy), fmt(cz))
+    return Core("prim.sphere", "primitive", params, text,
+                [sphere_step("A", c, r)], ref=S.sphere(r, c), volume=v, area=4 * PI * r * r,
+                centroid=c, bbox=(tuple(x - r for x in c), tuple(x + r for x in c)), stages=[v])
 
 
 @family("prim.cone", "primitive", ["r0", "r1", "h"],

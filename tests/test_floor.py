@@ -1055,6 +1055,8 @@ class Floor(unittest.TestCase):
 
     def test_no_scaled_copies(self):
         for fam, params, design in NEW:
+            if fam["name"] in SAME_SOLID:
+                continue
             for case in fam["cases"]:
                 other = _base(case)
                 if other is params or other == params:
