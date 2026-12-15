@@ -838,6 +838,56 @@ nothing, so χ = 4 − 2k = 2 − 2G and G = k − 1.)
 The counts are integers with a band of 1/2. On the two membrane rungs with −τ ≤ g < 0
 either genus is right: the value 1/2 with a band of 1/2.
 
+New designs in 0.7.0, by the same rules:
+- topo.holes: blocks a × b × c with separate straight through holes along X, Y or Z, none
+  meeting another (parallel ones farther apart than their two radii, crossed ones whose
+  axes pass farther apart than their two radii): G = the number of holes; volume
+  abc − Σ π r² L, area 2(ab + bc + ca) + Σ (2π r L − 2π r²), L each hole's length.
+  Seventeen sets: a hole of radius 0.5; one leaving walls of 1; grids of 4, 9 and 12;
+  a row of 6; three along X; two along Y; one along each axis; unequal radii; a web of 1
+  between two holes; walls of 0.5 beside one; a bore 200 long; 10 in a plate 2 thick;
+  four corner holes and one across; a bore of 15 with two pins of 1.5 that pass it 1
+  away; two holes 150 long in a column 12 wide.
+- topo.void: every void is a ball or a box cut wholly inside the body, or the inside of
+  a shell with no face removed; the voids do not meet. Each void's shell is a sphere,
+  G = 0; voids = their number. Volume: the body's less each void's; area: the body's plus
+  each void's. A shell of wall t on a × b × c leaves (a − 2t)(b − 2t)(c − 2t) hollow; on
+  a ball of radius R, a ball of radius R − t. Eighteen sets: shells of 0.5 (a 50 cube),
+  4, 1 (200 long and 100 × 100 × 3) and 2 (a ball of 20); a ball of 10 cut off-centre
+  from a ball of 25; a cube of 10 cut from a ball of 10; one, three, four and six balls
+  in blocks, one of radius 0.5, one leaving walls of 0.5, two 0.5 apart; box voids, one
+  and two; a ball and a box; a ball of 2 in a bar 300 long.
+- topo.torus: nineteen more proportions R / r: 1.05, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3,
+  3.25, 3.5, 5, 6, 8, 10, 12, 20, 37.5, 80 and 100; volume 2π² R r², area 4π² R r, G = 1.
+- topo.cross_holes: holes along X, Y and Z of equal radius r whose axes meet: two of them
+  share a Steinmetz solid, 16 r³ / 3; three meeting in one point share pairwise 16 r³ / 3
+  each and all together 8 (2 − √2) r³, so their union is π r² (L1 + L2 + L3) − 8√2 r³.
+  Each group of holes that meet is one tree, its leaves the mouths: k holes, 2k leaves,
+  G = 2k − 1, and the groups add. Two crossings that share a hole are apart (the other two
+  holes do not meet), so nothing lies in all three. Holes that do not meet are as in
+  topo.holes. The crossing sets keep the family's upper bound on the area (the block's
+  area plus every wall uncut); the sets with no crossing have the exact area. Eighteen
+  sets: six crossing pairs (on Z and X, Z and Y, X and Y; radius 2 to 12; walls of 1;
+  a hole 200 long), four triples (a 60 cube, an 80 × 50 × 40 block, radius 1, a block 20
+  thick), five pairs that pass (gaps of 1 to 21, unequal radii), three holes that pass,
+  a crossing pair and a hole that passes both (G = 3 + 1), a hole crossed by two (G = 5).
+- topo.membrane: a block a × b × c with a hole of radius r1 from the bottom, (c + g) / 2 +
+  s deep, and one of radius r2 from the top, (c + g) / 2 − s deep, both on one axis. For
+  g < 0: volume abc − π (r1² d1 + r2² d2), area 2(ab + bc + ca) + 2π (r1 d1 + r2 d2) (the
+  mouths and the floors cancel), G = 0. For g ≥ 0, with (R, D) the wider hole's radius
+  and depth and ρ the narrower one's radius: the narrower runs on through the wider's
+  floor, so the hole is the wider to depth D and the narrower for the rest, c − D: volume
+  abc − π (R² D + ρ² (c − D)), area 2(ab + bc + ca) + 2π R D + 2π ρ (c − D) − 2π ρ² (the
+  mouths π R² and π ρ², the step π (R² − ρ²)), G = 1. Eleven sets: g = ±0.000005,
+  −0.000001 and 0.00001 (sub-tolerance), 0 with a stepped hole and 0 with the holes
+  meeting off the middle (degenerate), −0.01 stepped, 0.01 stepped and off the middle,
+  −2, 5 stepped, and −0.00002 (just past the tolerance).
+The counts of every new design are counted again on a picture of cells of its reference
+solid (tests/independent.py, `topology`): the cells' Euler characteristic V − E + F − C is
+b0 − b1 + b2, the pieces of the body give b0 and the closed pockets of the space around it
+b2, so G = b0 + b2 − χ; every box plane and every extent of a round primitive is a grid
+plane, so a wall or gap along one, however thin, is a layer of cells of its own.
+
 ## Helical sweeps
 
 A profile A in the half plane through the Z axis (coordinates r > 0, z) is carried by

@@ -63,6 +63,7 @@ GRIDS = {
 # The same for the volume by chords along Z (default 300 lines a side).
 VOLUME_GRIDS = {
     ("bool.steinmetz3", "L=40"): (600, ()),
+    ("topo.torus", "R=100"): (1200, ()),
 }
 
 
@@ -471,7 +472,20 @@ def _helix_job(it):
     return it["id"], bad
 
 
-MEASURE_JOBS = {"sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
+def _topology_job(it):
+    """Solids, sealed voids and genus counted on a picture of the reference solid's cells
+    (tests/independent.py), each within the item's band of 1/2."""
+    got = I.topology(I.unplaced(it["reference"]))
+    bad = []
+    for key, n in zip(("solids", "voids", "genus"), got):
+        want = Q(it["expected"]["measures"][key]["exact"])
+        if abs(n - want) > Q(1, 2):
+            bad.append("%s: %d counted, %s expected" % (key, n, want))
+    return it["id"], bad
+
+
+TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
+MEASURE_JOBS = {**TOPOLOGY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job}
 

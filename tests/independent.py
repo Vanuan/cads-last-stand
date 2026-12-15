@@ -18,6 +18,7 @@ so no face, however it is turned, is counted by a few lines with a large weight.
 crossings and their normals are found with their own line-primitive formulas here, not
 cadexact.numeric's.
 """
+import bisect
 import math
 from fractions import Fraction as Q
 
@@ -554,3 +555,159 @@ def in_profile(prof, u, v):
         if (y1 > v) != (y2 > v) and u < x1 + (v - y1) * (x2 - x1) / (y2 - y1):
             inside = not inside
     return inside
+
+
+# --- solids, sealed voids and genus, counted on a picture of cells ------------------------
+# The body is drawn on a grid of cells: a cell is in the body when its middle is, which a
+# line along X through the middles of a row of cells says for the whole row at once. The
+# cells taken as closed cubes make a cell complex whose Euler characteristic V - E + F - C
+# equals b0 - b1 + b2 of the body when the grid is fine enough for every wall and gap: b0
+# the solids (pieces of the complex, cells meeting at a corner joined), b2 the sealed voids
+# (pieces of the space outside, cells joined through faces only, less the one outside
+# everything). For a body, b0 - b1 + b2 = (boundary surfaces) - (their total genus) and the
+# boundary surfaces are b0 + b2, so the genus is b0 + b2 - (V - E + F - C). Every plane of
+# a box and every extent of a round primitive is a wall of the grid, so a wall or a gap of
+# the body that runs along a grid plane, however thin, is a layer of cells of its own.
+
+def _leaves(node, out):
+    k = node[0]
+    if k in ("union", "inter"):
+        for ch in node[1]:
+            _leaves(ch, out)
+    elif k == "diff":
+        _leaves(node[1], out)
+        _leaves(node[2], out)
+    else:
+        out.append(node)
+    return out
+
+
+def _grid_planes(node):
+    """The planes no cell may straddle, per axis, and the smallest round size."""
+    planes, small = [set(), set(), set()], INF
+    for leaf in _leaves(node, []):
+        lo, hi = S.bbox(leaf)
+        for a in range(3):
+            planes[a].update((float(lo[a]), float(hi[a])))
+        prim, t = (leaf[3], leaf[2]) if leaf[0] == "pose" else (leaf, (0, 0, 0))
+        if prim[0] in ("cyl", "sphere"):
+            small = min(small, float(prim[1]))
+        elif prim[0] == "torus":
+            R, r = float(prim[1]), float(prim[2])
+            small = min(small, r, R - r)
+            for a in range(2):
+                planes[a].update((float(t[a]) - (R - r), float(t[a]) + (R - r)))
+    return planes, small
+
+
+def _walls(lo, hi, step, planes):
+    n = int(math.ceil((hi - lo) / step)) + 2
+    ws = sorted({lo - step + k * step for k in range(n + 1)} | {p for p in planes if lo - step < p < lo - step + n * step})
+    out = [ws[0]]
+    for w in ws[1:]:
+        if w - out[-1] > 1e-12 * max(1.0, abs(w)):
+            out.append(w)
+    return out
+
+
+def _runs(mask, n, ch):
+    bits = format(mask, "b")[::-1].ljust(n, "0")
+    out, i = [], 0
+    while True:
+        i = bits.find(ch, i)
+        if i < 0:
+            return out
+        j = i
+        while j + 1 < n and bits[j + 1] == ch:
+            j += 1
+        out.append((i, j))
+        i = j + 1
+
+
+def _pieces(rows, ny, nz, steps, grow):
+    """The number of pieces of a set of runs (rows[j][k] = [(first, last)]): runs in the rows
+    `steps` apart are joined when they overlap after each is grown by `grow` cells."""
+    parent = []
+    ids = [[[] for _ in range(nz)] for _ in range(ny)]
+    for j in range(ny):
+        for k in range(nz):
+            for run in rows[j][k]:
+                ids[j][k].append(len(parent))
+                parent.append(len(parent))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for j in range(ny):
+        for k in range(nz):
+            a = rows[j][k]
+            for dj, dk in steps:
+                jj, kk = j + dj, k + dk
+                if not (0 <= jj < ny and 0 <= kk < nz):
+                    continue
+                b = rows[jj][kk]
+                p = r = 0
+                while p < len(a) and r < len(b):
+                    if a[p][0] <= b[r][1] + grow and b[r][0] <= a[p][1] + grow:
+                        x, y = find(ids[j][k][p]), find(ids[jj][kk][r])
+                        if x != y:
+                            parent[x] = y
+                    if a[p][1] < b[r][1]:
+                        p += 1
+                    else:
+                        r += 1
+    return len({find(x) for x in range(len(parent))})
+
+
+def topology(node, step=None):
+    """(solids, sealed voids, genus) of a reference solid (as unplaced gives it), counted on
+    a grid of cells; the step defaults to a quarter of the smallest round size, at most 1."""
+    planes, small = _grid_planes(node)
+    step = step or min(1.0, small / 4)
+    lo, hi = S.bbox(node)
+    lo, hi = [float(x) for x in lo], [float(x) for x in hi]
+    xw, yw, zw = (_walls(lo[a], hi[a], step, planes[a]) for a in range(3))
+    mid_ = lambda ws: [(ws[i] + ws[i + 1]) / 2 for i in range(len(ws) - 1)]      # noqa: E731
+    xc, yc, zc = mid_(xw), mid_(yw), mid_(zw)
+    nx, ny, nz = len(xc), len(yc), len(zc)
+    span = max(h - l for l, h in zip(lo, hi))
+    lines = Lines(node, 1e-9 * span)
+    x0 = lo[0] - span
+    M = [[0] * nz for _ in range(ny)]
+    for j, y in enumerate(yc):
+        for k, z in enumerate(zc):
+            m = 0
+            for t0, _, t1, _ in lines.chord((x0, y, z), (1.0, 0.0, 0.0)):
+                i0, i1 = bisect.bisect_right(xc, x0 + t0), bisect.bisect_left(xc, x0 + t1)
+                if i1 > i0:
+                    m |= ((1 << (i1 - i0)) - 1) << i0
+            M[j][k] = m
+
+    def g(j, k):
+        return M[j][k] if 0 <= j < ny and 0 <= k < nz else 0
+    pc = int.bit_count
+    V = E = F = C = 0
+    for j in range(ny + 1):
+        for k in range(nz + 1):
+            u = g(j - 1, k - 1) | g(j, k - 1) | g(j - 1, k) | g(j, k)
+            V += pc(u | (u << 1))
+            E += pc(u)                                              # edges along X
+            if j < ny:
+                w = g(j, k - 1) | g(j, k)
+                E += pc(w | (w << 1))                               # edges along Y
+                F += pc(w)                                          # faces across Z
+            if k < nz:
+                w = g(j - 1, k) | g(j, k)
+                E += pc(w | (w << 1))                               # edges along Z
+                F += pc(w)                                          # faces across Y
+            if j < ny and k < nz:
+                F += pc(g(j, k) | (g(j, k) << 1))                   # faces across X
+                C += pc(g(j, k))
+    chi = V - E + F - C
+    body = [[_runs(M[j][k], nx, "1") for k in range(nz)] for j in range(ny)]
+    space = [[_runs(M[j][k], nx, "0") for k in range(nz)] for j in range(ny)]
+    solids = _pieces(body, ny, nz, [(0, 1), (1, -1), (1, 0), (1, 1)], 1)
+    voids = _pieces(space, ny, nz, [(0, 1), (1, 0)], 0) - 1
+    return solids, voids, solids + voids - chi
