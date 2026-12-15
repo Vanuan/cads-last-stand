@@ -996,13 +996,46 @@ thread lies within the cylinder's height, a ridge outside its wall and a groove 
 
 ## Variable rounds, full rounds and angle chamfers
 
-- blend.fillet_variable: if the section square to the edge at s is a quarter circle of
-  radius r(s), the material taken from the edge is (1 − π/4) r(s)² per unit length, and
-  for r linear from r0 to r1 over L = 60 the integral of r² is L (r0² + r0 r1 + r1²)/3
-  (r 2 → 4: 560, so 60000 − 560 + 140π; r 1 → 5: 620, 60000 − 620 + 155π). A rolling
-  ball of changing radius is not that surface: its contact lines move toward the larger
-  end and its section square to the edge is not a circle, so it removes a little less.
-  Neither is forced by "a round from r0 to r1", so the items are `convention`.
+- blend.fillet_variable: "a round from r0 to r1" fixes the radius at the two ends of the
+  edge; how it runs between them, and what the section between the two faces is, are each
+  program's own, so the items are `convention` (recorded, not scored). Three answers are
+  right, each derived here, and the judge calls each of them exact (the item's `alts` carry
+  the second and third, with "verdict": "exact"):
+  - quarter circles, the linear law (the expected value): if the section square to the
+    edge at s is a quarter circle of radius r(s), the material taken from the edge is
+    (1 − π/4) r(s)² per unit length, and for r linear from r0 to r1 over L = 60 the
+    integral of r² is L (r0² + r0 r1 + r1²)/3 (r 2 → 4: 560, so 60000 − 560 + 140π;
+    r 1 → 5: 620, 60000 − 620 + 155π).
+  - a rolling ball, the linear law: the envelope of the balls of radius r(s) that touch
+    both faces. With u and v the distances from the two faces in the plane square to the
+    edge at x, the ball at s meets that plane in (x − s)² + (u − r)² + (v − r)² = r²,
+    r = r(s); on the envelope the derivative in s is zero too, x − s = k (r − u − v) with
+    k = (r1 − r0)/L, and putting s back in leaves (u + v − r_x)² = 2 (1 + k²) u v,
+    r_x = r(x). That is an ellipse (the balls all touch one cone, its apex on the edge's
+    line where r would be 0), tangent to the faces at the quarter circle's own points
+    (r_x, 0) and (0, r_x). In p = (u + v)/√2, q = (v − u)/√2 it reads
+    (1 − k²)(p − p0)² + (1 + k²) q² = r_x² (1 + k²)/(1 − k²), p0 = √2 r_x/(1 − k²),
+    semi-axes A = r_x √(1 + k²)/(1 − k²) and B = r_x/√(1 − k²). The piece taken at the
+    corner is the triangle up to the chord p = r_x/√2, r_x²/2, less the ellipse's cap
+    beyond that chord, A B (θ − sin θ cos θ) with cos θ = (p0 − r_x/√2)/A = √((1 + k²)/2):
+    r_x² f(k), f(k) = (1 − atan(√m)/√m)/(1 − k²), m = (1 − k²)/(1 + k²) (tan θ = √m;
+    f(0) = 1 − π/4). k is the same all along, and the end faces trim the cone, so the
+    volume taken is f(k) L (r0² + r0 r1 + r1²)/3: less than the quarter circles take, by
+    a share that grows with k² (r 2 → 4: 59879.8670 left, against 59879.8230).
+  - quarter circles, the smooth law r0 + (r1 − r0)(3t² − 2t³), t = s/L, whose slope is 0
+    at both ends: with ∫₀¹ (3t² − 2t³) dt = 1/2 and ∫₀¹ (3t² − 2t³)² dt =
+    9/5 − 2 + 4/7 = 13/35, the integral of r² is L (r0² + r0 d + 13 d²/35), d = r1 − r0.
+  A ball rolled along the smooth law has no closed form found here (its sections are not
+  conics), so it is not among them: a program that builds it, or any other law, is
+  recorded as wrong. tests/test_round.py measures all three again for every item, by rays
+  from the corner: the area of the corner piece is the integral of ρ(φ)²/2, ρ the
+  distance along the ray to the nearest of the discs the balls leave in the plane (for
+  quarter circles, the one disc of s = x), found by a golden-section search over s; Gauss
+  and Legendre's rule in φ and along the edge. Each agrees with its closed form to 1e-8
+  of the volume taken; the laws differ by 2e-5 of it or more. Results one program gave
+  for four of the new items (r 0.5 → 10, 10 → 1 and 6 → 8 on the 60 × 40 × 25 block,
+  2 → 8 on the 10 cube), compared only after the derivation, agree with the rolling
+  ball's value to within 5e-8.
 - blend.full_round: a 60 × 40 × t slab, end face x = 60 replaced by the half cylinder of
   radius t/2 about the line x = 60 − t/2, z = t/2 (the only circle tangent to the top
   and bottom faces that meets the end's place). Volume 2400t − (t/2 · t · 40 −
@@ -1019,7 +1052,8 @@ thread lies within the cylinder's height, a ridge outside its wall and a groove 
 New designs in 0.7.0 give these three families the block's sizes as well (the existing
 items keep theirs):
 - fillet_variable on an a × b × c block, the edge from (0, 0, c) to (a, 0, c): removed
-  (1 − π/4) a (r0² + r0 r1 + r1²)/3, recorded as the same convention, for eighteen blocks
+  (1 − π/4) a (r0² + r0 r1 + r1²)/3, recorded as the same convention with the same two
+  other right answers (L = a; each block has |r1 − r0| < a, so k² < 1), for eighteen blocks
   and radius pairs (a radius 0.25 to 40 on a 90 × 45 × 60 block, 30 to 34 on a 70 × 35 × 35
   one, and so on, each radius less than b and c). Where r0 = r1 the round is a plain one,
   forced, and those two items (radius 3 on the 60 × 40 × 25 block, 12 on a 30 cube) are

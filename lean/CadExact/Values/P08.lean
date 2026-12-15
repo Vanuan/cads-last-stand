@@ -5,6 +5,30 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `776/625 + 339/5000*pi`, first used by `combo.fillet_shell.630c11f246`. -/
+theorem v_37dffd4a708d : Encloses (72729999095669399 / 50000000000000000) (145459998191338799 / 100000000000000000) (776 / 625) (339 / 5000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `67590`, first used by `mold.split.fadfb78c67`. -/
+theorem v_37e1881e1df8 : Encloses (67590) (67590) (67590) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `240804379330121/1875312512500000`, first used by `sketch.taper.b07a8b385e`. -/
+theorem v_37e51fe903f0 : Encloses (128407600186649423 / 1000000000000000000) (8025475011665589 / 62500000000000000) (240804379330121 / 1875312512500000) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `249/250`, first used by `contact.flush.a6a6e25a41`. -/
+theorem v_37e523b9dc6f : Encloses (249 / 250) (249 / 250) (249 / 250) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `24000 + 35/4*pi`, first used by `link.follow.648609a60b`. -/
+theorem v_37f5479fcc98 : Encloses (120137444678594553 / 5000000000000) (240274889357189107 / 10000000000000) (24000) (35 / 4) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `3549328493335533333/250000000000000*pi + 3840*pi^2`, first used by `isect.sphere_torus.9bb72e9d1b`. -/
+theorem v_37f7b4e0c783 : Encloses (51563411362214063 / 625000000000) (825014581795425009 / 10000000000000) (0) (3549328493335533333 / 250000000000000) (3840) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `883502169997400001/125000000000000*pi`, first used by `chain.chamfer_cap.3df3e68850`. -/
 theorem v_37f95fe27751 : Encloses (111024157067778899 / 5000000000000) (222048314135557799 / 10000000000000) (0) (883502169997400001 / 125000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -779,30 +803,6 @@ theorem v_3ec15d6147b3 : Encloses (79000000026333333 / 5000000000000) (158000000
 
 /-- `12502544/125`, first used by `isect.cone_ball.6692a15845`. -/
 theorem v_3ec9fb941c60 : Encloses (12502544 / 125) (12502544 / 125) (12502544 / 125) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `74723/3000000*pi - 7581/2000000*pi^2`, first used by `chain.boss.04f5e54952`. -/
-theorem v_3ece3802ed1f : Encloses (81678014271468319 / 2000000000000000000) (102097517839335399 / 2500000000000000000) (0) (74723 / 3000000) (-(7581 / 2000000)) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `9600000000 + 1999999998000000001/2500000000*pi`, first used by `asm.socket.ad80252d99`. -/
-theorem v_3ed8b0f7e7e2 : Encloses (30283185300896401 / 2500000) (24226548240717121 / 2000000) (9600000000) (1999999998000000001 / 2500000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `5050 + 213*pi`, first used by `config.table.986e9f44b0`. -/
-theorem v_3edd35adf602 : Encloses (114383184704292519 / 20000000000000) (142978980880365649 / 25000000000000) (5050) (213) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `1857/31250`, first used by `offset.shell_box.432686618f`. -/
-theorem v_3eea9072761a : Encloses (1857 / 31250) (1857 / 31250) (1857 / 31250) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `-202304`, first used by `pattern.circular.ec833de455`. -/
-theorem v_3eee5defa510 : Encloses (-(202304)) (-(202304)) (-(202304)) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `1800`, first used by `surface.offset.d4c7d25ee1`. -/
-theorem v_3efeb2831429 : Encloses (1800) (1800) (1800) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

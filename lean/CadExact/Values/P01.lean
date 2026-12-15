@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `266500000*pi + 52000000*pi^2`, first used by `surface.sweep.45f8007a75`. -/
+theorem v_06b5cac79f15 : Encloses (67522693551916327 / 50000000) (27009077420766531 / 20000000) (0) (266500000) (52000000) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `59999952000000`, first used by `offset.face.b75d36f61a`. -/
 theorem v_06b7612a2b9b : Encloses (59999952000000) (59999952000000) (59999952000000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -299,6 +303,10 @@ theorem v_09a0b6946135 : Encloses (12407999997700) (124079999977000001 / 10000) 
 
 /-- `520069993/62500000000*pi`, first used by `chain.boss.8c00f676a4`. -/
 theorem v_09a3968dae61 : Encloses (261415691097807231 / 10000000000000000000) (2042310086701619 / 78125000000000000) (0) (520069993 / 62500000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `61826/7 + 2687/14*pi`, first used by `blend.fillet_variable.cca2601f71`. -/
+theorem v_09a6a08a8e85 : Encloses (943524710429969817 / 100000000000000) (471762355214984909 / 50000000000000) (61826 / 7) (2687 / 14) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 /-- `9600 + 656*pi`, first used by `asm.socket.8043bf1952`. -/
@@ -795,14 +803,6 @@ theorem v_0dc5ad612b11 : Encloses (50000063 / 1000) (50000063 / 1000) (50000063 
 
 /-- `546/15625`, first used by `chain.tray.5c2cb70c62`. -/
 theorem v_0dca662b61aa : Encloses (546 / 15625) (546 / 15625) (546 / 15625) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `270000000000*pi`, first used by `surface.extend.e9e6a83eec`. -/
-theorem v_0dce4085a6bd : Encloses (424115008234622087 / 500000) (33929200658769767 / 40000) (0) (270000000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `17384040000000*pi`, first used by `chain.cone_cap.1e5af711c2`. -/
-theorem v_0de0871554f2 : Encloses (136533930884277773 / 2500) (546135723537111093 / 10000) (0) (17384040000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

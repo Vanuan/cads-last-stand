@@ -8,7 +8,10 @@ across a thin face, and a chamfer given by a distance and an angle.
   square to the edge and a rolling ball of changing radius (the envelope of the balls)
   touch the faces along the same two lines and differ in between, by a little that grows
   with the slope of r. Both are tangent to the faces, and programs document either. So
-  these items are `convention`: the quarter-circle value is recorded, not scored.
+  these items are `convention`: recorded, not scored. Each law a program documents is a
+  right answer: the quarter-circle value is the expected one, and the rolling ball of the
+  linear law (its envelope is a cone) and the smooth law r0 + (r1 - r0)(3t^2 - 2t^3) with
+  quarter-circle sections are alternatives the judge calls exact (docs/DERIVATIONS.md).
 - blend.full_round: the thin end face of a slab replaced by a half cylinder tangent to
   both broad faces (`full_round`, a step of its own: the radius is not given, it is
   whatever touches the three faces). Degenerate in the corpus's sense: the middle face
@@ -20,7 +23,7 @@ across a thin face, and a chamfer given by a distance and an angle.
 from fractions import Fraction as Q
 
 from . import solid as S
-from .exact import PI, q
+from .exact import PI, q, sqrt, atan
 from .fam_base import family, box_step, box_area, fmt
 from .item import Core, D, P, pick
 
@@ -43,7 +46,8 @@ VARIABLE = [("60", "40", "25", "3", "3"), ("60", "40", "25", "0.5", "10"), ("60"
         + [dict(ONE, a=a, b=b, c=c, r0=r0, r1=r1, _since="0.7.0") for a, b, c, r0, r1 in VARIABLE],
         "A round along the block's top front edge whose radius runs linearly from r0 at x = 0 to r1 "
         "at x = 60: the quarter-circle-section value (1 - pi/4) * integral r^2, recorded as a "
-        "convention (a rolling ball of changing radius gives a little less).")
+        "convention; the rolling ball of the same law (a little less) and the smooth law are "
+        "right too.")
 def fillet_variable(r0, r1, a=None, b=None, c=None):
     if a is not None:
         return _fillet_variable(a, b, c, r0, r1)
@@ -55,7 +59,28 @@ def fillet_variable(r0, r1, a=None, b=None, c=None):
             "(0, 0, 25) to %s at (60, 0, 25)." % (BLOCK, fmt(r0), fmt(r1)))
     return Core("blend.fillet_variable", SUB, dict(r0=r0, r1=r1), text, [box_step("A", (0, 0, 0), (60, 40, 25)), step],
                 "convention", volume=q(60000) - removed, area_hi=q(box_area(60, 40, 25)),
-                traps={"noop": q(60000)})
+                traps={"noop": q(60000)}, alts=_laws(Q(60), r0, r1, q(60000)))
+
+
+def _laws(a, r0, r1, v0):
+    """The other documented laws of a round whose radius runs from r0 to r1 along an edge a
+    long, each a right answer the judge calls exact (docs/DERIVATIONS.md):
+    - the rolling ball: the envelope of the balls of radius r0 + (r1 - r0) s / a that touch
+      both faces, a cone; its section square to the edge is an ellipse arc, and the area
+      between it and the corner is r^2 f(k), k = (r1 - r0) / a, with
+      f(k) = (1 - atan(sqrt(m)) / sqrt(m)) / (1 - k^2), m = (1 - k^2) / (1 + k^2);
+    - the smooth law r0 + (r1 - r0)(3t^2 - 2t^3), t = s / a, with quarter-circle sections:
+      the integral of r^2 is a (r0^2 + r0 d + 13 d^2 / 35), d = r1 - r0."""
+    k = Q(r1 - r0) / a
+    if not k * k < 1:
+        raise ValueError("the radius changes faster than the edge is long")
+    m = (1 - k * k) / (1 + k * k)
+    f = (1 - atan(sqrt(m)) / sqrt(m)) / (1 - k * k)
+    rolling = v0 - f * (a * (r0 * r0 + r0 * r1 + r1 * r1) / 3)
+    d = r1 - r0
+    smooth = a * (r0 * r0 + r0 * d + Q(13, 35) * d * d)
+    return {"rolling ball": {"bodies": 1, "volume": rolling, "verdict": "exact"},
+            "smooth law": {"bodies": 1, "volume": v0 - (smooth - PI * smooth / 4), "verdict": "exact"}}
 
 
 def _fillet_variable(a, b, c, r0, r1):
@@ -73,7 +98,7 @@ def _fillet_variable(a, b, c, r0, r1):
     v0 = q(a * b * c)
     if r0 != r1:
         return Core("blend.fillet_variable", SUB, params, text, build, "convention", volume=v0 - removed,
-                    area_hi=q(box_area(a, b, c)), traps={"noop": v0})
+                    area_hi=q(box_area(a, b, c)), traps={"noop": v0}, alts=_laws(a, r0, r1, v0))
     # a plain round: the block less the square corner strip, with a quarter cylinder put back
     r = r0
     ref = S.union(S.box((0, 0, 0), (a, b, c - r)), S.box((0, r, 0), (a, b, c)),

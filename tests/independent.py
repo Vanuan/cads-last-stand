@@ -867,6 +867,99 @@ def edge_length(node, p, margin):
     return None, 0.0
 
 
+def gauss_legendre(n):
+    """Nodes and weights of Gauss and Legendre's n-point rule on [0, 1], the nodes found by
+    Newton's method on the Legendre polynomial."""
+    xs, ws = [], []
+    for i in range(1, n + 1):
+        x = math.cos(math.pi * (i - 0.25) / (n + 0.5))
+        for _ in range(100):
+            p0, p1 = 1.0, x
+            for k in range(2, n + 1):
+                p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+            dp = n * (x * p1 - p0) / (x * x - 1)
+            step = p1 / dp
+            x -= step
+            if abs(step) < 1e-16:
+                break
+        xs.append((1 - x) / 2)
+        ws.append(1 / ((1 - x * x) * dp * dp))
+    return xs, ws
+
+
+def round_removed(a, r, rolling, nx=8, nphi=96):
+    """The volume a round takes from a straight edge a long between two faces at a right
+    angle, its radius r(s) at the distance s along the edge from its start.
+
+    In the plane square to the edge at x, with u and v the distances from the two faces,
+    a ball of radius r(s) touching both faces at s leaves a disc of radius
+    sqrt(r(s)^2 - (x - s)^2) about (r(s), r(s)). The material taken is the part of the
+    corner no disc reaches: with circular sections only the disc of s = x counts; with a
+    rolling ball, every s at which r is positive (the law carried on past the ends, as the
+    end faces trim it). A ray from the corner at the angle phi enters a disc where
+    rho^2 - 2 rho r (cos phi + sin phi) + r^2 + (x - s)^2 = 0; the corner piece reaches the
+    nearest entry over the discs, found by golden-section search over s (the balls the ray
+    can meet are an interval about x, its ends found by bisection). Its area is the
+    integral of rho^2 / 2 over phi, with phi = pi/4 (1 - cos pi t) so the integrand has no
+    square-root end; Gauss and Legendre's rule in t, then in x."""
+    X, WX = gauss_legendre(nx)
+    T, WT = gauss_legendre(nphi)
+    g = (math.sqrt(5) - 1) / 2
+    total = 0.0
+    for x0, wx in zip(X, WX):
+        x = x0 * a
+        area = 0.0
+        for t, wt in zip(T, WT):
+            phi = math.pi / 4 * (1 - math.cos(math.pi * t))
+            dphi = math.pi ** 2 / 4 * math.sin(math.pi * t)
+            cs, w2 = math.cos(phi) + math.sin(phi), math.sin(2 * phi)
+
+            def entry(s):
+                rs = r(s)
+                d = rs * rs * w2 - (x - s) ** 2
+                return INF if rs <= 0 or d < 0 else rs * cs - math.sqrt(d)
+            if not rolling:
+                rho = entry(x)
+            else:
+                def meets(s):
+                    rs = r(s)
+                    return rs > 0 and rs * rs * w2 >= (x - s) ** 2
+                ends = []
+                for sign in (-1, 1):
+                    step = max(r(x), 1e-12) * 1e-3
+                    good, bad = x, x + sign * step
+                    while meets(bad):
+                        good, step = bad, step * 2
+                        bad = x + sign * step
+                    for _ in range(200):
+                        mid_ = (good + bad) / 2
+                        if mid_ in (good, bad):
+                            break
+                        if meets(mid_):
+                            good = mid_
+                        else:
+                            bad = mid_
+                    ends.append(good)
+                p, q = min(ends), max(ends)
+                c1, c2 = q - g * (q - p), p + g * (q - p)
+                f1, f2 = entry(c1), entry(c2)
+                for _ in range(200):
+                    if f1 < f2:
+                        q, c2, f2 = c2, c1, f1
+                        c1 = q - g * (q - p)
+                        f1 = entry(c1)
+                    else:
+                        p, c1, f1 = c1, c2, f2
+                        c2 = p + g * (q - p)
+                        f2 = entry(c2)
+                    if q - p < 1e-15 * (abs(p) + abs(q) + 1):
+                        break
+                rho = min(f1, f2, entry(p), entry(q))
+            area += wt * dphi * rho * rho / 2
+        total += wx * a * area
+    return total
+
+
 def _least_squares(A, b):
     """The least-squares solution of A x = b by the normal equations (Gauss and Jordan)."""
     m = len(A[0])

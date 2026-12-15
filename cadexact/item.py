@@ -120,7 +120,10 @@ class Core:
         self.bbox = None if bbox is None else (tuple(Q(v) for v in bbox[0]), tuple(Q(v) for v in bbox[1]))
         self.bodies = bodies
         self.stages = stages            # volume after each build step, or None
-        self.alts = alts or {}          # name -> {"volume": X, "bodies": n, "area": X}
+        # name -> {"volume": X, "bodies": n}, an answer the judge accepts in place of the expected
+        # one; with "verdict": "exact", another right answer (a round by another documented law),
+        # judged exact
+        self.alts = alts or {}
         self.traps = traps or {}        # name -> X: volumes a known wrong outcome would give
         self.deltas = deltas or []      # (name, reference solid, exact volume[, root box])
         self.numeric = numeric          # False: too thin for the sampling cross-check

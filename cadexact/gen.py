@@ -132,6 +132,8 @@ def make_item(fam, core, scale, pose, orbit, design=None):
             a = {"bodies": alt["bodies"]}
             if "volume" in alt:
                 a["volume"] = measure(alt["volume"])
+            if "verdict" in alt:
+                a["verdict"] = alt["verdict"]
             it["alts"][name] = a
         # how far, in bands, the nearest known wrong volume is from the right one
         wrong = [v for v in core.traps.values()]

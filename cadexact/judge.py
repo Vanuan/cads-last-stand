@@ -6,7 +6,10 @@ from today's corpus, every time. With two or more files the report ends with the
 where the programs agree with each other and not with the corpus.
 
 Verdicts for a built result:
-  exact         the right number of bodies and a volume inside the item's band
+  exact         the right number of bodies and a volume inside the item's band; or the
+                volume of another right answer the item names among its `alts` with
+                "verdict": "exact" (a round by another documented radius law), with a note
+                naming it
   snapped       the body a tolerance-sized feature leaves when it is merged away; nothing
                 at all, when the whole result is nowhere thicker than the tolerance
   split         the right volume in a different number of bodies (non-manifold contact)
@@ -117,7 +120,11 @@ def judge(item, obs):
             else:
                 for name, alt in item.get("alts", {}).items():
                     if bodies == alt["bodies"] and _within(vol, alt.get("volume", exp["volume"]), band):
-                        out["verdict"] = name
+                        # an alternative is a verdict of its own, or another right answer
+                        out["verdict"] = alt.get("verdict", name)
+                        if out["verdict"] == "exact":
+                            out["digits"] = digits(vol, alt["volume"])
+                            out["notes"].append("the %s value" % name)
                         break
                 else:
                     out["verdict"] = "wrong"
