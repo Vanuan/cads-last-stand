@@ -8,7 +8,10 @@ from .fam_base import (family, box_step, cyl_step, cone_step, sphere_step, torus
 
 @family("prim.box", "primitive", ["a", "b", "c"],
         [dict(a="60", b="40", c="25"), dict(a="10", b="10", c="10"),
-         dict(a="400", b="0.4", c="0.4"), dict(a="0.3", b="80", c="125")],
+         dict(a="400", b="0.4", c="0.4"), dict(a="0.3", b="80", c="125"),
+         # 0.7.0: a wafer thin along Z, a square column, and sides with many decimals
+         dict(a="90", b="70", c="0.05", _since="0.7.0"), dict(a="25", b="25", c="150", _since="0.7.0"),
+         dict(a="12.345", b="6.789", c="31.4159", _since="0.7.0")],
         "The baseline: if a block is wrong, nothing else can be trusted.")
 def prim_box(a, b, c):
     return Core("prim.box", "primitive", dict(a=a, b=b, c=c),
@@ -20,7 +23,9 @@ def prim_box(a, b, c):
 
 @family("prim.cylinder", "primitive", ["r", "h"],
         [dict(r="5", h="20", axis="+z"), dict(r="5", h="20", axis="+x"), dict(r="5", h="20", axis="+y"),
-         dict(r="0.5", h="500", axis="+z"), dict(r="200", h="0.4", axis="+z")],
+         dict(r="0.5", h="500", axis="+z"), dict(r="200", h="0.4", axis="+z"),
+         # 0.7.0: a disc standing on its rim along X, a rod along Y
+         dict(r="30", h="2.5", axis="+x", _since="0.7.0"), dict(r="1.5", h="60", axis="+y", _since="0.7.0")],
         "One periodic face with a seam; needle and coin proportions.")
 def prim_cylinder(r, h, axis):
     v = PI * r * r * h
@@ -46,7 +51,10 @@ def prim_sphere(r):
 
 @family("prim.cone", "primitive", ["r0", "r1", "h"],
         [dict(r0="6", r1="3", h="4"), dict(r0="3", r1="0", h="4"), dict(r0="8", r1="2", h="30"),
-         dict(r0="0.9", r1="0.15", h="300")],
+         dict(r0="0.9", r1="0.15", h="300"),
+         # 0.7.0: wider at the top, an apex at the base, and a taper of 1 in 2000
+         dict(r0="2", r1="7", h="5", _since="0.7.0"), dict(r0="0", r1="5", h="12", _since="0.7.0"),
+         dict(r0="10", r1="9.99", h="20", _since="0.7.0")],
         "A frustum, a cone with an apex, and a needle cone.")
 def prim_cone(r0, r1, h):
     v = PI * h * (r0 * r0 + r0 * r1 + r1 * r1) / 3
@@ -62,7 +70,11 @@ def prim_cone(r0, r1, h):
 
 
 @family("prim.torus", "primitive", ["R", "r"],
-        [dict(R="30", r="8"), dict(R="10", r="9.5"), dict(R="200", r="0.2")],
+        [dict(R="30", r="8"), dict(R="10", r="9.5"), dict(R="200", r="0.2"),
+         # 0.7.0: the hole as wide as the tube, the hole a fifth of the tube, a thin ring, and
+         # a small one whose hole is 1 across
+         dict(R="12", r="6", _since="0.7.0"), dict(R="6", r="5", _since="0.7.0"),
+         dict(R="50", r="2", _since="0.7.0"), dict(R="1.4", r="0.9", _since="0.7.0")],
         "A doubly periodic face; a fat torus whose hole nearly closes, and a wire ring.")
 def prim_torus(R, r):
     v = 2 * PI * PI * R * r * r

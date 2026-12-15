@@ -1,0 +1,432 @@
+"""Second methods for the expected values of the designs added in 0.7.0.
+
+Nothing here reads a closed form. Every check starts from the item as the corpus file
+holds it (its reference solid, or its build recipe) and measures the body again another
+way; the closed form is then compared with that measurement.
+
+Volume: the proven subdivision bracket of cadexact.solid and the line integration of
+cadexact.numeric, as `python -m cadexact.verify` runs them, but held here to 0.1%.
+
+Area: lines along X, along Y and along Z through the middles of a fine grid over the body's
+bounding box. A line along the unit vector e_i crosses the boundary where it enters or
+leaves the body; give each crossing the weight w = 1 / (|n_x| + |n_y| + |n_z|), n the
+unit normal there. Over all lines along e_i the weights add up to the integral of
+w |n_i| over the surface (Cauchy and Crofton: a surface element dS is crossed by lines
+along e_i of total cross-section |n_i| dS), so over the three directions they add up to
+the integral of w (|n_x| + |n_y| + |n_z|) = 1: the area. The weight is never more than 1,
+so no face, however it is turned, is counted by a few lines with a large weight. The
+crossings and their normals are found with their own line-primitive formulas here, not
+cadexact.numeric's.
+"""
+import math
+from fractions import Fraction as Q
+
+from cadexact import numeric
+from cadexact import solid as S
+
+INF = float("inf")
+GOLD = 0.6180339887498949      # grid offsets that put no line on a rational coordinate
+SILVER = 0.4142135623730951
+
+
+# --- lines against primitives, with the normal at each end ------------------------------
+
+def _roots2(a, b, c):
+    """Real roots of a t^2 + b t + c = 0, sorted (none for a double root)."""
+    if abs(a) < 1e-300:
+        if abs(b) < 1e-300:
+            return []
+        return [-c / b]
+    disc = b * b - 4 * a * c
+    if disc <= 0:
+        return []
+    s = math.sqrt(disc)
+    q = -(b + s) / 2 if b >= 0 else -(b - s) / 2
+    r = sorted((q / a, c / q if q != 0 else -b / a))
+    return r
+
+
+def _inside_quad(a, b, c):
+    """[(t0, t1)] where a t^2 + b t + c <= 0 and a > 0; ([] or the whole line otherwise)."""
+    if abs(a) < 1e-300:
+        if abs(b) < 1e-300:
+            return [(-INF, INF)] if c <= 0 else []
+        t = -c / b
+        return [(-INF, t)] if b > 0 else [(t, INF)]
+    r = _roots2(a, b, c)
+    if len(r) < 2:
+        return [] if a > 0 else [(-INF, INF)]
+    if a > 0:
+        return [(r[0], r[1])]
+    return [(-INF, r[0]), (r[1], INF)]
+
+
+def _box(n, o, d):
+    lo, hi = n[1], n[2]
+    t0, t1, n0, n1 = -INF, INF, None, None
+    for i in range(3):
+        if abs(d[i]) < 1e-300:
+            if not lo[i] <= o[i] <= hi[i]:
+                return []
+            continue
+        a, b = (lo[i] - o[i]) / d[i], (hi[i] - o[i]) / d[i]
+        if a > b:
+            a, b = b, a
+        e = [0.0, 0.0, 0.0]
+        e[i] = 1.0
+        if a > t0:
+            t0, n0 = a, tuple(e)
+        if b < t1:
+            t1, n1 = b, tuple(e)
+    return [(t0, n0, t1, n1)] if t0 < t1 else []
+
+
+def _sphere(n, o, d):
+    r = n[1]
+    iv = _inside_quad(d[0] * d[0] + d[1] * d[1] + d[2] * d[2],
+                      2 * (o[0] * d[0] + o[1] * d[1] + o[2] * d[2]),
+                      o[0] * o[0] + o[1] * o[1] + o[2] * o[2] - r * r)
+    out = []
+    for a, b in iv:
+        pa = tuple(o[k] + a * d[k] for k in range(3))
+        pb = tuple(o[k] + b * d[k] for k in range(3))
+        out.append((a, pa, b, pb))
+    return out
+
+
+def _clip_slab(iv, o, d, h):
+    """Clip (t0, n0, t1, n1) intervals to 0 <= z <= h; the slab's faces have normal Z."""
+    if abs(d[2]) < 1e-300:
+        if not 0 <= o[2] <= h:
+            return []
+        return iv
+    a, b = (0 - o[2]) / d[2], (h - o[2]) / d[2]
+    if a > b:
+        a, b = b, a
+    z = (0.0, 0.0, 1.0)
+    out = []
+    for t0, n0, t1, n1 in iv:
+        if a > t0:
+            t0, n0 = a, z
+        if b < t1:
+            t1, n1 = b, z
+        if t0 < t1:
+            out.append((t0, n0, t1, n1))
+    return out
+
+
+def _cone(n, o, d):
+    if n[0] == "cyl":
+        r0, k, h = n[1], 0.0, n[2]
+    else:
+        r0, h = n[1], n[3]
+        k = (n[2] - n[1]) / h
+    rz, dz = r0 + k * o[2], k * d[2]
+    iv = _inside_quad(d[0] * d[0] + d[1] * d[1] - dz * dz,
+                      2 * (o[0] * d[0] + o[1] * d[1] - rz * dz),
+                      o[0] * o[0] + o[1] * o[1] - rz * rz)
+
+    def side(t):
+        if t in (-INF, INF):
+            return None
+        x, y, z = (o[i] + t * d[i] for i in range(3))
+        return (x, y, -(r0 + k * z) * k)
+    return _clip_slab([(a, side(a), b, side(b)) for a, b in iv], o, d, h)
+
+
+def _torus(n, o, d):
+    R, r = n[1], n[2]
+
+    def normal(t):
+        x, y, z = (o[i] + t * d[i] for i in range(3))
+        rho = math.hypot(x, y)
+        if rho == 0:
+            return (0.0, 0.0, 1.0)
+        return ((rho - R) * x / rho, (rho - R) * y / rho, z)
+
+    def g(t):
+        x, y, z = (o[i] + t * d[i] for i in range(3))
+        return (math.hypot(x, y) - R) ** 2 + z * z - r * r
+
+    if abs(d[0]) < 1e-12 and abs(d[1]) < 1e-12:
+        # along the axis: one interval, from the tube's section at this distance from it
+        rho = math.hypot(o[0], o[1])
+        s = r * r - (rho - R) ** 2
+        if s <= 0:
+            return []
+        w = math.sqrt(s)
+        a, b = (-w - o[2]) / d[2], (w - o[2]) / d[2]
+        if a > b:
+            a, b = b, a
+        return [(a, normal(a), b, normal(b))]
+    if abs(d[2]) < 1e-12:
+        # across the axis, at height z: rho between R - w and R + w
+        s = r * r - o[2] * o[2]
+        if s <= 0:
+            return []
+        w = math.sqrt(s)
+        A = d[0] * d[0] + d[1] * d[1]
+        B = 2 * (o[0] * d[0] + o[1] * d[1])
+        C = o[0] * o[0] + o[1] * o[1]
+        outer = _inside_quad(A, B, C - (R + w) ** 2)
+        if not outer:
+            return []
+        if R - w <= 0:
+            iv = outer
+        else:
+            inner = _inside_quad(A, B, C - (R - w) ** 2)
+            iv = [(p, q) for p, q in _plain_diff(outer, inner)]
+        return [(a, normal(a), b, normal(b)) for a, b in iv]
+    # any other direction: the roots of the quartic, isolated between the roots of its
+    # derivatives, and each stretch between two roots kept when its middle is inside
+    A = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
+    B = 2 * (o[0] * d[0] + o[1] * d[1] + o[2] * d[2])
+    C = o[0] * o[0] + o[1] * o[1] + o[2] * o[2] + R * R - r * r
+    Ax = d[0] * d[0] + d[1] * d[1]
+    Bx = 2 * (o[0] * d[0] + o[1] * d[1])
+    Cx = o[0] * o[0] + o[1] * o[1]
+    c = [C * C - 4 * R * R * Cx, 2 * B * C - 4 * R * R * Bx, B * B + 2 * A * C - 4 * R * R * Ax,
+         2 * A * B, A * A]
+    roots = _poly_roots(c)
+    out = []
+    for a, b in zip(roots, roots[1:]):
+        if b > a and g((a + b) / 2) < 0:
+            out.append((a, normal(a), b, normal(b)))
+    return out
+
+
+def _poly_eval(c, t):
+    v = 0.0
+    for x in reversed(c):
+        v = v * t + x
+    return v
+
+
+def _poly_roots(c):
+    """Real roots of the polynomial sum c[k] t^k (degree <= 4, leading coefficient > 0)."""
+    while len(c) > 1 and c[-1] == 0:
+        c = c[:-1]
+    if len(c) <= 1:
+        return []
+    if len(c) == 2:
+        return [-c[0] / c[1]]
+    if len(c) == 3:
+        return _roots2(c[2], c[1], c[0])
+    dc = [k * c[k] for k in range(1, len(c))]
+    crit = _poly_roots(dc)
+    # a bound on the roots (Cauchy)
+    lead = abs(c[-1])
+    bound = 1 + max(abs(x) / lead for x in c[:-1])
+    pts = [-bound] + [x for x in crit if -bound < x < bound] + [bound]
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        fa, fb = _poly_eval(c, a), _poly_eval(c, b)
+        if fa == 0:
+            out.append(a)
+            continue
+        if fa * fb > 0:
+            continue
+        for _ in range(200):
+            m = (a + b) / 2
+            if m in (a, b):
+                break
+            fm = _poly_eval(c, m)
+            if (fm < 0) == (fa < 0):
+                a, fa = m, fm
+            else:
+                b = m
+        out.append((a + b) / 2)
+    return sorted(out)
+
+
+def _plain_diff(a, b):
+    out = list(a)
+    for y in b:
+        nxt = []
+        for x in out:
+            if y[1] <= x[0] or y[0] >= x[1]:
+                nxt.append(x)
+                continue
+            if x[0] < y[0]:
+                nxt.append((x[0], y[0]))
+            if y[1] < x[1]:
+                nxt.append((y[1], x[1]))
+        out = nxt
+    return out
+
+
+def _half(n, o, d):
+    nv, dd = n[1], n[2]
+    nd = nv[0] * d[0] + nv[1] * d[1] + nv[2] * d[2]
+    no = nv[0] * o[0] + nv[1] * o[1] + nv[2] * o[2]
+    if abs(nd) < 1e-300:
+        return [(-INF, None, INF, None)] if no <= dd else []
+    t = (dd - no) / nd
+    return [(-INF, None, t, nv)] if nd > 0 else [(t, nv, INF, None)]
+
+
+class Lines:
+    """A reference solid compiled for lines, with an absolute tolerance for coincident ends."""
+
+    def __init__(self, node, eps):
+        self.c = numeric.compile_node(node)
+        self.eps = eps
+
+    def chord(self, o, d):
+        return self._chord(self.c, o, d)
+
+    def _chord(self, n, o, d):
+        k = n[0]
+        if k == "box":
+            return _box(n, o, d)
+        if k == "sphere":
+            return _sphere(n, o, d)
+        if k in ("cyl", "cone"):
+            return _cone(n, o, d)
+        if k == "torus":
+            return _torus(n, o, d)
+        if k == "half":
+            return _half(n, o, d)
+        if k == "union":
+            out = []
+            for ch in n[1]:
+                out = self._union(out, self._chord(ch, o, d))
+            return out
+        if k == "inter":
+            out = [(-INF, None, INF, None)]
+            for ch in n[1]:
+                out = self._inter(out, self._chord(ch, o, d))
+                if not out:
+                    return []
+            return out
+        if k == "diff":
+            a = self._chord(n[1], o, d)
+            return self._diff(a, self._chord(n[2], o, d)) if a else []
+        if k == "scale":
+            s = n[1]
+            iv = self._chord(n[2], (o[0] / s[0], o[1] / s[1], o[2] / s[2]),
+                             (d[0] / s[0], d[1] / s[1], d[2] / s[2]))
+            f = lambda v: None if v is None else (v[0] / s[0], v[1] / s[1], v[2] / s[2])
+            return [(a, f(na), b, f(nb)) for a, na, b, nb in iv]
+        if k == "pose":
+            Mt, t = n[1], n[2]
+            p = (o[0] - t[0], o[1] - t[1], o[2] - t[2])
+            o2 = tuple(Mt[i][0] * p[0] + Mt[i][1] * p[1] + Mt[i][2] * p[2] for i in range(3))
+            d2 = tuple(Mt[i][0] * d[0] + Mt[i][1] * d[1] + Mt[i][2] * d[2] for i in range(3))
+            iv = self._chord(n[3], o2, d2)
+
+            def back(v):            # M v, with M the transpose of the stored Mt
+                if v is None:
+                    return None
+                return tuple(Mt[0][i] * v[0] + Mt[1][i] * v[1] + Mt[2][i] * v[2] for i in range(3))
+            return [(a, back(na), b, back(nb)) for a, na, b, nb in iv]
+        raise ValueError(k)
+
+    def _union(self, a, b):
+        out = []
+        for x in sorted(a + b, key=lambda v: v[0]):
+            if out and x[0] <= out[-1][2] + self.eps:
+                if x[2] > out[-1][2]:
+                    out[-1] = (out[-1][0], out[-1][1], x[2], x[3])
+            else:
+                out.append(x)
+        return out
+
+    def _inter(self, a, b):
+        out = []
+        for x in a:
+            for y in b:
+                lo = (x[0], x[1]) if x[0] >= y[0] else (y[0], y[1])
+                hi = (x[2], x[3]) if x[2] <= y[2] else (y[2], y[3])
+                if hi[0] - lo[0] > self.eps:
+                    out.append((lo[0], lo[1], hi[0], hi[1]))
+        return sorted(out, key=lambda v: v[0])
+
+    def _diff(self, a, b):
+        out = a
+        e = self.eps
+        for y in b:
+            nxt = []
+            for x in out:
+                if y[2] <= x[0] + e or y[0] >= x[2] - e:
+                    nxt.append(x)
+                    continue
+                if y[0] - x[0] > e:
+                    nxt.append((x[0], x[1], y[0], y[1]))
+                if x[2] - y[2] > e:
+                    nxt.append((y[2], y[3], x[2], x[3]))
+            out = nxt
+        return out
+
+
+def _weight(n):
+    if n is None:
+        raise ValueError("a crossing with no surface: the body is not bounded")
+    s = abs(n[0]) + abs(n[1]) + abs(n[2])
+    return math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) / s
+
+
+def _in(p, box):
+    return all(box[0][i] <= p[i] < box[1][i] for i in range(3))
+
+
+def area(node, n=240, root=None, zoom=()):
+    """The surface area of a reference solid (a float): crossings of lines along X, Y and Z
+    through the middles of an n x n grid on each face of its bounding box, weighted as in
+    the module's docstring.
+
+    `zoom` is a list of disjoint boxes (lo, hi, m) around features too small for that grid:
+    the part of the surface inside a box is measured by its own m x m grid of lines over
+    the box, and the coarse lines count only crossings outside every box."""
+    b = root or S.bbox(node)
+    lo = [float(x) for x in b[0]]
+    hi = [float(x) for x in b[1]]
+    span = max(h - l for l, h in zip(lo, hi))
+    lines = Lines(node, 1e-9 * span)
+    boxes = [([float(x) for x in z[0]], [float(x) for x in z[1]]) for z in zoom]
+    regions = [(lo, hi, n, None)] + [(bx[0], bx[1], z[2], bx) for bx, z in zip(boxes, zoom)]
+    total = 0.0
+    for rlo, rhi, m, own in regions:
+        for ax in range(3):
+            u, v = (ax + 1) % 3, (ax + 2) % 3
+            du, dv = (rhi[u] - rlo[u]) / m, (rhi[v] - rlo[v]) / m
+            d = [0.0, 0.0, 0.0]
+            d[ax] = 1.0
+            d = tuple(d)
+            o = [0.0, 0.0, 0.0]
+            o[ax] = lo[ax] - span
+            part = 0.0
+            for i in range(m):
+                o[u] = rlo[u] + (i + GOLD) * du
+                for j in range(m):
+                    o[v] = rlo[v] + (j + SILVER) * dv
+                    for t0, n0, t1, n1 in lines.chord(tuple(o), d):
+                        for t, nv in ((t0, n0), (t1, n1)):
+                            if boxes:
+                                p = list(o)
+                                p[ax] += t
+                                if own is None and any(_in(p, bx) for bx in boxes):
+                                    continue
+                                if own is not None and not _in(p, own):
+                                    continue
+                            part += _weight(nv)
+            total += part * du * dv
+    return total
+
+
+def volume(node, root=None):
+    """(proven lower bound, proven upper bound, line integral) of a reference solid's volume."""
+    lo, hi = S.volume_bounds(node, 6000, root)
+    return lo, hi, numeric.volume(node, root=root)
+
+
+def unplaced(ref_json):
+    node = S.from_json(ref_json)
+    while node[0] == "pose":
+        node = node[3]
+    return node
+
+
+def mid(m):
+    """The middle of a measure's certified bounds, as a float."""
+    return (float(Q(m["lo"])) + float(Q(m["hi"]))) / 2

@@ -29,6 +29,13 @@ at the end.
 | circular segment, chord at distance d from the centre of radius r | r² acos(d/r) − d √(r² − d²) | |
 | lens of two circles of radius r, centres p apart | 2 r² acos(p / 2r) − (p/2) √(4r² − p²) | |
 
+The primitives added in 0.7.0 are these formulas at new proportions: blocks 90 × 70 × 0.05,
+25 × 25 × 150 and 12.345 × 6.789 × 31.4159; cylinders of radius 30 and height 2.5 along X
+and of radius 1.5 and height 60 along Y; frustums 2 to 7 over 5 (wider at the top), 0 to 5
+over 12 (the apex at the base: the frustum formula with r0 = 0) and 10 to 9.99 over 20; tori
+(R, r) = (12, 6), (6, 5), (50, 2) and (1.4, 0.9). No sphere is added: a sphere at the origin
+has one parameter, so every new one would be a scaled copy of the two there are.
+
 ## Booleans
 
 - **bool.hole, bool.blind, bool.boss**: a cylinder wholly inside (or on) a block; cut
