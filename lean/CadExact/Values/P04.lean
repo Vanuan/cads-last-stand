@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `12500021/250`, first used by `surface.stitch_gap.16942ed424`. -/
+theorem v_1cba21ef8604 : Encloses (12500021 / 250) (12500021 / 250) (12500021 / 250) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `200*pi`, first used by `bool.lens.510549b1ba`. -/
 theorem v_1cbba091e0ad : Encloses (628318530717958647 / 1000000000000000) (78539816339744831 / 125000000000000) (0) (200) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_24c1ab2b40cc : Encloses (41991691727229269 / 25000000) (16796676690891
 
 /-- `22507185026050093/450001500005`, first used by `sketch.loft_top.f7bd0901fa`. -/
 theorem v_24cca28f7ab8 : Encloses (250079000023333411 / 5000000000000) (500158000046666823 / 10000000000000) (22507185026050093 / 450001500005) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `1042222948669/20835000`, first used by `sketch.pocket_floor.9a35aa32fd`. -/
-theorem v_24d117225d4a : Encloses (125056749300335973 / 2500000000000) (500226997201343893 / 10000000000000) (1042222948669 / 20835000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

@@ -613,11 +613,30 @@ def _band_job(it):
     return it["id"], [] if shell <= band else ["the shell may hold %.6g, more than the band %.6g" % (shell, band)]
 
 
+def _stages_job(it):
+    """A refused edit (history.edit's class invalid): the block and the block shelled with
+    its top open, measured by chords on solids built from the steps, are the first two
+    stages, and the edit leaves a side shorter than the two walls."""
+    if it.get("class") != "invalid":
+        return it["id"], []
+    a, b, c = (Q(x) for x in _steps(it, "box")[0]["size"])
+    t = Q(_steps(it, "shell")[0]["t"])
+    new = [Q(x) for x in _steps(it, "edit")[0]["set"]["size"]]
+    block = S.box((0, 0, 0), (a, b, c))
+    bad = [] if min(new[0], new[1]) < 2 * t else ["the edit leaves room for the walls"]
+    for k, node in enumerate((block, S.diff(block, S.box((t, t, t), (a - t, b - t, c + 1))))):
+        got, want = I.chord_volume(node, 200), float(Q(it["stages"][k]["exact"]))
+        if abs(got - want) > VOLUME_TOL * want:
+            bad.append("stage %d: chords %.9g vs %.9g" % (k, got, want))
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
-                "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job}
+                "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
+                "history.edit": _stages_job}
 
 
 def _call(job):

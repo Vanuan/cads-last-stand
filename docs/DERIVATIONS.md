@@ -1045,6 +1045,28 @@ deep, 96000 − 625π). A 80 × 40 × 25 block shelled 3 with its top open: 8000
 22 = 24648. A 100 × 40 × 25 block with three holes of radius 5 through it: 100000 −
 1875π. A shell 3 thick of a block 5 wide has no inner face (5 < 2 × 3): refused.
 
+New designs in 0.7.0, each the part built directly at the new size (a, b, c):
+- rounds: abc − (1 − π/4) r²a, area 2(ab + bc + ca) − 2ra − 2r² + π(ra + r²)/2 (two strips
+  r wide go, a quarter cylinder comes, each end loses (1 − π/4) r²); 50 × 30 × 20 round 4
+  made 90 long: 52560 + 360π; 60 × 40 × 25 round 8 made 40 high: 92160 + 960π; a 40 cube
+  round 10 made 20 wide: 28000 + 1000π; 100 × 20 × 10 round 2 made 30 long: 5880 + 30π.
+  The trap is the part unedited.
+- holes through all, a hole of radius r: abc − πr²c, area + 2πrc − 2πr²; 50 × 50 × 10
+  with one of diameter 20 made 30 high: 75000 − 3000π (the trap, the hole kept 10 deep);
+  80 × 30 × 20 with one of 6 at (60, 15) made 100 long: 60000 − 180π; 40 × 40 × 60 with
+  one of 16 made 15 high: 24000 − 960π.
+- shells t thick with the top open: abc − (a − 2t)(b − 2t)(c − t), area 2(ab + bc + ca) +
+  2(c − t)(a + b − 4t) (the opening and the cavity's floor are one rectangle); a 50 cube
+  shelled 5 made 30 high: 35000, 15000; 100 × 60 × 20 shelled 2 made 30 wide: 15072,
+  15592; 30 × 30 × 40 shelled 1 made 60 long: 8664, 17508.
+- patterns of n holes of radius r through c: abc − nπr²c, area + 2nπrc − 2nπr²; five of
+  radius 3, 10 apart, in 60 × 40 × 25 made 120 long: 120000 − 1125π; four of radius 4, 15
+  apart, in 80 × 30 × 10 made 50 wide (the holes stay at y = 15): 40000 − 640π.
+- refused: shells with the top open of 50 × 40 × 30 (t = 4) made 7 long, 60 × 60 × 30 (t =
+  5) made 9 wide, and 40 × 40 × 20 (t = 2) made 3 × 3: each side shorter than the two
+  walls 2t. Their stages are the block and the shelled block: 60000 and 25056, 108000 and
+  45500, 32000 and 8672 (checked by chords in tests/test_floor.py).
+
 ## Direct edits after a round trip
 
 direct.after_import: the body read back from the STEP file is edited by its faces, and

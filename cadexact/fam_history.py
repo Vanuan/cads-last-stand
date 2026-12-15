@@ -48,13 +48,104 @@ def _core(case, text, build, ref, volume, area, klass="regular", traps=None):
 
 
 CASES = ["fillet", "hole", "shell", "pattern", "impossible"]
+# 0.7.0: other parts, features and edits; each the part as built, then the block's new size
+FILLETS = {"fillet_long": ((50, 30, 20, 4), (90, 30, 20)), "fillet_tall": ((60, 40, 25, 8), (60, 40, 40)),
+           "fillet_narrow": ((40, 40, 40, 10), (40, 20, 40)), "fillet_short": ((100, 20, 10, 2), (30, 20, 10))}
+HOLES = {"hole_taller": ((50, 50, 10, 25, 25, 20), (50, 50, 30)),       # (a, b, c, x0, y0, d)
+         "hole_longer": ((80, 30, 20, 60, 15, 6), (100, 30, 20)),
+         "hole_lower": ((40, 40, 60, 20, 20, 16), (40, 40, 15))}
+SHELLS = {"shell_lower": ((50, 50, 50, 5), (50, 50, 30)), "shell_narrower": ((100, 60, 20, 2), (100, 30, 20)),
+          "shell_longer": ((30, 30, 40, 1), (60, 30, 40))}
+PATTERNS = {"pattern_longer": ((60, 40, 25, 8, 20, 3, 5, 10), (120, 40, 25)),   # (a, b, c, x0, y0, r, n, pitch)
+            "pattern_wider": ((80, 30, 10, 10, 15, 4, 4, 15), (80, 50, 10))}
+# a top-open shell t thick, then a side shorter than the two walls 2t: no part to build
+IMPOSSIBLE = {"impossible_length": ((50, 40, 30, 4), (7, 40, 30)), "impossible_width": ((60, 60, 30, 5), (60, 9, 30)),
+              "impossible_both": ((40, 40, 20, 2), (3, 3, 20))}
+ADDED = list(FILLETS) + list(HOLES) + list(SHELLS) + list(PATTERNS) + list(IMPOSSIBLE)
 
 
-@family("history.edit", SUB, [], [dict(ONE, case=c) for c in CASES],
+def _fillet_part(a, b, c, r):
+    v = a * b * c - (1 - PI / 4) * r * r * a
+    # two strips r wide go, a quarter cylinder comes, each end loses (1 - pi/4) r^2
+    area = q(box_area(a, b, c) - 2 * r * a - 2 * r * r) + PI * Q(r * a + r * r, 2)
+    return _rounded(a, b, c, r), v, area
+
+
+def _shelled(a, b, c, t):
+    return a * b * c - (a - 2 * t) * (b - 2 * t) * (c - t)
+
+
+def _added(case):
+    f = lambda *xs: tuple(str(x) for x in xs)                                         # noqa: E731
+    if case in FILLETS:
+        (a, b, c, r), (a2, b2, c2) = FILLETS[case]
+        fil = {"op": "fillet", "body": "A", "r": D(r), "edges": [pick((Q(a, 2), 0, c), r)]}
+        build = [box_step("A", (0, 0, 0), (a, b, c)), fil, edit_step("A", size=_size(a2, b2, c2))]
+        ref, v, area = _fillet_part(a2, b2, c2, r)
+        text = ("A %s x %s x %s block with a corner at the origin, its edge from (0, 0, %s) to (%s, 0, %s) rounded with "
+                "radius %s; then the block's size changed to %s x %s x %s and the part rebuilt."
+                % (f(a, b, c) + f(c, a, c, r) + f(a2, b2, c2)))
+        return _core(case, text, build, ref, v, area, traps={"edit ignored": _fillet_part(a, b, c, r)[1]})
+    if case in HOLES:
+        (a, b, c, x0, y0, d), (a2, b2, c2) = HOLES[case]
+        r = Q(d, 2)
+        hole = {"op": "hole", "body": "A", "at": {"point": P(x0, y0, 0)}, "dir": P(0, 0, 1), "d": D(d),
+                "depth": None, "kind": "simple", "tip": "flat"}
+        build = [box_step("A", (0, 0, 0), (a, b, c)), hole, edit_step("A", size=_size(a2, b2, c2))]
+        ref = S.diff(S.box((0, 0, 0), (a2, b2, c2)), S.cyl(r, c2, base=(x0, y0, 0), axis="+z"))
+        v = a2 * b2 * c2 - PI * r * r * c2
+        area = q(box_area(a2, b2, c2)) - PI * 2 * r * r + PI * 2 * r * c2
+        traps = ({"hole kept %s deep" % c: a2 * b2 * c2 - PI * r * r * c} if c2 > c
+                 else {"edit ignored": a * b * c - PI * r * r * c})
+        text = ("A %s x %s x %s block with a corner at the origin and a hole of diameter %s through it from (%s, %s, 0) "
+                "upward; then the block's size changed to %s x %s x %s and the part rebuilt (the hole stays through)."
+                % (f(a, b, c, d, x0, y0) + f(a2, b2, c2)))
+        return _core(case, text, build, ref, v, area, traps=traps)
+    if case in SHELLS:
+        (a, b, c, t), (a2, b2, c2) = SHELLS[case]
+        sh = {"op": "shell", "body": "A", "t": D(t), "open": [pick((Q(a, 2), Q(b, 2), c), min(Q(a, 2), Q(b, 2), c))]}
+        build = [box_step("A", (0, 0, 0), (a, b, c)), sh, edit_step("A", size=_size(a2, b2, c2))]
+        ref = S.diff(S.box((0, 0, 0), (a2, b2, c2)), S.box((t, t, t), (a2 - t, b2 - t, c2 + 1)))
+        # the opening and the cavity's floor are the same rectangle
+        area = q(box_area(a2, b2, c2) + 2 * (c2 - t) * ((a2 - 2 * t) + (b2 - 2 * t)))
+        text = ("A %s x %s x %s block with a corner at the origin, shelled %s thick inward with its top face open; then "
+                "the block's size changed to %s x %s x %s and the part rebuilt." % (f(a, b, c, t) + f(a2, b2, c2)))
+        return _core(case, text, build, ref, q(_shelled(a2, b2, c2, t)), area,
+                     traps={"edit ignored": q(_shelled(a, b, c, t))})
+    if case in PATTERNS:
+        (a, b, c, x0, y0, r, n, p), (a2, b2, c2) = PATTERNS[case]
+        hole = {"op": "cylinder", "name": "H", "mode": "cut", "target": "A", "base": P(x0, y0, 0), "r": D(r),
+                "h": D(c), "axis": "+z"}
+        pat = {"op": "pattern_linear", "feature": "H", "dir": P(1, 0, 0), "count": n, "pitch": D(p)}
+        build = [box_step("A", (0, 0, 0), (a, b, c)), hole, pat, edit_step("A", size=_size(a2, b2, c2))]
+        ref = S.box((0, 0, 0), (a2, b2, c2))
+        for k in range(n):
+            ref = S.diff(ref, S.cyl(r, c, base=(x0 + k * p, y0, 0), axis="+z"))
+        v = a2 * b2 * c2 - PI * n * r * r * c
+        area = q(box_area(a2, b2, c2)) - PI * 2 * n * r * r + PI * 2 * n * r * c
+        text = ("A %s x %s x %s block with a corner at the origin, a cylinder of radius %s cut through it at (%s, %s) "
+                "and that cut patterned %s times %s apart along +X; then the block's size changed to %s x %s x %s and "
+                "the part rebuilt." % (f(a, b, c, r, x0, y0, n, p) + f(a2, b2, c2)))
+        return _core(case, text, build, ref, v, area, traps={"edit ignored": a * b * c - PI * n * r * r * c})
+    (a, b, c, t), (a2, b2, c2) = IMPOSSIBLE[case]
+    if min(a2, b2) >= 2 * t:
+        raise ValueError("the walls still fit")
+    sh = {"op": "shell", "body": "A", "t": D(t), "open": [pick((Q(a, 2), Q(b, 2), c), min(Q(a, 2), Q(b, 2), c))]}
+    build = [box_step("A", (0, 0, 0), (a, b, c)), sh, edit_step("A", size=_size(a2, b2, c2))]
+    text = ("A %s x %s x %s block with a corner at the origin, shelled %s thick inward with its top face open; then "
+            "the block's size changed to %s x %s x %s: two walls %s thick no longer fit in it."
+            % (f(a, b, c, t) + f(a2, b2, c2, t)))
+    return Core("history.edit", SUB, dict(case=case), text, build, "invalid",
+                stages=[q(a * b * c), q(_shelled(a, b, c, t)), None])
+
+
+@family("history.edit", SUB, [], [dict(ONE, case=c) for c in CASES] + [dict(ONE, case=c, _since="0.7.0") for c in ADDED],
         "A block under a round, a through hole, a shell and a pattern of holes, then the block's "
         "size changed and the history rebuilt: the expected part is the one built directly with "
         "the new size. An edit that leaves the shell impossible must be refused.", label=LABEL)
 def history_edit(case):
+    if case in ADDED:
+        return _added(case)
     block = box_step("A", (0, 0, 0), (60, 40, 25))
     if case == "fillet":
         fil = {"op": "fillet", "body": "A", "r": D(5), "edges": [pick((30, 0, 25), 5)]}

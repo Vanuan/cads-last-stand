@@ -1,13 +1,13 @@
 {
-  "core": 4402,
+  "core": 4417,
   "counts": {
     "class": {
       "convention": 180,
       "degenerate": 695,
       "empty": 74,
-      "invalid": 42,
+      "invalid": 45,
       "nonmanifold": 205,
-      "regular": 7660,
+      "regular": 7672,
       "subtol": 2443
     },
     "family": {
@@ -80,7 +80,7 @@
       "helix.pitch": 20,
       "helix.spring": 20,
       "helix.thread": 20,
-      "history.edit": 5,
+      "history.edit": 20,
       "io.iges": 20,
       "io.mesh": 20,
       "io.step": 91,
@@ -165,7 +165,7 @@
     "label": {
       "application": 529,
       "kernel": 10188,
-      "modeler": 582
+      "modeler": 597
     },
     "subsystem": {
       "assembly": 301,
@@ -182,7 +182,7 @@
       "feature": 85,
       "frame": 4,
       "helix": 60,
-      "history": 5,
+      "history": 20,
       "interaction": 1204,
       "intersection": 2107,
       "lattice": 20,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11299,
+  "items": 11314,
   "relative_allowance": "0.000000001",
-  "scored": 11119,
-  "sha256": "8d4a35a8363a14a97489222171ee23e33bbb7d340ea652e0f49f19c067028793",
+  "scored": 11134,
+  "sha256": "912371131afe2fcb7937303e436c328c462b6a5f0cde4e96c0d552f1b5c84004",
   "size_box_mm": "500000",
-  "tier_A": 8647,
+  "tier_A": 8659,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
