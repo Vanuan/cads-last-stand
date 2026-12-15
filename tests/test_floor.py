@@ -55,6 +55,7 @@ NEW = new_designs()
 # feature: (family, a parameter that singles the design out) -> (n, zoom boxes).
 GRIDS = {
     ("prim.torus", "R=50"): (400, ()),
+    ("pipe.route", "case=U_angles"): (600, ()),
     ("bool.blind", "r=0.25"): (200, [((48, 38, 0), (52, 42, 41), 120)]),
     ("bool.boss", "h=60"): (200, [((-1, -1, -1), (31, 21, "2.5"), 300),
                                   (("13.5", "8.5", "2.5"), ("16.5", "11.5", 63), 200)]),

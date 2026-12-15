@@ -1,5 +1,5 @@
 {
-  "core": 4492,
+  "core": 4509,
   "counts": {
     "class": {
       "convention": 181,
@@ -7,7 +7,7 @@
       "empty": 75,
       "invalid": 49,
       "nonmanifold": 205,
-      "regular": 7741,
+      "regular": 7758,
       "subtol": 2443
     },
     "family": {
@@ -112,7 +112,7 @@
       "pattern.mirror": 48,
       "pattern.ring_touch": 140,
       "pattern.split": 48,
-      "pipe.route": 3,
+      "pipe.route": 20,
       "prim.box": 24,
       "prim.cone": 24,
       "prim.cylinder": 24,
@@ -163,7 +163,7 @@
       "topo.void": 20
     },
     "label": {
-      "application": 598,
+      "application": 615,
       "kernel": 10194,
       "modeler": 597
     },
@@ -192,7 +192,7 @@
       "mold": 20,
       "offset": 304,
       "pattern": 364,
-      "pipe": 3,
+      "pipe": 20,
       "primitive": 105,
       "query": 110,
       "seam": 428,
@@ -205,13 +205,13 @@
       "validation": 20
     }
   },
-  "items": 11389,
+  "items": 11406,
   "relative_allowance": "0.000000001",
-  "scored": 11208,
-  "sha256": "1c38914e1a31b2b8113b7f45560359f2be2060f2a0cf7eeba7e770a966ff911d",
+  "scored": 11225,
+  "sha256": "2b47afbb5e71b549efcc8cc877e59f0f7bee5203d5597c2bc8ea239395e80eae",
   "size_box_mm": "500000",
-  "tier_A": 8728,
-  "tier_B": 1420,
+  "tier_A": 8740,
+  "tier_B": 1425,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",

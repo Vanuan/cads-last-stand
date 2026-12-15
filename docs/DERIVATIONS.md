@@ -1609,6 +1609,26 @@ line. The walls: 2π (10 + 8) times the centre line, and two end rings.
 The reference solids are the runs as straight tubes and the bends as ring tori cut by the
 two half-planes through their centres.
 
+New designs in 0.7.0, the same formula with other rings (outer radius r, wall t, area
+π(r² − (r − t)²)) and every turn to the left, each run of whole length with a straight part
+left between its bends. A turn from d0 to d1 has cos φ = d0 · d1 and sin φ = d0 × d1, so
+tan(φ/2) = sin φ / (1 + cos φ): (3, 4)/5 after +X gives 1/2, (4, 3)/5 gives 1/3, (−3, 4)/5
+gives 2 (φ = π − atan(4/3)), (24, 7)/25 gives 1/7, a square turn 1. Routes, R, r, t:
+L_tight (0, 0), (150, 0), (150, 150), 12, 10, 2; L_wide (0, 0), (300, 0), (300, 300), 100,
+10, 2; L_thin_wall and L_thick_wall (0, 0), (200, 0), (200, 200), 40, 20, 1 and 30, 10,
+8; L_long (0, 0), (1000, 0), (1000, 50), 20, 10, 2 (too long and thin for the sampled
+line integral); L_small (0, 0), (50, 0), (50, 40), 6, 5, 1; L_big (0, 0), (400, 0), (400,
+400), 120, 50, 10; L_middle (0, 0), (250, 0), (250, 120), 45, 15, 5; U_narrow (0, 0),
+(200, 0), (200, 80), (0, 80), 30, 10, 2; U_wide (0, 0), (300, 0), (300, 200), (0, 200),
+50, 15, 3; C_three, three square turns, (0, 0), (300, 0), (300, 200), (0, 200), (0, 100),
+40; spiral, four, (0, 0), (400, 0), (400, 300), (100, 300), (100, 100), (250, 100), 30;
+angle_3_4 (0, 0), (200, 0), (360, 120), 60; angle_obtuse (0, 0), (200, 0), (80, 160), 20;
+angle_7_24 (0, 0), (300, 0), (540, 70), 70; two_angles (0, 0), (200, 0), (320, 160),
+(320, 360), 30 (turns atan(4/3) and atan(3/4)); U_angles (0, 0), (200, 0), (320, 160),
+(120, 160), 25 (turns atan(4/3) and π − atan(4/3), centre line 475 + 25π). The ones not
+named take r = 10, t = 2. Each value is 36π or the ring's area times its centre line, in
+the items.
+
 ## Standard holes
 
 feature.std_hole: the diameters are table values, not derived.
