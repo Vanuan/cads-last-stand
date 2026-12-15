@@ -316,7 +316,7 @@ EDGES_ADDED = {
     "plate_long": ("plate_two_holes", (40, 50, 4), 3, q(80)),
     "plate_short": ("plate_two_holes", (0, 20, 0), 3, q(50)),
     "disc_rim": ("disc", (-24, -18, 2), 1, PI * 60),
-    "rod_rim": ("rod", (Q(-4, 5), Q(-3, 5), 100), 1, PI * 2),
+    "rod_rim": ("rod", (Q(-4, 5), Q(-3, 5), 100), Q(1, 2), PI * 2),   # 0.63 from where a seam at 180 degrees would end
     "counterbore_rim": ("counterbore", (Q(64, 5), Q(73, 5), 20), 4, PI * 18),
     "counterbore_step": ("counterbore", (Q(84, 5), Q(88, 5), 15), 4, PI * 8),
     "tube_inner_rim": ("tube", (Q(-24, 5), Q(-18, 5), 30), 3, PI * 12),
