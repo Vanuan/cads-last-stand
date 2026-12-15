@@ -5,10 +5,6 @@ namespace CadExact.Values
 
 open CadExact
 
-/-- `11/700`, first used by `prim.cone.5f1f5ee097`. -/
-theorem v_148d537acf84 : Encloses (78571428571428571 / 5000000000000000000) (157142857142857143 / 10000000000000000000) (11 / 700) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
 /-- `40201/30`, first used by `sketch.loft_top.9c6ca53d6a`. -/
 theorem v_149215cd7026 : Encloses (134003333333333333 / 100000000000000) (67001666666666667 / 50000000000000) (40201 / 30) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -803,6 +799,10 @@ theorem v_1b8bf8ad4b54 : Encloses (107267585244000911 / 1000000000000) (67042240
 
 /-- `3600*pi`, first used by `blend.chamfer_rim.8ef12115ee`. -/
 theorem v_1b8d9f05716e : Encloses (28274333882308139 / 2500000000000) (113097335529232557 / 10000000000000) (0) (3600) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `182000/3 - 2125*pi`, first used by `topo.cross_holes.c633d4ee3f`. -/
+theorem v_1b8dac2d3162 : Encloses (13497695569447089 / 250000000000) (539907822777883561 / 10000000000000) (182000 / 3) (-(2125)) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

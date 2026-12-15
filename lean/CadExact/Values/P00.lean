@@ -361,7 +361,7 @@ theorem v_033141d3e66f : Encloses (-(4999888 / 25)) (-(4999888 / 25)) (-(4999888
 theorem v_033509f0e3b3 : Encloses (55511260459241739 / 2500000000000) (222045041836966957 / 10000000000000) (0) (7067913199479999 / 1000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
-/-- `9/31250*pi`, first used by `bool.napkin.0072bc8e22`. -/
+/-- `9/31250*pi`, first used by `bool.napkin.74ed283eec`. -/
 theorem v_033d4118354c : Encloses (226194671058465113 / 250000000000000000000) (904778684233860453 / 1000000000000000000000) (0) (9 / 31250) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 

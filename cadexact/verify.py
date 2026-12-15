@@ -15,6 +15,20 @@ a part, and the bodies themselves are primitives.
 The same two checks run on each named part ("delta") of an item, to 1%.
 The checks use the solid before its final placement: a rigid motion does not change volume.
 
+What the sampled check cannot see. Its lines run along Z through a grid over the part's
+bounding box, 24 x 24 cells to start, a cell split in four up to six times where the
+lengths change: 1536 lines across at the finest. Along a line the length inside is exact,
+so a part thin in Z is no trouble; but a part narrower across X or Y than a few of those
+spacings, where its box does not shrink with it (an interference 0.001 thick between a pin
+and its hole, a thin shell), can fall between the lines and be missed in part or whole.
+So when the first count disagrees with the closed form, the part is counted again with
+four times the lines across. If that count agrees, the part passes. If it does not, and
+the two counts differ from each other by more than the tolerance, or either met nothing at
+all, the part is reported as too thin for the sampled check, a failure, rather than as a
+wrong closed form: such a part needs "numeric": false and a check of another kind
+(tests/independent.py has exact chords along every axis). A ring 0.01 thick in a box 10
+across is past what four times the lines resolve; 0.1 is not.
+
 --every N checks every Nth item (CI uses this); --only PREFIX checks the items whose id
 starts with it; the default checks all of them.
 """
@@ -36,6 +50,9 @@ def _unplaced(node):
     return node
 
 
+BASE = 24       # numeric.volume's first grid, cells across
+
+
 def _one(args):
     name, ref_json, lo, hi, root, tol = args
     node = _unplaced(S.from_json(ref_json))
@@ -48,12 +65,23 @@ def _one(args):
         problems.append("outside the proven bounds [%s, %s]" % (float(blo), float(bhi)))
     if tol is not None:
         try:
-            num = numeric.volume(node, root=root)
             mid = float((lo + hi) / 2)
-            # an enclosure that is wide (a value known only between bounds) widens the test
-            if not float(lo) - tol * abs(mid) <= num <= float(hi) + tol * abs(mid):
-                problems.append("numeric %.9g vs closed form %.9g (%.3f%%)"
-                                % (num, mid, 100 * abs(num - mid) / abs(mid)))
+
+            def agrees(x):
+                # an enclosure that is wide (a value known only between bounds) widens the test
+                return float(lo) - tol * abs(mid) <= x <= float(hi) + tol * abs(mid)
+            num = numeric.volume(node, base=BASE, root=root)
+            if not agrees(num):
+                # four times the lines across: a part the first grid could not resolve
+                fine = numeric.volume(node, base=4 * BASE, root=root)
+                if not agrees(fine):
+                    if num == 0 or fine == 0 or abs(fine - num) > tol * max(abs(num), abs(fine)):
+                        problems.append("too thin for the sampled check: %.9g with %d lines across to start, "
+                                        "%.9g with %d (closed form %.9g); mark it numeric: false and check it "
+                                        "another way" % (num, BASE, fine, 4 * BASE, mid))
+                    else:
+                        problems.append("numeric %.9g vs closed form %.9g (%.3f%%)"
+                                        % (fine, mid, 100 * abs(fine - mid) / abs(mid)))
         except ValueError as e:
             problems.append("numeric check not possible: %s" % e)
     width = float((bhi - blo) / ((lo + hi) / 2))

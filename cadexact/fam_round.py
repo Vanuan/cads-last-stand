@@ -123,6 +123,9 @@ def full_round(t, a=None, b=None):
     if a is not None:
         return _full_round(a, b, t)
     r = t / 2
+    # the reference is the whole cylinder: right only while its far half stays in the slab
+    if 2 * r > 60:
+        raise ValueError("the round is wider than the slab is long")
     middle = pick((60, 20, r), r)
     sides = [pick((30, 20, t), r), pick((30, 20, 0), r)]
     step = {"op": "full_round", "body": "A", "middle": middle, "sides": sides}

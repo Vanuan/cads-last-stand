@@ -1,5 +1,5 @@
 {
-  "core": 4539,
+  "core": 4542,
   "counts": {
     "class": {
       "convention": 182,
@@ -7,7 +7,7 @@
       "empty": 75,
       "invalid": 51,
       "nonmanifold": 205,
-      "regular": 7785,
+      "regular": 7765,
       "subtol": 2443
     },
     "family": {
@@ -24,7 +24,7 @@
       "blend.chamfer_edge": 68,
       "blend.chamfer_rim": 60,
       "blend.fillet_all": 107,
-      "blend.fillet_edges": 170,
+      "blend.fillet_edges": 166,
       "blend.fillet_rim": 65,
       "blend.fillet_variable": 20,
       "blend.full_round": 20,
@@ -32,7 +32,7 @@
       "bool.boss": 24,
       "bool.cap": 56,
       "bool.hole": 24,
-      "bool.lens": 158,
+      "bool.lens": 142,
       "bool.napkin": 60,
       "bool.steinmetz": 60,
       "bool.steinmetz3": 60,
@@ -164,12 +164,12 @@
     },
     "label": {
       "application": 630,
-      "kernel": 10194,
+      "kernel": 10174,
       "modeler": 612
     },
     "subsystem": {
       "assembly": 316,
-      "blend": 530,
+      "blend": 526,
       "boolean": 72,
       "chain": 2868,
       "check": 2,
@@ -184,7 +184,7 @@
       "helix": 60,
       "history": 20,
       "interaction": 1204,
-      "intersection": 2107,
+      "intersection": 2091,
       "lattice": 20,
       "link": 20,
       "many": 3,
@@ -205,12 +205,12 @@
       "validation": 20
     }
   },
-  "items": 11436,
+  "items": 11416,
   "relative_allowance": "0.000000001",
-  "scored": 11254,
-  "sha256": "2165e301542a15f0c153fcdff7263ce248c04bd8d2b2bf2cb65d84fb821a4f36",
+  "scored": 11234,
+  "sha256": "c9c02f9688ef52e57448f9f38d4428409c35aa77d8860a1f892d0b42212cdfdd",
   "size_box_mm": "500000",
-  "tier_A": 8758,
+  "tier_A": 8738,
   "tier_B": 1434,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",

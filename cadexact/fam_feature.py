@@ -43,7 +43,10 @@ def _corner_cut(x0, y0, sx, sy, rho, c):
 @family("blend.fillet_edges", "blend", ["a", "b", "c", "rho"],
         [dict(BLOCK, k=1, rho="5"), dict(BLOCK, k=2, rho="5"), dict(BLOCK, k=4, rho="5"),
          dict(BLOCK, k=1, rho="0.001", _scales=SMALL), dict(BLOCK, k=4, rho="19")]
-        + limit_ladder(dict(BLOCK, k=4)) + limit_ladder(dict(BLOCK, k=1), values=["0.01", "0.00001", "0", "-0.01"]),
+        # at size 0.01 the rung 0.01 short of the limit (radius 0.2) is radius 0.19, the build
+        # of the radius-19 design at that size: those items were removed in 0.7.0
+        + [dict(c, _deep_scales=["1", "1000"]) if c["eps"] == "0.01" else c for c in limit_ladder(dict(BLOCK, k=4))]
+        + limit_ladder(dict(BLOCK, k=1), values=["0.01", "0.00001", "0", "-0.01"]),
         "Rounds on k vertical edges of a block. The eps cases bring the radius to the largest "
         "one that fits: with 4 edges the two end faces of the block's short side shrink to "
         "nothing and the rounds meet in a tangent line; with 1 edge the round uses up a whole face.")

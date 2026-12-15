@@ -8,10 +8,13 @@ A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For eac
   - its area agrees with the weighted count of boundary crossings to 0.2%;
   - each size it is built in is measured, not only size 1;
   - it is not a scaled copy of another design of its family.
+And for every design, old or new: none is another of its family at another size, read from
+the builds (prim.sphere excepted: a ball has one length).
 Families whose items have no reference solid, or ask for other measures, have their own
 checks below.
 """
 import collections
+import copy
 import math
 import unittest
 from fractions import Fraction as Q
@@ -858,6 +861,107 @@ def _call(job):
     return fn(it)
 
 
+# Fields of a build step whose numbers are not lengths (directions, turns, counts, ratios,
+# angles, indices), and fields that only name a body or say how far a pick may stray.
+NOT_LENGTH = {"axis", "dir", "dir2", "normal", "x", "rotation", "pull", "count", "count2", "turns", "tan",
+              "tan_half", "slope", "cos", "sin", "k", "taper", "angle", "crease", "factors", "tip", "line",
+              "lines", "triangles", "faces", "through"}
+NOT_SHAPE = {"margin", "name", "target", "body", "feature", "step", "tool", "source"}
+# A ball has one length, so every ball is every other at another size: the one family let off
+# (docs/DERIVATIONS.md, Building blocks).
+SAME_SOLID = {"prim.sphere"}
+
+
+def _unmoved(it):
+    """An item's build as it stands at the origin, unturned: a far item's points less the
+    offset, a turned one without its last move."""
+    from cadexact.gen import FAR
+    pose = it["axes"]["pose"]
+
+    def back(obj):
+        if isinstance(obj, list):
+            return [back(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: ([str(parse(v[i]) - FAR[i]) for i in range(3)]
+                        if k in ("min", "base", "center", "point") and isinstance(v, list) and len(v) == 3
+                        else back(v)) for k, v in obj.items()}
+        return obj
+    if pose == "origin":
+        return it["build"]
+    if pose == "far":
+        return back(it["build"])
+    last = max(k for k, s in enumerate(it["build"]) if s["op"] == "move")       # the placement
+    return it["build"][:last] + it["build"][last + 1:]
+
+
+def _shape(obj, key=None, out=None):
+    """(everything in a build but its lengths, its lengths in order)."""
+    if out is None:
+        out = ([], [])
+    if isinstance(obj, dict):
+        for k in sorted(obj):
+            if k not in NOT_SHAPE:
+                out[0].append("{" + k)
+                _shape(obj[k], k, out)
+        out[0].append("}")
+    elif isinstance(obj, list):
+        out[0].append("[%d" % len(obj))
+        for x in obj:
+            _shape(x, key, out)
+        out[0].append("]")
+    elif isinstance(obj, str) and key not in NOT_LENGTH:
+        try:
+            out[1].append(Q(obj))
+            out[0].append("#")
+        except (ValueError, ZeroDivisionError):
+            out[0].append(obj)
+    else:
+        out[0].append(repr(obj))
+    return out
+
+
+def scaled_copies(items):
+    """Pairs of designs of one family whose builds at size 1 are the same but for one
+    positive factor on every length: one part at two sizes (or the same part twice). Size 1
+    is the design as drawn: at another size a gap or rung that is not scaled with the part
+    changes its shape."""
+    first = {}
+    order = ["origin", "far", "turned", "turned+far", "skew", "skew+far"]
+    for it in items:
+        key = (it["family"], it.get("design") or it["id"])
+        if it["axes"]["scale"] != "1":
+            first.setdefault(key, None)
+        elif first.get(key) is None or order.index(it["axes"]["pose"]) < order.index(first[key]["axes"]["pose"]):
+            first[key] = it
+    unseen = sorted(k for k, it in first.items() if it is None)
+    assert not unseen, "designs with no item at size 1: %s" % unseen[:5]
+    by = collections.defaultdict(list)
+    for (fam, design), it in first.items():
+        s, lengths = _shape(_unmoved(it))
+        by[fam].append((design, (tuple(s), lengths)))
+    found = []
+    for fam, ds in by.items():
+        if fam in SAME_SOLID:
+            continue
+        for i, (d1, (s1, l1)) in enumerate(ds):
+            for d2, (s2, l2) in ds[i + 1:]:
+                if s1 != s2:
+                    continue
+                ratio = None
+                for a, b in zip(l1, l2):
+                    if a == 0 or b == 0:
+                        if a != b:
+                            break
+                    elif ratio is None:
+                        ratio = b / a
+                    elif b / a != ratio:
+                        break
+                else:
+                    if ratio is None or ratio > 0:
+                        found.append((fam, d1, d2, ratio))
+    return found
+
+
 def _scaled_copy(fam, p1, p2):
     """Whether two parameter sets of a family are one part at two sizes."""
     lengths = fam["lengths"]
@@ -892,6 +996,62 @@ class Floor(unittest.TestCase):
         self.assertTrue(NEW)
         for fam, params, design in NEW:
             self.assertTrue(DESIGNS.get(design), "%s %s has no items" % (fam["name"], params))
+
+    def test_no_design_is_another_at_another_size(self):
+        """Every family, read from the builds: no two designs are one part at two sizes."""
+        self.assertEqual(scaled_copies(ITEMS.values()), [])
+
+    def test_no_two_items_of_a_family_have_one_build(self):
+        seen = {}
+        for it in ITEMS.values():
+            s, lengths = _shape(it["build"])
+            key = (it["family"], tuple(s), tuple(lengths))
+            self.assertNotIn(key, seen, "%s and %s" % (seen.get(key), it["id"]))
+            seen[key] = it["id"]
+
+    def test_the_size_check_sees_a_scaled_copy(self):
+        it = next(i for i in ITEMS.values() if i["family"] == "bool.hole" and i["axes"]["pose"] == "far")
+        twice = dict(it, design="twice", axes=dict(it["axes"], pose="origin"), build=copy.deepcopy(_unmoved(it)))
+        for s in twice["build"]:
+            for k in ("min", "base", "size"):
+                if k in s:
+                    s[k] = [str(2 * Q(v)) for v in s[k]]
+            for k in ("r", "h"):
+                if k in s:
+                    s[k] = str(2 * Q(s[k]))
+        found = scaled_copies([it, twice])
+        self.assertEqual([(f, r) for f, _, _, r in found], [("bool.hole", 2)])
+
+    def test_a_new_circle_is_picked_clear_of_the_seams(self):
+        """A program may start a closed edge where its surface's seam crosses it, 0 degrees
+        round from +X or (SolidCraft 0.64.0) 35: every circle a 0.7.0 design picks is picked
+        further from both than the pick's margin, so the pick names one edge whatever the
+        seam. (The old item `rim` picks 2.5 from the 35-degree seam with a margin of 5.)"""
+        seen = 0
+        for fam, params, design in NEW:
+            if fam["name"] != "query.edge_length":
+                continue
+            it = _scale1(design)
+            pick = it["build"][-1]["edge"]
+            px, py, pz = (Q(x) for x in pick["point"])
+            for st in _steps(it, "cylinder"):
+                (bx, by, bz), r, h = (Q(x) for x in st["base"]), Q(st["r"]), Q(st["h"])
+                if st["axis"] == "+z" and (px - bx) ** 2 + (py - by) ** 2 == r * r and bz <= pz <= bz + h:
+                    seen += 1
+                    for deg in (0, 35):
+                        t = math.radians(deg)
+                        gap = math.dist((float(px), float(py)), (float(bx) + float(r) * math.cos(t),
+                                                                 float(by) + float(r) * math.sin(t)))
+                        self.assertGreater(gap, float(Q(pick["margin"])), (it["id"], deg))
+        self.assertEqual(seen, 10)
+
+    def test_every_constrained_sketch_fixes_its_shape(self):
+        """The designs before 0.7.0 too: solved from many starts, one area or none."""
+        jobs = [(_constrained_job, it) for it in ITEMS.values() if it["family"] == "sketch.constrained"]
+        self.assertGreaterEqual(len(jobs), 20)
+        with Pool() as pool:
+            bad = [(n, p) for n, p in pool.map(_call, jobs, chunksize=1) if p]
+        self.assertEqual(bad, [])
 
     def test_no_scaled_copies(self):
         for fam, params, design in NEW:

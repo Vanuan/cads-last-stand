@@ -17,6 +17,13 @@ their present figures); the comparisons made here do not depend on the differenc
   families every program passes today. No family is left thin because it is easy.
 - **The headline is the score with every subsystem weighing the same.** The score over all
   items stays beside it as the smaller figure.
+- **A design that is another of its family at another size is removed**, keeping the
+  earlier one, and so is an item whose build another item of its family already has; a
+  test reads every family's builds for both. prim.sphere is let off: a ball has one
+  length. docs/DERIVATIONS.md, Removed in 0.7.0, lists the ids.
+- **A variable round accepts each radius law a program documents** for which a closed
+  form is derived: quarter circles of the linear law (the expected value), the rolling
+  ball of the linear law, and quarter circles of the smooth law.
 
 ## The problem
 

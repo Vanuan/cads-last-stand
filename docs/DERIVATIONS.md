@@ -69,14 +69,18 @@ has one parameter, so every new one would be a scaled copy of the two there are.
   V = 4/3 π k³. R and r do not appear on their own: the corpus picks pairs with the same k
   and expects equal volumes. The area is the band of sphere between z = ±k, 2π R · 2k, and
   the bore's wall, 2π r · 2k: 4π k (R + r). 0.7.0 adds R = 10, r = 8 (k = 6): a bore four
-  fifths of the radius.
+  fifths of the radius; and R = 6.8, r = 3.2 (k = 6 again, the 8-15-17 triangle at 0.4), in
+  place of R = 6.5, r = 2.5, which was R = 13, r = 5 at half the size (Removed in 0.7.0,
+  below).
 - **bool.torus_half**: by symmetry, half of 2π² R r²; the area is half the torus,
   2π² R r, and the cut, a ring from R − r to R + r of area 4π R r. 0.7.0 adds R/r = 1.5,
   16 and 7 (R, r = 9, 6; 40, 2.5; 7, 1).
 - **bool.cap**: the sphere less the cap formula.
 - **bool.lens** (spheres R1, R2, centres d apart, |R1 − R2| < d < R1 + R2): two caps that
   share the circle where the spheres meet,
-  V = π (R1 + R2 − d)² (d² + 2d (R1 + R2) − 3 (R1 − R2)²) / (12 d).
+  V = π (R1 + R2 − d)² (d² + 2d (R1 + R2) − 3 (R1 − R2)²) / (12 d). (The lens of 10, 6
+  and −4 at a hundredth and a thousand times the size, each built as a design of its own,
+  were removed in 0.7.0: the same question asked again.)
 
 ## Contact
 
@@ -1040,7 +1044,9 @@ thread lies within the cylinder's height, a ridge outside its wall and a groove 
   radius t/2 about the line x = 60 − t/2, z = t/2 (the only circle tangent to the top
   and bottom faces that meets the end's place). Volume 2400t − (t/2 · t · 40 −
   π (t/2)² · 20): t = 6, 13680 + 180π; t = 2, 4720 + 20π. Checked against the reference
-  solid by `verify`.
+  solid by `verify`. That reference is the slab to x = 60 − t/2 joined with the whole
+  cylinder, right only while the cylinder's far half stays inside the slab, 60 ≥ t: both
+  items have it, and the generator refuses a t that does not.
 - blend.chamfer_angle: the top front edge of the 60 × 40 × 25 block cut by the plane
   through (y = d, z = 25) and (y = 0, z = 25 − d tan a): a triangular prism of legs d
   and d tan a, 60 long, comes off (d = 4: tan 3/4 → 360, tan 12/5 → 1152), and the bevel
@@ -1062,7 +1068,9 @@ items keep theirs):
 - full_round on an a × b × t slab, the end x = a: V = a b t − (r t b − π r² b / 2) and
   area 2(ab + bt + ta) − b t − 2 b r − 2 r t + π r² + π r b, r = t/2, for eighteen slabs
   from 150 × 2 × 1 to 40 × 40 × 39 and a 12 cube; the slab must be longer than r, and on
-  12 × 50 × 15 the straight top is only 4.5 long.
+  12 × 50 × 15 the straight top is only 4.5 long. There a < 2r, so the reference keeps only
+  the cylinder's half x ≥ a − r (the other half would reach past x = 0); every design's
+  reference is built that way, which holds for any a > r.
 - chamfer_angle on an a × b × c block with a setback d and a tangent p/q: V = abc − a d e/2
   with e = d p/q, area 2(ab + bc + ca) − a (d + e) + a √(d² + e²) − d e. The tangents are
   those with a finite decimal and a whole √(p² + q²), so the bevel's width is rational:
@@ -1199,7 +1207,11 @@ four above do, so no program meets a redundant set; the extrusion is 10, so the 
   long; it is told to be 20. Invalid.
 An L given only by right angles and lengths was tried and left out: of the ways to give it
 exactly 9 constraints, every one also lets a second simple polygon through (one with the
-same area and a longer perimeter), which the check found.
+same area and a longer perimeter), which the check found. The same check, a solver run
+from the rough start and 60 random ones, now runs on the four older sets too: every simple
+polygon a valid one reaches has its area and perimeter, and the inconsistent one reaches
+none.
+No item asks for a shape its constraints leave open.
 
 ## Sheet metal
 
@@ -1900,3 +1912,35 @@ gives the area they would have if the holes did not; the centre of mass is repro
 all but 5 of 1,689 by one and all but 35 of 1,452 by the other; and on every corpus
 dispute the judge lists the expected value stands. That is evidence for the formulas,
 not proof.
+
+## Removed in 0.7.0
+
+A design that is another design of its family at another size asks one question twice.
+tests/test_floor.py reads every family's builds at size 1 for such pairs, and for two
+items of a family with one build; 0.7.0 removes what it found, keeping the earlier design.
+A ball has one length, so prim.sphere is let off (Building blocks). Results files keep the
+removed ids, and the judge passes over ids the corpus no longer has.
+
+- bool.napkin R 6.5, r 2.5 (design bool.napkin.9f54e9bfcf): R 13, r 5 at half the size.
+  Its 12 items: bool.napkin.0072bc8e22, 0205bc05c5, 2c3152d675, 399fc46a74, 3bbcae9139,
+  94f3b75a80, 9f275e91f4, b15e586ef2, bba46e904d, dc9cb94c44, eb3d2ab876, ef6938e91c. In
+  its place R 6.8, r 3.2 (Booleans).
+- bool.lens R1 0.1, R2 0.06, g −0.04, and R1 10000, R2 6000, g −4000, each intersected and
+  joined (designs bool.lens.64f4bce2ce, e2f1761443, a68695fcd1, a8363a6450): R1 10, R2 6,
+  g −4 at a hundredth and a thousand times the size. Their 16 items: bool.lens.4f8ec30c3e,
+  7fe898aedc, f73e67e207, a7a14d5fc7 (0.1, intersected); 0ddfe4494d, 5ab0202af1,
+  238dcc5051, 28d5b5238c (0.1, joined); e807236073, be4a6f2935, 9b3bd04e4d, 749b1642e3
+  (10000, intersected); e315c53dca, c6310dacb8, 54df33a636, 1896d3a6fb (10000, joined).
+- blend.fillet_edges, four edges rounded 0.01 short of their limit, at size 0.01 (design
+  blend.fillet_edges.c428d92dd5): radius 0.19 on the 0.6 × 0.4 × 0.25 block, which is the
+  radius-19 design at that size, build for build. Its 4 items at that size:
+  blend.fillet_edges.d67be4a6a6, 4577dc1ef8, abc4210153, 7590ab55bf; at sizes 1 and 1000
+  the design stays.
+
+The core mark follows its fixed rule over the designs that remain, so in two families it
+moved, from extended to core: in bool.lens, which keeps 46 core items, the four places of
+the removed design 64f4bce2ce go to the lens 0.01 deep, intersected (bool.lens.264e4c8afd,
+0edd1c6ed6, 0a46bde79f, 306e3f90e7); in blend.fillet_edges the design 0.01 short of the
+limit now has three items in the core places and fits under the cap of 48
+(blend.fillet_edges.bf6bc17dcc, e494107bef, 1c5b8c8992). No other item's mark, build or
+expected value changed.

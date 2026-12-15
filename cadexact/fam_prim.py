@@ -254,9 +254,11 @@ def bool_steinmetz3(r, L, mode="intersect"):
 
 
 @family("bool.napkin", "intersection", ["R", "r"],
-        [dict(R="5", r="3"), dict(R="13", r="5"), dict(R="6.5", r="2.5"), dict(R="12.5", r="3.5"),
-         # 0.7.0: a bore four fifths of the sphere's radius, leaving a band 12 high
-         dict(R="10", r="8", _since="0.7.0")],
+        # (R 6.5, r 2.5, R 13, r 5 at half the size, removed in 0.7.0)
+        [dict(R="5", r="3"), dict(R="13", r="5"), dict(R="12.5", r="3.5"),
+         # 0.7.0: a bore four fifths of the sphere's radius, leaving a band 12 high, and one
+         # of 3.2 in a sphere of 6.8 (the 8-15-17 triangle) leaving the same band
+         dict(R="10", r="8", _since="0.7.0"), dict(R="6.8", r="3.2", _since="0.7.0")],
         "A sphere bored through its centre. The volume depends only on the height of the ring "
         "that is left: R = 13, r = 5 and R = 12.5, r = 3.5 both leave a ring 24 high, so "
         "their volumes must be equal.")
@@ -329,11 +331,9 @@ def bool_cap(R, h=None, eps=None):
         [dict(R1="10", R2="10", g="-10", mode="intersect", _scales=["1"]),
          dict(R1="10", R2="6", g="-4", mode="intersect", _scales=["1"]),
          dict(R1="10", R2="6", g="-4", mode="join", _scales=["1"]),
-         dict(R1="10", R2="6", g="-4", mode="cut", _scales=["1"]),
-         dict(R1="0.1", R2="0.06", g="-0.04", mode="intersect", _scales=["1"]),
-         dict(R1="0.1", R2="0.06", g="-0.04", mode="join", _scales=["1"]),
-         dict(R1="10000", R2="6000", g="-4000", mode="intersect", _scales=["1"]),
-         dict(R1="10000", R2="6000", g="-4000", mode="join", _scales=["1"])]
+         dict(R1="10", R2="6", g="-4", mode="cut", _scales=["1"])]
+        # (R1 0.1, R2 0.06, g -0.04 and R1 10000, R2 6000, g -4000, joined and intersected: the
+        # lens of 10, 6, -4 at a hundredth and a thousand times the size, removed in 0.7.0)
         + ladder(dict(R1="10", R2="6", mode="join"), "g",
                  ["-0.01", "-0.0001", "-0.00002", "-0.00001", "-0.000001", "0", "0.01"])
         + ladder(dict(R1="10", R2="6", mode="intersect"), "g",

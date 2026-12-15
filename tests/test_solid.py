@@ -54,6 +54,23 @@ class Solid(unittest.TestCase):
                            S.cyl(2, 8, base=(0, -4, 0), axis="+y")), Q(16 * 8, 3), Q(1, 2))
         self.check(S.inter(S.sphere(5), S.half((0, 0, -1), -3)), PI * 4 * (15 - 2) / 3, budget=40000)
 
+    def test_a_part_too_thin_to_sample_fails_by_name(self):
+        """The interference of a pin 0.0001 too big for its hole: a ring the lines along Z
+        miss. verify says so, and does not call the closed form wrong."""
+        from cadexact import verify
+        r = Q(49999, 10000)
+        ring = S.diff(S.cyl(5, 25), S.cyl(r, 25))
+        lo, hi = enclose(PI * (25 - r * r) * 25, 30)
+        _, problems, _ = verify._one(("ring", S.to_json(ring), str(lo), str(hi), None, 0.01))
+        self.assertTrue(any(p.startswith("too thin for the sampled check") for p in problems), problems)
+        # a ring 0.1 thick, which the first grid misses in part and four times the lines
+        # resolve, and one 1 thick, which the first grid resolves, agree
+        for r in (Q(49, 10), Q(4)):
+            lo, hi = enclose(PI * (25 - r * r) * 25, 30)
+            ring = S.diff(S.cyl(5, 25), S.cyl(r, 25))
+            _, problems, _ = verify._one(("ring", S.to_json(ring), str(lo), str(hi), None, 0.01))
+            self.assertEqual(problems, [], r)
+
 
 if __name__ == "__main__":
     unittest.main()
