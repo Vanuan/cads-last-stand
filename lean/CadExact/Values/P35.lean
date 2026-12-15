@@ -5,6 +5,34 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `7`, first used by `query.distance.a8ba26798e`. -/
+theorem v_f8e5e70b6d1d : Encloses (7) (7) (7) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `1008000000*pi`, first used by `surface.sweep.dea086e6c5`. -/
+theorem v_f90f760fe3ad : Encloses (158336269740925579 / 50000000) (316672539481851159 / 100000000) (0) (1008000000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `10000000000000 - 90000000000*pi`, first used by `bool.blind.e807497490`. -/
+theorem v_f910625b4df0 : Encloses (48586283305884593 / 5000) (971725666117691861 / 100000) (10000000000000) (-(90000000000)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `2387/62500 + 11/20000*pi`, first used by `chain.tray.66db44935d`. -/
+theorem v_f911263f94f4 : Encloses (199599379797371931 / 5000000000000000000) (399198759594743863 / 10000000000000000000) (2387 / 62500) (11 / 20000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `585224999998980001/75000000000000*pi + 849999/250000000000000*pi^2`, first used by `chain.cup.15c40f15a4`. -/
+theorem v_f918750f11c1 : Encloses (61284618689879969 / 2500000000000) (245138474759519877 / 10000000000000) (0) (585224999998980001 / 75000000000000) (849999 / 250000000000000) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `5018009/3000*pi`, first used by `isect.ball_bore.2ba7329844`. -/
+theorem v_f922c14ec533 : Encloses (21019386946729953 / 4000000000000) (262742336834124413 / 50000000000000) (0) (5018009 / 3000) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `120600 - 837*pi - 27/2*pi^2`, first used by `chain.pocket.361b050603`. -/
+theorem v_f92e3f722cd8 : Encloses (29459311822382659 / 250000000000) (117837247289530637 / 1000000000000) (120600) (-(837)) (-(27 / 2)) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `126/625`, first used by `blend.fillet_all.4a7916ac5d`. -/
 theorem v_f94fff6cfa7c : Encloses (126 / 625) (126 / 625) (126 / 625) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])

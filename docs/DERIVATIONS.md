@@ -1599,6 +1599,26 @@ The limit surface is the cage, and the solid is the cage's polyhedron: its volum
 sum over the triangles (each quad cut in two) of det(a, b, c)/6. Cube of side 30: 27000;
 the L of area 400 + 200 = 600 times 20: 12000, area 2 · 600 + 140 · 20.
 
+New cages in 0.7.0, by the same argument (each face a planar convex quad, every vertex
+with three or more creased edges): prisms over outlines cut into quads, volume the
+outline's area times the height and area twice the outline's plus its perimeter times
+the height: bar 60 × 10 × 5 (3000, 1900); column 10 × 10 × 80 (8000, 3400); split_box
+40 × 20 × 10, its ends two quads each (8000, 2800); tee (500 × 12, 1000 + 120 · 12);
+u_shape (800 × 15, 1600 + 180 · 15); plus (500 × 10, 1000 + 120 · 10); zed (400 × 8,
+800 + 100 · 8); aitch (1000 × 6, 2000 + 220 · 6); thin_ell, arms 5 wide (775 × 3,
+1550 + 320 · 3); comb (1100 × 4, 2200 + 240 · 4); trapezoid (0, 0), (40, 0), (30, 20),
+(10, 20) (600 × 25, 1200 + (60 + 20√5) 25); parallelogram (0, 0), (30, 0), (40, 20),
+(10, 20) (600 × 15, 1200 + (60 + 20√5) 15); octagon, a 40 square less four corners of 50
+(1400 × 25, 2800 + (80 + 40√2) 25); diamond, the square (20, 0), (40, 20), (20, 40),
+(0, 20) (800 × 10, 1600 + 800√2). Other cages: the frustum of a square pyramid, 40
+below and 20 above, 30 high, 10 (1600 + 400 + 800) = 28000, faces 2000 and four of
+30 · 10√10; a parallelepiped on 30 × 20 whose top, 20 up, stands 10 along X: 12000, faces
+4 · 600 and 2 · 20 · 10√5; a ramp, 40 × 20 with its top from z = 10 to 30: 40 · 20 · 20
+= 16000, faces 800, 400√5, 2 · 800, 200 and 600; a step, 40 × 40 × 10 with 20 × 20 × 10
+on its middle, the ledge in four trapezoids: 20000, 1600 + 1200 + 400 + 1600 + 800 =
+5600. tests/test_floor.py checks each cage against its reference solid by its winding
+number at a lattice of points.
+
 ## Geometry compare
 
 compare.feature: A is the 60 x 40 x 25 block and B the block with one feature, so one of
