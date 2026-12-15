@@ -313,3 +313,23 @@ python adapters/solidworks.py --stages
 python -m cadexact.judge results/solidcraft-0.55.0.jsonl
 python -m cadexact.judge results/a.jsonl results/b.jsonl     # also lists corpus disputes
 ```
+
+## Known limits
+
+Read from the adapters' code; these programs were not run when it was written.
+
+- The SOLIDWORKS adapter's `std_hole` with `ISO 2306` makes a Hole Wizard hole of the ISO
+  Tap Drills type (`swStandardISOTapDrills`), its bore the tap drill of that table, rather
+  than the Hole Wizard's tapped hole of the thread (Straight Tap); untested here.
+- The FerroCAD adapter still makes primitives with `Part.makeBox`, `makeCylinder`,
+  `makeCone`, `makeSphere` and `makeTorus`, booleans and the mirror's join with
+  `Shape.fuse`, `cut` and `common` (the join refined where refining works and kept
+  unrefined where it fails), holes as cylinder cuts, patterns as that boolean repeated with
+  moved copies, fillets and chamfers with `makeFillet` and `makeChamfer` behind refusals of
+  its own for a size of 0 (a chamfer of two distances built in both orders, a variable
+  fillet's first radius put at the edge's first vertex), the sealed shell with a second try
+  at another join setting, the draft by building it both ways (`Reversed`) and keeping the
+  one whose volume fell, and the split as two commons with half-spaces; untested here.
+- The Fusion adapter builds a chamfer of two distances, or of a distance and an angle,
+  unflipped and, where the distance does not land on the picked face or the feature fails,
+  puts the body back and builds it again flipped; untested here.
