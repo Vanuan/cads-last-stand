@@ -1178,9 +1178,9 @@ things limit the damage:
    which `cadexact.judge` with two or more results files lists as a corpus dispute.
 
 Two unrelated kernels, among others, have been run on the whole corpus
-(results/README.md). One reproduces the area on all but 4 of 5,450 exact results and the
+(results/README.md). One reproduces the area on all but 4 of 5,548 exact results and the
 other on all but 19 of 4,929, discs and plates whose patterned holes overlap, which it
 gives the area they would have if the holes did not; the centre of mass is reproduced on
-all but 5 of 1,683 by one and all but 35 of 1,452 by the other; and on every corpus
+all but 5 of 1,689 by one and all but 35 of 1,452 by the other; and on every corpus
 dispute the judge lists the expected value stands. That is evidence for the formulas,
 not proof.
