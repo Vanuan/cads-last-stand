@@ -694,13 +694,42 @@ def _mold_job(it):
     return it["id"], bad
 
 
+def _frame_job(it):
+    """frame.members butted: the cut lengths from the reference solid. A member that runs
+    through is the piece of the frame on its line; one that stops at the others fills the gap
+    between them, measured on the line through the frame's middle along it."""
+    if "cut_length.0" not in it["expected"].get("measures", {}):
+        return it["id"], []
+    st = _steps(it, "frame")[0]
+    pts = [[float(Q(x)) for x in p] for p in st["points"]]
+    lines, _, _ = I._lines(I.unplaced(it["reference"]))
+    mid = [sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)]
+    got = []
+    for k, a in enumerate(pts):
+        b = pts[(k + 1) % len(pts)]
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0.0)
+        through = k in st["through"]
+        o = a if through else mid
+        start = (o[0] - 2 * L * d[0], o[1] - 2 * L * d[1], 0.0)
+        iv = sorted((t0, t1) for t0, _, t1, _ in lines.chord(start, d))
+        got.append(iv[0][1] - iv[0][0] if through else iv[1][0] - iv[0][1])
+    got.sort(reverse=True)
+    bad = []
+    for k, x in enumerate(got):
+        want = float(I.mid(it["expected"]["measures"]["cut_length.%d" % k]))
+        if abs(x - want) > 1e-6:
+            bad.append("cut_length.%d: the reference gives %.9g, the closed form %.9g" % (k, x, want))
+    return it["id"], bad
+
+
 QUERY = {k: _query_job for k in ("query.distance", "query.section", "query.edge_length", "query.analysis")}
 TOPOLOGY = {"topo." + k: _topology_job for k in ("holes", "void", "torus", "cross_holes", "membrane")}
 MEASURE_JOBS = {**TOPOLOGY, **QUERY, "sketch.project": _project_job, "sketch.offset": _offset_job, "sketch.constrained": _constrained_job,
                 "blend.fillet_variable": _fillet_variable_job, "helix.spring": _helix_job, "helix.pitch": _helix_job,
                 "helix.thread": _helix_job, "mesh.solid": _mesh_job, "subdiv.creased": _mesh_job, "io.mesh": _band_job,
                 "history.edit": _stages_job, "link.follow": _deltas_job, "compare.feature": _compare_job,
-                "mold.split": _mold_job}
+                "mold.split": _mold_job, "frame.members": _frame_job}
 
 
 def _call(job):

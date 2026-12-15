@@ -1575,6 +1575,23 @@ The reference solids are the members themselves (each its section swept past bot
 turned onto its line and cut by the two mitre half-spaces), so cadexact.verify checks the
 A L argument.
 
+New designs in 0.7.0: the same argument on other convex polygons with sides of whole
+length (each direction rational) and other sections; a mitred frame holds the section's
+area times the perimeter. Bars w × h: a 300 square, 20 × 20, 480000; a 1000 × 100
+rectangle, 30 × 10, 660000; 400 × 300, 10 × 60, 840000; the 5-12-13 triangle (240, 100,
+260), 20 × 15, 180000; the isosceles triangle (300, 250, 250), 30 × 20, 480000; a trapezoid
+(500, 200, 260, 200), 40 × 20, 928000; a parallelogram (400, 150, 400, 150), 20 × 30,
+660000; a rhombus of side 500, 40 × 40, 3200000; a hexagon (300, 150, 150, 300, 150, 150),
+20 × 20, 480000; a house (400, 300, 250, 250, 300), 25 × 40, 1500000. Tubes π(r² −
+(r − t)²) per unit length: a 500 square, r 25, t 5, 450000π; the 600-800-1000 triangle,
+r 15, t 3, 194400π; the hexagon, r 12, t 4, 96000π; 400 × 300, r 20, t 0.5, 27650π. Each
+member's inner face is longer than zero, L > (w/2)(cot(a/2) + cot(b/2)), so the members
+meet only in their mitres. Butted rectangles, the first and third sides through: a 300
+square, 20 × 10, 240000, cut lengths 320, 320, 280, 280; 800 × 200, 30 × 30, 1800000,
+830, 830, 170, 170; 200 × 500 begun on an upright side, 20 × 40, 1120000, 520, 520, 180,
+180. tests/test_floor.py reads the cut lengths off the reference solid: a member that runs
+through is the frame's piece on its line, one that stops fills the gap between the others.
+
 ## Pipes
 
 pipe.route: a bend of centre-line radius R tangent to two runs that turn by φ meets each

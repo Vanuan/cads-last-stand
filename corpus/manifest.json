@@ -1,5 +1,5 @@
 {
-  "core": 4469,
+  "core": 4486,
   "counts": {
     "class": {
       "convention": 180,
@@ -7,7 +7,7 @@
       "empty": 74,
       "invalid": 45,
       "nonmanifold": 205,
-      "regular": 7724,
+      "regular": 7741,
       "subtol": 2443
     },
     "family": {
@@ -76,7 +76,7 @@
       "feature.hole": 23,
       "feature.hole_limit": 42,
       "feature.std_hole": 20,
-      "frame.members": 4,
+      "frame.members": 21,
       "helix.pitch": 20,
       "helix.spring": 20,
       "helix.thread": 20,
@@ -163,7 +163,7 @@
       "topo.void": 20
     },
     "label": {
-      "application": 581,
+      "application": 598,
       "kernel": 10188,
       "modeler": 597
     },
@@ -180,7 +180,7 @@
       "edit": 269,
       "exchange": 171,
       "feature": 85,
-      "frame": 4,
+      "frame": 21,
       "helix": 60,
       "history": 20,
       "interaction": 1204,
@@ -205,12 +205,12 @@
       "validation": 14
     }
   },
-  "items": 11366,
+  "items": 11383,
   "relative_allowance": "0.000000001",
-  "scored": 11186,
-  "sha256": "b844f47bee02920868ec471249003eccfbc7b1f240e1474d7fdd4df13de0080c",
+  "scored": 11203,
+  "sha256": "14d063d794896e1263f0e9145bf770ddd0196e242c8203d328a450401dc0c67e",
   "size_box_mm": "500000",
-  "tier_A": 8711,
+  "tier_A": 8728,
   "tier_B": 1420,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
