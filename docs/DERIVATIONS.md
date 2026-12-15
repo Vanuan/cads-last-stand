@@ -1822,6 +1822,27 @@ through the 60 x 40 x 25 block on its axis (30, 20): 60000 − 25π d²/4, area 
   M16 x 2, 14.
 The widest, 26, leaves 7 of the block on each side of the hole.
 
+A tapped hole (ISO 2306) is the program's own standard tapped hole of the size, its thread
+not modelled (adapters/README.md): the adapter names the thread, and the program bores it
+from its own thread table. The tap drill above is the expected value. Programs' own thread
+tables document two other bores, and the item accepts each as another right answer, judged
+exact (its `alts`), with its value from the published standard:
+- the basic minor diameter D1 = D − 2·(5/8)H, H = (√3/2)P the height of the fundamental
+  triangle, so D1 = D − (5√3/8)P (ISO 68-1, the basic profile; ISO 724 lists D1 to
+  0.001 mm: M4 3.242, M6 4.917, M8 6.647, M10 8.376, M12 10.106, M16 13.835). MitCad's
+  reference bores a tapped hole at D1. The volume 60000 − 25π D1²/4 has √3 in it: tier B.
+  It is the exact D1, not ISO 724's rounding of it, which moves M12's volume by 0.17
+  (1.6 bands) and the other sizes' by less than a band.
+- the middle of the minor diameter's limits for the internal tolerance class 6H, D1 to
+  D1 + T_D1 with T_D1 of grade 6 (ISO 965-1), as ISO 965-2 lists them: M4 x 0.7 3.242 to
+  3.422, middle 3.332; M6 x 1 4.917 to 5.153, 5.035; M8 x 1.25 6.647 to 6.912, 6.7795;
+  M10 x 1.5 8.376 to 8.676, 8.526; M12 x 1.75 10.106 to 10.441, 10.2735; M16 x 2 13.835
+  to 14.210, 14.0225. Fusion's thread table (ISO Metric profile, internal, class 6H) gives
+  these middles as the minor diameter, and Fusion bores a tapped hole whose thread is not
+  modelled there. The volume is rational plus a rational multiple of π: tier A.
+The three bores of a size are far apart: the nearest two, the tap drill and the 6H middle
+of M4, differ by 4.2 in volume, 41 bands.
+
 ## Linked geometry
 
 link.follow: A is a 60 x 40 x 10 plate (24000) with a boss of radius r and height h on

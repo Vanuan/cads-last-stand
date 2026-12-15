@@ -77,7 +77,7 @@ Steps that make a shape take `name`, and `mode`: `new` (a new body called `name`
 | `lattice` | `body`, `kind` (`cubic`), `cell`, `strut` | the program's own lattice command: the block becomes square struts `strut` wide along every line of a cubic grid of pitch `cell` from its least corner (the bars along X fill y in [y0 + j cell, y0 + j cell + strut] and z likewise, the block's whole length; the same along Y and Z); each side of the block is a whole number of cells plus `strut` |
 | `link` | `name`, `source` | a body that is a linked copy of the body `source` (a derived part, or a body linked in from the source's own document): where the source is, and following every later change to it |
 | `combine` | `target`, `tool`, `mode` | `cut` (or `join`, `intersect`) the body `tool` from the body `target`, with the program's own boolean between bodies; the tool is consumed |
-| `std_hole` | `body`, `at` {`point`}, `dir`, `depth`, `standard`, `size`, `fit` | a hole named by a standard and a size, its diameter from the program's own table: `ISO 273` clearance holes (`fit` `fine`, `medium` or `coarse`), `ISO 2306` tap drills for ISO metric coarse threads (the hole is the drill's; the thread is not modelled). Otherwise as `hole` |
+| `std_hole` | `body`, `at` {`point`}, `dir`, `depth`, `standard`, `size`, `fit` | a hole named by a standard and a size, its diameter from the program's own table: `ISO 273` clearance holes (`fit` `fine`, `medium` or `coarse`); `ISO 2306`, a tapped hole for the size's ISO metric coarse thread: the program's own standard tapped hole, the thread not modelled (below). Otherwise as `hole` |
 | `pipe` | `name`, `mode`, `plane`, `points`, `bend_radius`, `section` | the program's own pipe or route command: a tube of `section` (`{"kind": "ring", "r", "t"}`) along the open polyline through `points` (sketch coordinates), each corner bent round a centre line of radius `bend_radius` tangent to both runs |
 | `frame` | `name`, `plane`, `points`, `closed`, `section`, `corner`, `through` | the program's own frame or weldment command: one member along each side of the polygon (sketch coordinates, closed back to the first point), the section centred on the line (`{"kind": "rect", "w", "h"}`, `w` in the plane and `h` along its normal, or `{"kind": "ring", "r", "t"}`), each member a body; the corners `mitre` (cut by the plane bisecting the corner) or `butt` (the sides listed in `through`, by index, run to the outside of the members they meet, which stop at their inside) |
 | `mold_split` | `part`, `stock` {`min`, `size`}, `pull`, `parting` {`point`, `normal`} | the program's own core and cavity command: the stock block less the part, split by the parting plane (square to the pull) into a cavity on the pull's side and a core on the other; the part stays as a body of its own |
@@ -208,6 +208,14 @@ the diagonal of the two bodies' bounding box, so that what is nearer than that i
 as touching; a check of the result, refusing one that is not valid; and Refine, which
 merges the faces a boolean splits. Such a call may remain only where the recipe asks for no
 boolean: in a measure, or inside a step the adapter composes, noted as above.
+
+A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
+tapped hole of the size, its thread not modelled: the adapter names the thread and never a
+diameter, and never cuts a plain hole of a diameter it chooses where the program has a
+tapped-hole command. The bore is the one the program's own thread table gives. The item
+accepts the standard's tap drill and, through its `alts`, each other bore that a program's
+own thread table documents, every value taken from the published standard and never from
+running a program (docs/DERIVATIONS.md, Standard holes, names the standard for each).
 
 ## The observation
 

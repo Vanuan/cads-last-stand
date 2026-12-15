@@ -5,6 +5,10 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `60000 - 2809/16*pi`, first used by `feature.std_hole.a10c640798`. -/
+theorem v_30549c127376 : Encloses (594484541397541419 / 10000000000000) (29724227069877071 / 500000000000) (60000) (-(2809 / 16)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `139/12500*pi`, first used by `chain.boss.3f3ff1e06f`. -/
 theorem v_305c163d6aad : Encloses (21834068942449063 / 625000000000000000) (349345103079185009 / 10000000000000000000) (0) (139 / 12500) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -799,10 +803,6 @@ theorem v_36f832890115 : Encloses (96) (96) (96) (0) (0) :=
 
 /-- `76800 + 5394*pi`, first used by `many.features.635aeffee2`. -/
 theorem v_3702272d8b78 : Encloses (937457507734633447 / 10000000000000) (117182188466829181 / 1250000000000) (76800) (5394) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `3/50 + 23999999999997/16000000000000000*pi`, first used by `contact.apex.df116a5968`. -/
-theorem v_37071e2988aa : Encloses (40445243112740063 / 625000000000000000) (647123889803841009 / 10000000000000000000) (3 / 50) (23999999999997 / 16000000000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

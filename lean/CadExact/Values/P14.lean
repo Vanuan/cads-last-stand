@@ -5,6 +5,14 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `57317105/573`, first used by `blend.chamfer_edge.45aec00150`. -/
+theorem v_5fc766d87dd6 : Encloses (100029851657940663 / 1000000000000) (12503731457242583 / 125000000000) (57317105 / 573) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `3582252/25`, first used by `mold.split.82955cb156`. -/
+theorem v_5fce799537aa : Encloses (3582252 / 25) (3582252 / 25) (3582252 / 25) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `67/600000*pi`, first used by `prim.cone.a18f075097`. -/
 theorem v_5fda9f81faa2 : Encloses (87702794912715061 / 250000000000000000000) (70162235930172049 / 200000000000000000000) (0) (67 / 600000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -795,14 +803,6 @@ theorem v_674fcb9e66e9 : Encloses (10681415022205297 / 6250000000000) (170902640
 
 /-- `48/25`, first used by `pattern.circular.18aafe90cc`. -/
 theorem v_67550a2fd4a7 : Encloses (48 / 25) (48 / 25) (48 / 25) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `19/20 + 3/400*pi`, first used by `blend.fillet_edges.618bc888c4`. -/
-theorem v_67580b2e0c94 : Encloses (973561944901923449 / 1000000000000000000) (19471238898038469 / 20000000000000000) (19 / 20) (3 / 400) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `40`, first used by `sketch.pocket_floor.6082af0c20`. -/
-theorem v_675823247e1f : Encloses (40) (40) (40) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

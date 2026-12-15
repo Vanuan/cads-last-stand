@@ -177,6 +177,28 @@ class Judge(unittest.TestCase):
         self.assertIn(j["verdict"], ("exact", "snapped"))
         self.assertTrue(j["pass"])
 
+    def test_a_tapped_hole_accepts_each_bore_a_thread_table_documents(self):
+        # adapters/README.md: the program's own tapped hole; the standard's tap drill is the
+        # expected value, and each other bore a program's thread table documents is an alt
+        tapped = [i for i in ITEMS.values() if i["family"] == "feature.std_hole"
+                  and i["params"]["case"].startswith("iso2306")]
+        self.assertEqual(len(tapped), 6)
+        for it in tapped:
+            self.assertEqual(set(it["alts"]), {"basic minor diameter (ISO 68-1)", "6H mid minor diameter (ISO 965-2)"})
+            for name, m in [(None, it["expected"]["volume"])] + [(n, a["volume"]) for n, a in it["alts"].items()]:
+                j = judge.judge(it, {"status": "built", "bodies": 1, "volume": mid(m), "valid": True})
+                self.assertEqual((j["verdict"], j["pass"]), ("exact", True), name)
+                if name:
+                    self.assertIn("the %s value" % name, j["notes"])
+        # the M8 bores in the results: MitCad 0.85.0's (the basic minor diameter) and Fusion's
+        # (the 6H middle); a bore of 6.7 is none of the three
+        it = next(i for i in tapped if i["params"]["case"] == "iso2306_M8")
+        for vol in (59132.5194898404, 59097.545696721936):
+            self.assertEqual(judge.judge(it, {"status": "built", "bodies": 1, "volume": vol, "valid": True})["verdict"],
+                             "exact")
+        self.assertEqual(judge.judge(it, {"status": "built", "bodies": 1, "valid": True,
+                                          "volume": 60000 - 25 * 3.141592653589793 * 6.7 ** 2 / 4})["verdict"], "wrong")
+
     def test_not_a_number_is_wrong(self):
         it = first(family="prim.box")
         j = judge.judge(it, {"status": "built", "bodies": 1, "volume": float("nan"), "valid": True})
