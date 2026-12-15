@@ -1,5 +1,5 @@
 {
-  "core": 3786,
+  "core": 3818,
   "counts": {
     "class": {
       "convention": 161,
@@ -7,7 +7,7 @@
       "empty": 71,
       "invalid": 36,
       "nonmanifold": 205,
-      "regular": 7014,
+      "regular": 7110,
       "subtol": 2422
     },
     "family": {
@@ -33,10 +33,10 @@
       "bool.cap": 56,
       "bool.hole": 24,
       "bool.lens": 158,
-      "bool.napkin": 48,
+      "bool.napkin": 60,
       "bool.steinmetz": 60,
-      "bool.steinmetz3": 12,
-      "bool.torus_half": 24,
+      "bool.steinmetz3": 60,
+      "bool.torus_half": 60,
       "chain.boss": 360,
       "chain.chamfer_cap": 240,
       "chain.cone_boss": 240,
@@ -164,7 +164,7 @@
     },
     "label": {
       "application": 424,
-      "kernel": 9669,
+      "kernel": 9765,
       "modeler": 486
     },
     "subsystem": {
@@ -184,7 +184,7 @@
       "helix": 12,
       "history": 5,
       "interaction": 1204,
-      "intersection": 2011,
+      "intersection": 2107,
       "lattice": 2,
       "link": 2,
       "many": 3,
@@ -205,13 +205,13 @@
       "validation": 14
     }
   },
-  "items": 10579,
+  "items": 10675,
   "relative_allowance": "0.000000001",
-  "scored": 10418,
-  "sha256": "cc6259a4409b53b761365abc427903df0de97cb5e915eaf259aedbacd3f13d3f",
+  "scored": 10514,
+  "sha256": "08fbf6cc4115c7f684720e394a3a4e10ce7af60c3933df2c3f1fc2179e32a07a",
   "size_box_mm": "500000",
-  "tier_A": 7988,
-  "tier_B": 1368,
+  "tier_A": 8036,
+  "tier_B": 1416,
   "tier_P": 1074,
   "tolerance_mm": "0.00001",
   "version": "0.6.0",

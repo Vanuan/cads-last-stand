@@ -55,12 +55,24 @@ has one parameter, so every new one would be a scaled copy of the two there are.
   height z of the common part is a square of side 2√(r² − z²), so
   V = ∫ 4 (r² − z²) dz over [−r, r] = 16 r³ / 3. The surface is four cylinder patches;
   unrolled, each is bounded by a sine arch: A = 16 r². Join and cut follow from the rules.
-- **bool.steinmetz3** (three cylinders): the common part is 8 (2 − √2) r³ (the classical result).
+- **bool.steinmetz3** (three cylinders): the common part is 8 (2 − √2) r³ (the classical result),
+  with surface 24 (2 − √2) r², a third of it on each cylinder. What they share does not
+  depend on L (the cylinders are longer than 2r), so 0.7.0 grows the family with the three
+  **joined**, whose shape does: arms 6, 2.4, 20 and 3.5 times the radius long. By
+  inclusion and exclusion, V = 3 π r² L − 3 · 16 r³/3 + 8 (2 − √2) r³ = 3 π r² L − 8√2 r³.
+  For the area, each cylinder keeps its side and ends less the part of its side inside the
+  other two: inside one other it is 8 r² (half the 16 r² of the two-cylinder solid), inside
+  both it is 8 (2 − √2) r², so inside either it is 8 r² + 8 r² − 8 (2 − √2) r² = 8√2 r².
+  An end disc lies at |x| = L/2 > r, outside the other two. A = 3 (2π r L + 2π r²) − 24√2 r².
 - **bool.napkin** (a sphere R bored by a cylinder r through the centre): with half-height
   k = √(R² − r²), the washer at height z has area π ((R² − z²) − r²) = π (k² − z²), so
   V = 4/3 π k³. R and r do not appear on their own: the corpus picks pairs with the same k
-  and expects equal volumes.
-- **bool.torus_half**: by symmetry, half of 2π² R r².
+  and expects equal volumes. The area is the band of sphere between z = ±k, 2π R · 2k, and
+  the bore's wall, 2π r · 2k: 4π k (R + r). 0.7.0 adds R = 10, r = 8 (k = 6): a bore four
+  fifths of the radius.
+- **bool.torus_half**: by symmetry, half of 2π² R r²; the area is half the torus,
+  2π² R r, and the cut, a ring from R − r to R + r of area 4π R r. 0.7.0 adds R/r = 1.5,
+  16 and 7 (R, r = 9, 6; 40, 2.5; 7, 1).
 - **bool.cap**: the sphere less the cap formula.
 - **bool.lens** (spheres R1, R2, centres d apart, |R1 − R2| < d < R1 + R2): two caps that
   share the circle where the spheres meet,

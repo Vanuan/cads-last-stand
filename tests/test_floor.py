@@ -3,8 +3,8 @@ measured again by a second method that does not use its closed form (tests/indep
 
 A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For each one:
   - its volume lies inside the proven subdivision bracket of its reference solid, and the
-    lengths of lines along Z inside that solid (and, where the solid is not all thin wall,
-    cadexact.numeric's line integration) agree with it to 0.1%;
+    lengths of lines along Z inside that solid agree with it to 0.1% (and, where the solid is
+    not all thin wall, cadexact.numeric's adaptive integral to 0.4%, as cadexact.verify);
   - its area agrees with the weighted count of boundary crossings to 0.2%;
   - its other sizes are the same design: volume times s^3 and area times s^2, exactly;
   - it is not a scaled copy of another design of its family.
@@ -30,6 +30,7 @@ for _it in ITEMS.values():
     DESIGNS.setdefault(_it.get("design") or _it["id"], []).append(_it)
 VOLUME_TOL = 1e-3
 AREA_TOL = 2e-3
+NUMERIC_TOL = 4e-3          # cadexact.numeric's adaptive integral, held as cadexact.verify holds it
 
 
 def _base(case):
@@ -61,6 +62,7 @@ GRIDS = {
 
 # The same for the volume by chords along Z (default 300 lines a side).
 VOLUME_GRIDS = {
+    ("bool.steinmetz3", "L=40"): (600, ()),
 }
 
 
@@ -130,7 +132,7 @@ def _volume_job(it):
     if not (blo <= lo and hi <= bhi):
         problems.append("outside the proven bracket [%.9g, %.9g]" % (blo, bhi))
     want = float((lo + hi) / 2)
-    if it.get("numeric", True) and abs(num - want) > VOLUME_TOL * abs(want):
+    if it.get("numeric", True) and abs(num - want) > NUMERIC_TOL * abs(want):
         problems.append("line integral %.9g vs closed form %.9g" % (num, want))
     return it["id"], problems
 

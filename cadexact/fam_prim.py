@@ -215,18 +215,37 @@ def bool_steinmetz(r, L, mode):
                 bodies=1, alts={"split": {"bodies": 2}}, stages=[cv, v])
 
 
-@family("bool.steinmetz3", "intersection", ["r", "L"], [dict(r="5", L="30")],
+@family("bool.steinmetz3", "intersection", ["r", "L"],
+        [dict(r="5", L="30"),
+         # 0.7.0: the three joined, with arms 6, 2.4, 20 and 3.5 times the radius long. What
+         # the three share does not depend on L, so a new length would only scale it.
+         dict(r="5", L="30", mode="join", _since="0.7.0"), dict(r="5", L="12", mode="join", _since="0.7.0"),
+         dict(r="2", L="40", mode="join", _since="0.7.0"), dict(r="4", L="14", mode="join", _since="0.7.0")],
         "Three equal cylinders along X, Y and Z: six intersection curves meet at each of "
-        "eight points.")
-def bool_steinmetz3(r, L):
+        "eight points. Kept where all three share it, or joined.")
+def bool_steinmetz3(r, L, mode="intersect"):
+    if L <= 2 * r:
+        raise ValueError("the cylinders must be longer than their diameter")
     cv = PI * r * r * L
     k = 2 - sqrt(2)
     A = S.cyl(r, L, base=(-L / 2, 0, 0), axis="+x")
     B = S.cyl(r, L, base=(0, -L / 2, 0), axis="+y")
     C = S.cyl(r, L, base=(0, 0, -L / 2), axis="+z")
+    text = "Three cylinders of radius %s and length %s through the origin along X, Y and Z; " % (fmt(r), fmt(L))
+    if mode == "join":
+        # inclusion and exclusion: three cylinders, less three pairs (16 r^3 / 3 each), plus
+        # what all three share; each cylinder loses the part of its side inside the other two
+        v2 = 2 * cv - 16 * r ** 3 / 3
+        v = 3 * cv - 8 * sqrt(2) * r ** 3
+        return Core("bool.steinmetz3", "intersection", dict(r=r, L=L, mode=mode), text + "join all three.",
+                    [cyl_step("A", (-L / 2, 0, 0), r, L, "+x"),
+                     cyl_step("B", (0, -L / 2, 0), r, L, "+y", mode="join", target="A"),
+                     cyl_step("C", (0, 0, -L / 2), r, L, "+z", mode="join", target="A")],
+                    ref=S.union(A, B, C), volume=v, area=6 * PI * r * (L + r) - 24 * sqrt(2) * r * r,
+                    centroid=(0, 0, 0), bbox=((-L / 2, -L / 2, -L / 2), (L / 2, L / 2, L / 2)),
+                    stages=[cv, v2, v], deltas=[("shared", S.inter(A, B, C), 8 * k * r ** 3)])
     return Core("bool.steinmetz3", "intersection", dict(r=r, L=L),
-                "Three cylinders of radius %s and length %s through the origin along X, Y and Z; "
-                "keep what all three share." % (fmt(r), fmt(L)),
+                text + "keep what all three share.",
                 [cyl_step("A", (-L / 2, 0, 0), r, L, "+x"),
                  cyl_step("B", (0, -L / 2, 0), r, L, "+y", mode="intersect", target="A"),
                  cyl_step("C", (0, 0, -L / 2), r, L, "+z", mode="intersect", target="A")],
@@ -235,7 +254,9 @@ def bool_steinmetz3(r, L):
 
 
 @family("bool.napkin", "intersection", ["R", "r"],
-        [dict(R="5", r="3"), dict(R="13", r="5"), dict(R="6.5", r="2.5"), dict(R="12.5", r="3.5")],
+        [dict(R="5", r="3"), dict(R="13", r="5"), dict(R="6.5", r="2.5"), dict(R="12.5", r="3.5"),
+         # 0.7.0: a bore four fifths of the sphere's radius, leaving a band 12 high
+         dict(R="10", r="8", _since="0.7.0")],
         "A sphere bored through its centre. The volume depends only on the height of the ring "
         "that is left: R = 13, r = 5 and R = 12.5, r = 3.5 both leave a ring 24 high, so "
         "their volumes must be equal.")
@@ -257,7 +278,10 @@ def bool_napkin(R, r):
                 bbox=((-R, -R, -hh), (R, R, hh)), stages=[v0, v])
 
 
-@family("bool.torus_half", "intersection", ["R", "r"], [dict(R="30", r="8"), dict(R="10", r="9.5")],
+@family("bool.torus_half", "intersection", ["R", "r"],
+        [dict(R="30", r="8"), dict(R="10", r="9.5"),
+         # 0.7.0: R/r = 1.5, 16 and 7
+         dict(R="9", r="6", _since="0.7.0"), dict(R="40", r="2.5", _since="0.7.0"), dict(R="7", r="1", _since="0.7.0")],
         "A torus cut through its centre plane: the cut runs along both seams of the tube.")
 def bool_torus_half(R, r):
     v0 = 2 * PI * PI * R * r * r
