@@ -151,7 +151,12 @@ in the gap. Whether the result is a solid is not, and that is the point.
 - **pattern.linear**: n holes of radius r with gap e between neighbours (pitch 2r + e).
   For e ≥ 0 the removed volume is n cylinders. For e < 0 neighbours overlap in a 2D lens:
   removed area = n π r² − (n − 1) lens(r, 2r + e).
-- **pattern.circular**: n separate holes: π R² c − n π r² c.
+- **pattern.circular**: n separate holes: π R² c − n π r² c, area 2π R² + 2π R c −
+  2n π r² + 2n π r c. They are separate when 2 Rc sin(π/n) > 2r and inside the disc when
+  Rc + r < R. 0.7.0 adds three holes of radius 6 at 120° (R 30, c 8, Rc 18) and twelve of
+  radius 6 on a circle of 24 in a disc of 40, 5 thick, with webs 48 sin 15° − 12 ≈ 0.42
+  wide between neighbours. Their centres are not rational, so they have no reference
+  solid; tests/test_floor.py builds the pattern from the item's own steps to measure them.
 - **pattern.mirror**: two blocks, less their overlap when g < 0.
 - **pattern.split**: two bodies whose volumes add to the block's.
 - **pattern.ring_touch** (six holes of radius r on a circle of radius 2r + e): with six

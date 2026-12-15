@@ -5,6 +5,14 @@ namespace CadExact.Values
 
 open CadExact
 
+/-- `-625000234/3125`, first used by `isect.cone_ball.aa55c3385a`. -/
+theorem v_080a8ebde32b : Encloses (-(625000234 / 3125)) (-(625000234 / 3125)) (-(625000234 / 3125)) (0) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
+/-- `19608000000000 - 75000000000*pi`, first used by `combo.hole_shell.3f1199cc6f`. -/
+theorem v_08116614c06b : Encloses (38744761101961531 / 2000) (24215475688725957 / 1250) (19608000000000) (-(75000000000)) (0) :=
+  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
+
 /-- `5371/750000*pi + 3/20000*pi^2`, first used by `chain.cup.e1aea6115f`. -/
 theorem v_0818f428b7b5 : Encloses (239784328500711097 / 10000000000000000000) (119892164250355549 / 5000000000000000000) (0) (5371 / 750000) (3 / 20000) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
@@ -181,7 +189,7 @@ theorem v_0a21de66e852 : Encloses (52492506958955073 / 2000) (131231267397387683
 theorem v_0a28c4addcb8 : Encloses (188495182224457659 / 20000000000000) (117809488890286037 / 12500000000000) (0) (2999994000003 / 1000000000) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
-/-- `1/125*pi`, first used by `sketch.loft.8d313465ec`. -/
+/-- `1/125*pi`, first used by `pattern.circular.f5d2e07df2`. -/
 theorem v_0a2eba698fa2 : Encloses (251327412287183459 / 10000000000000000000) (12566370614359173 / 500000000000000000) (0) (1 / 125) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
@@ -795,14 +803,6 @@ theorem v_102b857955cd : Encloses (100000230524956369 / 1000000000000) (10000023
 
 /-- `5001250001/100000`, first used by `offset.face.01c5051dd7`. -/
 theorem v_10369c2e8f0a : Encloses (5001250001 / 100000) (5001250001 / 100000) (5001250001 / 100000) (0) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `147752999/2500000000 + 2247001/10000000000*pi`, first used by `chain.tray.8d8531f119`. -/
-theorem v_104418041b84 : Encloses (299035578917104459 / 5000000000000000000) (598071157834208919 / 10000000000000000000) (147752999 / 2500000000) (2247001 / 10000000000) (0) :=
-  encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
-
-/-- `371/5000`, first used by `isect.cone_ball.41f95efc21`. -/
-theorem v_1051b7b4ca09 : Encloses (371 / 5000) (371 / 5000) (371 / 5000) (0) (0) :=
   encloses (by norm_num [lower, piLo, piHi]) (by norm_num [upper, piLo, piHi])
 
 end CadExact.Values

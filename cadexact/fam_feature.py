@@ -424,7 +424,10 @@ def pattern_linear(a, b, c, r, n, e):
 
 @family("pattern.circular", "pattern", ["R", "c", "r", "Rc"],
         [dict(R="50", c="10", r="2", Rc="35", n=4), dict(R="50", c="10", r="2", Rc="35", n=16),
-         dict(R="50", c="10", r="1", Rc="35", n=64, _scales=["1"])],
+         dict(R="50", c="10", r="1", Rc="35", n=64, _scales=["1"]),
+         # 0.7.0: three wide holes at 120 degrees; twelve holes with webs 0.42 wide between them
+         dict(R="30", c="8", r="6", Rc="18", n=3, _since="0.7.0"),
+         dict(R="40", c="5", r="6", Rc="24", n=12, _since="0.7.0")],
         "A ring of n through holes in a disc, made by patterning one hole about the axis. The "
         "three sizes also show how build time grows with the count.")
 def pattern_circular(R, c, r, Rc, n):

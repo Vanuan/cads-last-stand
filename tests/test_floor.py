@@ -11,6 +11,7 @@ A design added in 0.7.0 is a case marked `_since="0.7.0"` in its family. For eac
 Families whose items have no reference solid, or ask for other measures, have their own
 checks below.
 """
+import math
 import unittest
 from fractions import Fraction as Q
 from multiprocessing import Pool
@@ -71,6 +72,47 @@ def _grid(fam, params, grids=GRIDS, default=200):
     return default, ()
 
 
+def _turn(k, n):
+    """cos and sin of 2 pi k / n as fractions within 1e-15 (the solid is a picture: the
+    closed form is not taken from it)."""
+    t = 2 * math.pi * k / n
+    return Q(math.cos(t)).limit_denominator(10 ** 15), Q(math.sin(t)).limit_denominator(10 ** 15)
+
+
+def _steps(it, op, **want):
+    return [s for s in it["build"] if s["op"] == op and all(s.get(k) == v for k, v in want.items())]
+
+
+def _pattern_circular(it):
+    """The body of a circular pattern, built from the item's own steps: the disc less the
+    hole turned about the pattern's axis (Z through the origin) k times by 2 pi / count."""
+    disc, = _steps(it, "cylinder", mode="new")
+    hole, = _steps(it, "cylinder", mode="cut")
+    pat, = _steps(it, "pattern_circular")
+    assert pat["axis"] == {"point": ["0", "0", "0"], "dir": ["0", "0", "1"]} and disc["axis"] == hole["axis"] == "+z"
+    hx, hy, hz = (Q(v) for v in hole["base"])
+    holes = []
+    for k in range(pat["count"]):
+        c, s = _turn(k, pat["count"])
+        holes.append(S.cyl(Q(hole["r"]), Q(hole["h"]), base=(hx * c - hy * s, hx * s + hy * c, hz)))
+    return S.diff(S.cyl(Q(disc["r"]), Q(disc["h"]), base=tuple(Q(v) for v in disc["base"])), S.union(*holes))
+
+
+# the solid of an item that has no reference solid, built from its steps by the test
+BUILDERS = {"pattern.circular": _pattern_circular}
+
+
+def _solid(it):
+    if it.get("reference") is not None:
+        return I.unplaced(it["reference"])
+    return BUILDERS[it["family"]](it)
+
+
+def _measurable(it):
+    return (it is not None and it.get("expected") and not it.get("overlap")
+            and (it.get("reference") is not None or it["family"] in BUILDERS))
+
+
 def _scale1(design):
     xs = [i for i in DESIGNS.get(design, []) if i["axes"]["scale"] == "1"]
     xs.sort(key=lambda i: i["axes"]["pose"] != "origin")
@@ -95,7 +137,7 @@ def _volume_job(it):
 
 def _chord_job(args):
     it, n, zoom = args
-    node = I.unplaced(it["reference"])
+    node = _solid(it)
     got = I.chord_volume(node, n, zoom=zoom)
     want = I.mid(it["expected"]["volume"])
     ok = abs(got - want) <= VOLUME_TOL * abs(want)
@@ -104,7 +146,7 @@ def _chord_job(args):
 
 def _area_job(args):
     it, n, zoom = args
-    node = I.unplaced(it["reference"])
+    node = _solid(it)
     got = I.area(node, n, zoom=zoom)
     want = I.mid(it["expected"]["area"])
     ok = abs(got - want) <= AREA_TOL * abs(want)
@@ -185,7 +227,7 @@ class Floor(unittest.TestCase):
         jobs = []
         for fam, params, design in NEW:
             it = _scale1(design)
-            if it is None or it.get("reference") is None or not it.get("expected") or it.get("overlap"):
+            if not _measurable(it):
                 continue
             n, zoom = _grid(fam["name"], params, VOLUME_GRIDS, 300)
             jobs.append((it, n, zoom))
@@ -197,7 +239,7 @@ class Floor(unittest.TestCase):
         jobs = []
         for fam, params, design in NEW:
             it = _scale1(design)
-            if it is None or it.get("reference") is None or not it.get("expected") or it.get("overlap"):
+            if not _measurable(it):
                 continue
             if "area" not in it["expected"]:
                 continue
