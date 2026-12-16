@@ -10,6 +10,22 @@ from cadexact import judge, site
 ITEMS = judge.load_items()
 
 
+def _read(name):
+    with open(os.path.join(judge.ROOT, "corpus", name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# The rule, read here from corpus/history.json and not from the site's code: an item of
+# today's corpus was added by this corpus version when the version's step names its family
+# (as 0.6.0's does) or its id (as 0.7.0's does, which added items to older families).
+STEP = _read("history.json")[_read("manifest.json")["version"]]
+EARLIER = STEP["after"]
+ADDED = {iid for iid, it in ITEMS.items()
+         if it["family"] in STEP.get("new_families", ()) or iid in STEP.get("new_items", ())}
+# families with items of both kinds: the family cannot tell their items apart
+MIXED = sorted({ITEMS[i]["family"] for i in ADDED} & {it["family"] for i, it in ITEMS.items() if i not in ADDED})
+
+
 def mid(m):
     return float((Q(m["lo"]) + Q(m["hi"])) / 2)
 
@@ -32,7 +48,7 @@ class Site(unittest.TestCase):
         self.assertEqual(sorted(["26.3", "1.1.4"], key=site._key), ["1.1.4", "26.3"])
 
     def test_build(self):
-        good, bad = scored("prim.box", 2)
+        good, bad = [it for it in scored("prim.box", len(ITEMS)) if it["id"] not in ADDED][:2]
         rows_old = [
             {"id": good["id"], "status": "built", "bodies": 1, "valid": True,
              "volume": mid(good["expected"]["volume"])},
@@ -56,22 +72,24 @@ class Site(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(out, rel)), rel)
             with open(os.path.join(out, "data", "item-results.json"), encoding="utf-8") as f:
                 per_item = json.load(f)
-            with open(os.path.join(out, "data", "summary-0.5.0.json"), encoding="utf-8") as f:
+            with open(os.path.join(out, "data", "summary-%s.json" % EARLIER), encoding="utf-8") as f:
                 history = json.load(f)
             with open(os.path.join(out, "history.html"), encoding="utf-8") as f:
-                history_page = 'const HISTORY = "0.5.0";' in f.read()
+                history_page = 'const HISTORY = "%s";' % EARLIER in f.read()
 
         self.assertEqual(summary["corpus"]["items"], len(ITEMS))
-        # the demo runs hold only prim.box items, which corpus 0.5.0 already had: they are
-        # not runs of today's corpus, so the front page has none and the history has both
+        # the demo runs hold only items the earlier corpus already had: they are not runs of
+        # today's corpus, so the front page has none and the history has both
         self.assertEqual(summary["programs"], [])
         self.assertEqual(summary["not_run"], ["demo"])
-        self.assertEqual(summary["corpus"]["previous"], "0.5.0")
+        self.assertEqual(summary["corpus"]["previous"], EARLIER)
         self.assertIsNone(summary["compare"])
         self.assertTrue(history_page)
-        self.assertEqual(history["corpus"]["version"], "0.5.0")
+        self.assertEqual(history["corpus"]["version"], EARLIER)
         self.assertEqual(history["corpus"]["current"], summary["corpus"]["version"])
-        self.assertLess(history["corpus"]["items"], len(ITEMS))
+        self.assertEqual(history["corpus"]["items"], len(ITEMS) - len(ADDED))
+        was = summary["corpus"]["since_previous"]
+        self.assertEqual((was["items"], was["removed"]), (len(ITEMS) - len(ADDED), len(STEP.get("removed_items", ()))))
         summary = history
         (program,) = summary["programs"]
         self.assertEqual([r["version"] for r in program["runs"]], ["1.9.0", "1.10.0"])
@@ -103,18 +121,16 @@ class Site(unittest.TestCase):
 
 
     def test_a_run_of_todays_corpus_is_on_the_front_page(self):
-        """A run with a row in a family this corpus version added is a run of today's corpus."""
-        with open(os.path.join(judge.ROOT, "corpus", "history.json"), encoding="utf-8") as f:
-            new_family = json.load(f)["0.6.0"]["new_families"][0]
-        new = next(it for it in ITEMS.values() if it["family"] == new_family)
-        (old,) = scored("prim.box", 1)
+        """A run with a row for an item this corpus version added is a run of today's corpus."""
+        new = ITEMS[min(ADDED)]
+        old = next(it for it in scored("prim.box", len(ITEMS)) if it["id"] not in ADDED)
         with tempfile.TemporaryDirectory() as tmp:
             p = os.path.join(tmp, "demo-2.0.0.jsonl")
             with open(p, "w", encoding="utf-8") as f:
                 for it in (old, new):
                     f.write(json.dumps({"id": it["id"], "status": "refused"}) + "\n")
             summary = site.build([p], os.path.join(tmp, "out"))
-            with open(os.path.join(tmp, "out", "data", "summary-0.5.0.json"), encoding="utf-8") as f:
+            with open(os.path.join(tmp, "out", "data", "summary-%s.json" % EARLIER), encoding="utf-8") as f:
                 history = json.load(f)
         self.assertEqual([q["key"] for q in summary["programs"]], ["demo"])
         self.assertEqual(summary["not_run"], [])
@@ -123,23 +139,68 @@ class Site(unittest.TestCase):
                          sum(1 for it in (old, new) if it.get("scored")))
         self.assertEqual(history["programs"][0]["runs"][0]["asked"], 1)   # the old item only
 
+    def test_a_step_of_families_still_reads(self):
+        """corpus/history.json's 0.6.0 step names the families it added, and no items: an item
+        belongs to corpus 0.5.0 when its family is not one of them."""
+        step = _read("history.json")["0.6.0"]
+        self.assertNotIn("new_items", step)
+        earlier, old_ids, got = site.previous_corpus(ITEMS, "0.6.0")
+        self.assertEqual((earlier, got), ("0.5.0", step))
+        self.assertEqual(old_ids, {i for i, it in ITEMS.items() if it["family"] not in step["new_families"]})
+        self.assertEqual(site.previous_corpus(ITEMS, "0.0.1"), (None, None, None))
+
+    def _demo(self, items):
+        """The front page's and the history page's summaries for one run refusing items."""
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "demo-3.0.0.jsonl")
+            with open(p, "w", encoding="utf-8") as f:
+                for it in items:
+                    f.write(json.dumps({"id": it["id"], "status": "refused"}) + "\n")
+            summary = site.build([p], os.path.join(tmp, "out"))
+            with open(os.path.join(tmp, "out", "data", "summary-%s.json" % EARLIER), encoding="utf-8") as f:
+                return summary, json.load(f)
+
+    def test_a_run_of_earlier_items_only_is_not_on_the_front_page(self):
+        """A run holding only items the earlier corpus had is on the history page alone, even
+        when their family is one this version added items to, and the history page counts
+        the earlier corpus's items only."""
+        fam = (MIXED or sorted({it["family"] for i, it in ITEMS.items() if i not in ADDED}))[0]
+        olds = [it for i, it in sorted(ITEMS.items()) if it["family"] == fam and i not in ADDED][:3]
+        summary, history = self._demo(olds)
+        self.assertEqual(summary["programs"], [])
+        self.assertEqual(summary["not_run"], ["demo"])
+        self.assertEqual(history["corpus"]["items"], len(ITEMS) - len(ADDED))
+        (program,) = history["programs"]
+        self.assertEqual(program["runs"][0]["asked"], sum(1 for it in olds if it.get("scored")))
+
+    def test_a_run_with_one_added_item_is_on_the_front_page(self):
+        """One row for an item this version added makes a run one of today's corpus, though
+        its family is older than this version; with no row on the earlier items, the history
+        page does not list it."""
+        fam = (MIXED or sorted({ITEMS[i]["family"] for i in ADDED}))[0]
+        new = next(it for i, it in sorted(ITEMS.items()) if it["family"] == fam and i in ADDED)
+        summary, history = self._demo([new])
+        self.assertEqual([q["key"] for q in summary["programs"]], ["demo"])
+        self.assertEqual(summary["not_run"], [])
+        self.assertEqual(history["programs"], [])
+
     def test_the_headline_is_on_the_core_set(self):
         """Each run's headline is cadexact.metrics.headline: the must-build exact rate on its
         core items with every subsystem weighing the same. Side by side, the programs are
         tallied on the core items all of them were asked, and on all those items beside."""
         from cadexact import metrics
-        with open(os.path.join(judge.ROOT, "corpus", "history.json"), encoding="utf-8") as f:
-            step = json.load(f)
-        new_families = step[max(step, key=site._key)]["new_families"]
         right = lambda it: {"id": it["id"], "status": "built", "bodies": 1, "valid": True,
                             "volume": mid(it["expected"]["volume"])}
 
         def regular(fam):
             return [it for it in ITEMS.values() if it["family"] == fam and it.get("scored") and it["class"] == "regular"
                     and "volume" in it["expected"] and judge.judge(it, right(it))["verdict"] == "exact"]
-        # a family this corpus version added (so the runs are on the front page), with core
-        # and extended items that a body of the right volume answers exactly
-        fam = next(f for f in sorted(new_families) if {it["set"] for it in regular(f)} == {"core", "extended"})
+        # a family with core and extended items that a body of the right volume answers
+        # exactly, a core one among them added by this corpus version (so that every run
+        # below has a row for an added item and is on the front page)
+        fam = next(f for f in sorted({ITEMS[i]["family"] for i in ADDED})
+                   if {it["set"] for it in regular(f)} == {"core", "extended"}
+                   and any(it["id"] in ADDED and it["set"] == "core" for it in regular(f)))
         mine = regular(fam) + regular("prim.box")[:12]
         core = [it for it in mine if it["set"] == "core"]
         extended = [it for it in mine if it["set"] == "extended"]

@@ -7,10 +7,11 @@ Every results file is judged with today's corpus, so the numbers on the site are
 
 The site is plain files:
 
-    index.html                 the newest version of each program that was asked today's
+    index.html                 the newest version of each program that was run on today's
                                corpus (site/index.html)
     history.html               every program on the earlier corpus version's items (the same
-                               page, reading data/summary-<version>.json)
+                               page, reading data/summary-<version>.json); only the version
+                               just before today's is kept
     program.html?p=<program>   one program's versions over time (site/program.html); with
                                &c=<version>, on the earlier corpus version's items
     data/summary.json          one row per program and version (cadexact.metrics), each with
@@ -114,11 +115,14 @@ def item_label(item, j):
 
 
 def previous_corpus(items, version):
-    """(earlier version, ids of the items it had, what changed), from corpus/history.json,
+    """(earlier version, ids of today's items it had, its step), from corpus/history.json,
     or (None, None, None).
 
-    The file names the families each corpus version added, and says in a few lines what
-    changed; an item belongs to the earlier version when its family is not one of them."""
+    For each corpus version the file names what it added, as families ("new_families", as
+    0.6.0 did) or as items ("new_items", as 0.7.0 did, which added items to families that
+    were already there), the items it removed ("removed_items"), and says in a few lines
+    what changed ("changes"). An item of today's corpus belongs to the earlier version
+    when neither its family nor its id is one this version added."""
     path = os.path.join(ROOT, "corpus", "history.json")
     if not os.path.exists(path):
         return None, None, None
@@ -126,8 +130,8 @@ def previous_corpus(items, version):
         step = json.load(f).get(version)
     if not step:
         return None, None, None
-    new = set(step["new_families"])
-    return step["after"], {iid for iid, it in items.items() if it["family"] not in new}, step.get("changes", [])
+    families, added = set(step.get("new_families", ())), set(step.get("new_items", ()))
+    return step["after"], {iid for iid, it in items.items() if it["family"] not in families and iid not in added}, step
 
 
 def summarize(programs, items, version, meta):
@@ -169,10 +173,11 @@ def summarize(programs, items, version, meta):
 
 
 def build(paths, out_dir):
-    """Write the site. The front page and data/summary.json hold only the runs that were
-    asked today's corpus: a run counts when it has a row in a family this corpus version
-    added. Every run, counted on the earlier version's items only, goes to history.html
-    and data/summary-<earlier version>.json. Returns the front page's summary."""
+    """Write the site. The front page and data/summary.json hold only the runs of today's
+    corpus: a run counts when it has a row for an item this corpus version added. Every
+    run with a row on the earlier version's items, counted on those items only, goes to
+    history.html and data/summary-<earlier version>.json. Only that one earlier version
+    is written. Returns the front page's summary."""
     items = load_items()
     with open(os.path.join(ROOT, "corpus", "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
@@ -189,7 +194,7 @@ def build(paths, out_dir):
         if rows:
             programs.setdefault(program, []).append((version, rows))
 
-    earlier, old_ids, changes = previous_corpus(items, manifest.get("version"))
+    earlier, old_ids, step = previous_corpus(items, manifest.get("version"))
     if earlier is None:
         current = programs
     else:
@@ -203,14 +208,23 @@ def build(paths, out_dir):
     history = None
     if earlier is not None:
         old_items = {i: it for i, it in items.items() if i in old_ids}
-        old_programs = {p: [(v, {i: r for i, r in rows.items() if i in old_ids}) for v, rows in runs]
-                        for p, runs in programs.items()}
+        old_programs = {}
+        for p, runs in programs.items():
+            kept = [(v, {i: r for i, r in rows.items() if i in old_ids}) for v, rows in runs]
+            kept = [(v, rows) for v, rows in kept if rows]
+            if kept:
+                old_programs[p] = kept
         history, _, _ = summarize(old_programs, old_items, earlier, meta)
+        removed = len(step.get("removed_items", ()))
         history["corpus"]["current"] = manifest.get("version")
+        history["corpus"]["removed"] = removed
+        old_families = {it["family"] for it in old_items.values()}
         summary["corpus"]["previous"] = earlier
         summary["corpus"]["since_previous"] = {
             "items": history["corpus"]["items"], "families": history["corpus"]["families"],
-            "subsystems": len(history["corpus"]["subsystems"]), "changes": changes}
+            "subsystems": len(history["corpus"]["subsystems"]), "removed": removed,
+            "grown": len({it["family"] for i, it in items.items() if i not in old_ids} & old_families),
+            "changes": step.get("changes", [])}
         summary["not_run"] = [meta.get(p, {}).get("name", p) for p in sorted(programs) if p not in current]
 
     verdicts = ["exact"]

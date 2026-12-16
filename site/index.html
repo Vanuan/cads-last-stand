@@ -322,16 +322,20 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   if (HISTORY) {
     document.title = "CAD's last stand: results on corpus " + HISTORY;
     document.querySelector("h1").textContent = "CAD's last stand: results on corpus " + HISTORY;
-    which.append(el("b", {}, "An earlier corpus. "), document.createTextNode("Every run, counted only on the " + num(c.items) + " items of corpus " + HISTORY + ". The corpus is now " + c.current + "; "), el("a", { href: "./" }, "the results on corpus " + c.current), document.createTextNode(" are on the front page."));
+    which.append(el("b", {}, "An earlier corpus. "), document.createTextNode("Every run, counted only on the " + num(c.items) + " items of corpus " + HISTORY + (c.removed ? " that corpus " + c.current + " kept (it removed " + num(c.removed) + ")" : "") + ". The corpus is now " + c.current + "; "), el("a", { href: "./" }, "the results on corpus " + c.current), document.createTextNode(" are on the front page."));
     which.hidden = false; other.textContent = "Corpus " + c.current + " results"; other.href = "./"; other.hidden = false;
   } else if (c.previous) {
     const missing = data.not_run || [];
-    which.append(document.createTextNode("Only runs that were asked all of corpus " + c.version + " are on this page. " + (missing.length ? "Not yet run on it: " + missing.join(", ") + ". " : "")), el("a", { href: "history.html" }, "Every program and version on corpus " + c.previous), document.createTextNode("."));
+    which.append(document.createTextNode("Only runs recorded on corpus " + c.version + " are on this page. " + (missing.length ? "Not yet run on it: " + missing.join(", ") + ". " : "")), el("a", { href: "history.html" }, "Every program and version on corpus " + c.previous), document.createTextNode("."));
     which.hidden = false; other.textContent = "Corpus " + c.previous + " results"; other.hidden = false;
     const was = c.since_previous;
     if (was && was.changes.length) {
       document.getElementById("changed-title").textContent = "What changed from corpus " + c.previous + " to " + c.version;
-      document.getElementById("changed-counts").textContent = num(c.items - was.items) + " new items in " + (c.families - was.families) + " new families: " + num(was.items) + " items became " + num(c.items) + ", " + was.families + " families " + c.families + ", and " + was.subsystems + " subsystems " + c.subsystems.length + ".";
+      // a version adds families (0.6.0), or items to families already there (0.7.0), and may remove items
+      const born = c.families - was.families, removed = was.removed || 0;
+      const where = [born ? born + " new families" : "", was.grown ? was.grown + " existing families" : ""].filter(s => s).join(" and ");
+      document.getElementById("changed-counts").textContent = num(c.items - was.items) + " new items" + (where ? " in " + where : "") + (removed ? ", and " + num(removed) + " removed" : "") + ": " + num(was.items + removed) + " items became " + num(c.items)
+        + (born ? ", " + was.families + " families " + c.families + ", and " + was.subsystems + " subsystems " + c.subsystems.length : "") + ".";
       const list = document.getElementById("changed-list");
       was.changes.forEach(([head, text]) => { const li = el("li"); li.append(el("b", {}, head + ". "), document.createTextNode(text)); list.append(li); });
       document.getElementById("changed").hidden = false; document.getElementById("nav-changed").hidden = false;

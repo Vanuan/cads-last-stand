@@ -284,7 +284,7 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   {
     const lead = document.getElementById("lead"), on = HISTORY ? " on the items of corpus " + HISTORY : c.previous ? " on corpus " + c.version : "";
     lead.textContent = (runs.length === 1 ? "One version run" + on + " so far: " + last.version + ". " : runs.length + " versions" + on + ", " + runs[0].version + " to " + last.version + ", each judged again with today's expected values over the same items, so a line moves only when the program does. ");
-    if (HISTORY) lead.append(el("a", { href: PROGRAM(p.key, null) }, "Its results on corpus " + c.current), document.createTextNode(" (the versions that were asked all of it)."));
+    if (HISTORY) lead.append(el("a", { href: PROGRAM(p.key, null) }, "Its results on corpus " + c.current), document.createTextNode(" (the versions recorded on it)."));
     else if (c.previous) lead.append(el("a", { href: PROGRAM(p.key, c.previous) }, "Every version, on corpus " + c.previous), document.createTextNode("."));
   }
 
