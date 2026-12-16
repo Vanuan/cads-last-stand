@@ -95,8 +95,8 @@ Steps done with another built-in workbench's own feature:
                                      Part's Create shape from mesh (sewn, at the command's
                                      tolerance of 0.1 mm) and Part's Convert to solid
   split_face                         Part's Projection on surface (Edges mode) of the profile
-                                     onto the picked face, then Part's Slice of the body by
-                                     the projected edges, each edge a tool of its own
+                                     onto the picked face, Part's Explode compound of it, and
+                                     Part's Slice to compound of the body by the edges
   split                              Part's Slice apart of the body by Part's Plane laid in
                                      the recipe's plane, a square reaching past the body
   mirror                             Part's Mirroring of the body, its Base the plane's point
@@ -1257,30 +1257,39 @@ def std_hole(shape, st):
 
 def split_face(shape, st):
     """Part's Projection on surface (Part::ProjectOnSurface, Edges mode) of the profile's
-    edges along the direction onto the picked face, then Part's Slice (BOPTools' slice,
-    Standard mode) of the body by the projected edges, which splits the face along them.
-    The projection is a compound of separate edges, and the slice joins the edges of one
-    tool shape at their ends only if they are separate tools: given as one compound, a
-    projected rectangle splits no face of a cylinder. So each edge is a tool of its own,
-    as Part's Explode compound would make them."""
-    from BOPTools import SplitAPI
+    edges along the direction onto the picked face; Part's Explode compound of the
+    projection, an object for each edge; and Part's Slice to compound of the body by those
+    edges, which splits the face along them. The last two as the commands run them (logged
+    in FreeCAD's Python console when run in the GUI): CompoundTools' explodeCompound, and
+    BOPTools' Slice feature with the body its Base, the edges its Tools and Mode Split.
+    Each is recomputed once; one that does not recompute is refused in FreeCAD's words. The
+    projection is exploded because the slice joins the edges of one tool shape at their ends
+    only if they are separate tools: given the projection as one tool, a projected rectangle
+    splits no face of a cylinder (measured in freecadcmd)."""
+    import CompoundTools.Explode
     face = face_at(shape, st["face"])
-    name = "Face%d" % (next(i for i, g in enumerate(shape.Faces) if g.isSame(face)) + 1)
     doc = App.newDocument("project")
     try:
+        App.setActiveDocument(doc.Name)             # the Slice is made in the active document
         body = doc.addObject("Part::Feature", "Body")
         body.Shape = shape
         prof = doc.addObject("Part::Feature", "Profile")
         prof.Shape = profile(st["plane"], st["profile"])
         pj = doc.addObject("Part::ProjectOnSurface", "Projection")
-        pj.SupportFace = (body, [name])
+        pj.SupportFace = (body, [face_name(shape, face)])
         pj.Projection = [(prof, ["Edge%d" % (i + 1) for i in range(len(prof.Shape.Edges))])]
         pj.Direction = P(st["dir"])
         pj.Mode = "Edges"
         doc.recompute()
-        if not pj.isValid() or pj.Shape.isNull() or not pj.Shape.Edges:
-            raise Refused("the projection gave no edges on the face: %s" % pj.getStatusString())
-        return checked(SplitAPI.slice(shape, [e.copy() for e in pj.Shape.Edges], "Standard"), "the slice")
+        if not pj.isValid():
+            raise Refused("the projection did not build: %s" % pj.getStatusString())
+        _, edges = CompoundTools.Explode.explodeCompound(pj)
+        f = SplitFeatures.makeSlice(name="Slice")
+        f.Base, f.Tools, f.Mode = body, list(edges), "Split"
+        doc.recompute()
+        if not f.isValid() or f.Shape.isNull():
+            raise Refused("the slice did not build: %s" % f.getStatusString())
+        return f.Shape.copy()
     finally:
         App.closeDocument(doc.Name)
 
