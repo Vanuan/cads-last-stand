@@ -117,6 +117,13 @@ Steps done with another built-in workbench's own feature:
                                      the thickness against its normal, and the Fill offset of
                                      that by the whole thickness
   sheet_offset                       Part's 3D Offset of the sheet, without Fill
+  extrude, revolve, loft             Part's Extrude, Revolve and Loft (Ruled surface) of the
+                                     profile's wire, Create solid on; the extrusion along the
+                                     plane's normal (a Custom direction), the taper its
+                                     TaperAngle
+  sheet_patch, sheet_extrude,        a sheet is a Part face or shell: Part's Make face from
+  sheet_revolve, sheet_loft          wires, and Extrude, Revolve and Loft with Create solid
+                                     off, of the curve's wire
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -155,9 +162,7 @@ these compositions are the adapter's, not a recipe's boolean):
                                      Part.read; with several bodies, the solids read back are given
                                      the bodies' names in the order they were written
   offset_face, vertex_chamfer, move_face   unsupported
-  sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
-                                     (ruled, not solid), makePipeShell (not solid) and Part.Face
-                                     of a wire make it
+  sheet_sweep                        makePipeShell of the section along the path, not solid
   stitch                             sewShape of the sheets, then Part.Solid of the closed shell
   sheet_trim                         generalFuse of the sheet with each tool's surface, the
                                      surface made larger than the sheet (Part has no trim of a
@@ -690,19 +695,14 @@ def sheet_of(st):
     """The sheet a sheet step makes."""
     op = st["op"]
     if op == "sheet_patch":
-        return Part.Face(profile(st["plane"], st["profile"]))
+        return part_face(profile(st["plane"], st["profile"]))
     if op == "sheet_extrude":
-        fr = frame(st["plane"])
-        w = curve_wire(st["plane"], st["curve"])
-        w.translate(fr[3] * -F(st["d2"]))
-        return w.extrude(fr[3] * (F(st["d1"]) + F(st["d2"])))
+        return part_extrude(st["plane"], curve_wire(st["plane"], st["curve"]), F(st["d1"]), F(st["d2"]), False)
     if op == "sheet_revolve":
-        ax = st["axis"]
-        return curve_wire(st["plane"], st["curve"]).revolve(P(ax["point"]), P(ax["dir"]), F(st["angle"]))
+        return part_revolve(curve_wire(st["plane"], st["curve"]), st["axis"], F(st["angle"]), False)
     if op == "sheet_loft":
-        secs = [Part.Vertex(P(s["apex"]["point"])) if "apex" in s else curve_wire(s["plane"], s["curve"])
-                for s in st["sections"]]
-        return Part.makeLoft(secs, False, True)
+        return part_loft([Part.Vertex(P(s["apex"]["point"])) if "apex" in s else curve_wire(s["plane"], s["curve"])
+                          for s in st["sections"]], False)
     if op == "sheet_sweep":
         route, sec = st["path"], st["section"]
         fr = frame(route["plane"])
@@ -842,33 +842,94 @@ def solid_of(shape, what):
     return s
 
 
-def extrude(st):
-    fr = frame(st["plane"])
-    d1, d2 = F(st["d1"]), F(st["d2"])
-    face = Part.Face(profile(st["plane"], st["profile"]))
-    if "taper" not in st:
-        face.translate(fr[3] * -d2)
-        return solid_of(face.extrude(fr[3] * (d1 + d2)), "the extrusion")
-    doc = App.newDocument("extrude")
+def built(doc, obj, what):
+    """The document recomputed once and the feature's shape; a feature that does not
+    recompute is refused in FreeCAD's words."""
+    doc.recompute()
+    if not obj.isValid() or obj.Shape.isNull():
+        raise Refused("%s did not build: %s" % (what, obj.getStatusString()))
+    return obj.Shape.copy()
+
+
+def part_face(wire):
+    """Part's Make face from wires (Part::Face) of the profile, at the command's face maker
+    (Part::FaceMakerUnified)."""
+    doc = App.newDocument("face")
     try:
-        base = doc.addObject("Part::Feature", "Base")
-        base.Shape = face
-        e = doc.addObject("Part::Extrusion", "Extrude")
-        e.Base, e.DirMode, e.Dir, e.Solid = base, "Custom", fr[3], True
-        e.LengthFwd, e.LengthRev = d1, d2
-        e.TaperAngle = e.TaperAngleRev = math.degrees(math.atan(F(st["taper"])))   # outward is positive
-        doc.recompute()
-        if not e.isValid() or e.Shape.isNull():
-            raise Refused("the tapered extrusion did not build: %s" % e.getStatusString())
-        return solid_of(e.Shape.copy(), "the tapered extrusion")
+        src = doc.addObject("Part::Feature", "Profile")
+        src.Shape = wire
+        f = doc.addObject("Part::Face", "Face")
+        f.Sources = [src]
+        return built(doc, f, "the face")
     finally:
         App.closeDocument(doc.Name)
 
 
+def part_extrude(plane, wire, d1, d2, solid, taper=None):
+    """Part's Extrude (Part::Extrusion) of the profile: LengthFwd d1 along the plane's normal
+    and LengthRev d2 against it, Create solid on for a solid and off for a sheet, the taper's
+    arctangent its TaperAngle and TaperAngleRev where the recipe has one (outward is
+    positive), every other setting as the command's task panel starts (Reversed and
+    Symmetric off, face maker Part::FaceMakerUnified). The direction is the plane's normal
+    as a Custom direction: what the panel's starting Along normal gives a sketch in the
+    recipe's plane; the profile here is a plain wire, whose own normal FreeCAD may turn
+    either way."""
+    fr = frame(plane)
+    doc = App.newDocument("extrude")
+    try:
+        base = doc.addObject("Part::Feature", "Profile")
+        base.Shape = wire
+        e = doc.addObject("Part::Extrusion", "Extrude")
+        e.Base, e.DirMode, e.Dir, e.Solid = base, "Custom", fr[3], solid
+        e.LengthFwd, e.LengthRev = d1, d2
+        if taper is not None:
+            e.TaperAngle = e.TaperAngleRev = math.degrees(math.atan(taper))
+        return built(doc, e, "the extrusion")
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def part_revolve(wire, axis, angle, solid):
+    """Part's Revolve (Part::Revolution) of the profile about the axis (its Base the axis's
+    point, its Axis the direction) by the angle, Create solid on for a solid and off for a
+    sheet, Symmetric angle off as the task panel starts."""
+    doc = App.newDocument("revolve")
+    try:
+        src = doc.addObject("Part::Feature", "Profile")
+        src.Shape = wire
+        r = doc.addObject("Part::Revolution", "Revolve")
+        r.Source, r.Base, r.Axis, r.Angle, r.Solid = src, P(axis["point"]), P(axis["dir"]), angle, solid
+        return built(doc, r, "the revolve")
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def part_loft(sections, solid):
+    """Part's Loft (Part::Loft) through the sections in the recipe's order, each a wire or
+    an apex's vertex: Ruled surface on (the recipe joins each section to the next by
+    straight lines), Create solid on for a solid and off for a sheet, Closed off as the
+    task panel starts."""
+    doc = App.newDocument("loft")
+    try:
+        secs = []
+        for i, s in enumerate(sections):
+            o = doc.addObject("Part::Feature", "Section%d" % i)
+            o.Shape = s
+            secs.append(o)
+        lo = doc.addObject("Part::Loft", "Loft")
+        lo.Sections, lo.Ruled, lo.Solid, lo.Closed = secs, True, solid, False
+        return built(doc, lo, "the loft")
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def extrude(st):
+    return part_extrude(st["plane"], profile(st["plane"], st["profile"]), F(st["d1"]), F(st["d2"]), True,
+                        F(st["taper"]) if "taper" in st else None)
+
+
 def revolve(st):
-    face = Part.Face(profile(st["plane"], st["profile"]))
-    ax = st["axis"]
-    return solid_of(face.revolve(P(ax["point"]), P(ax["dir"]), F(st["angle"])), "the revolve")
+    return part_revolve(profile(st["plane"], st["profile"]), st["axis"], F(st["angle"]), True)
 
 
 def sweep(st):
@@ -923,9 +984,8 @@ def sweep(st):
 
 
 def loft(st):
-    secs = [Part.Vertex(P(s["apex"]["point"])) if "apex" in s else profile(s["plane"], s["profile"])
-            for s in st["sections"]]
-    return solid_of(Part.makeLoft(secs, True, True), "the loft")
+    return part_loft([Part.Vertex(P(s["apex"]["point"])) if "apex" in s else profile(s["plane"], s["profile"])
+                      for s in st["sections"]], True)
 
 
 def setp(obj, **props):
