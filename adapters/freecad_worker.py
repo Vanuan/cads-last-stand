@@ -92,8 +92,8 @@ Steps done with another built-in workbench's own feature:
   pipe                               BIM's Pipe along a Draft Wire through the points, the
                                      wire's corners rounded at the bend radius (its FilletRadius)
   mesh_solid                         Mesh's import of the triangles (written as an STL file),
-                                     Part's Create shape from mesh (sewn, at the command's
-                                     tolerance of 0.1 mm) and Part's Convert to solid
+                                     Part's Create shape from mesh (Sew shape on, at the
+                                     dialog's tolerance of 0.1 mm) and Part's Convert to solid
   split_face                         Part's Projection on surface (Edges mode) of the profile
                                      onto the picked face, Part's Explode compound of it, and
                                      Part's Slice to compound of the body by the edges
@@ -167,7 +167,8 @@ these compositions are the adapter's, not a recipe's boolean):
                                      Part.read; with several bodies, the solids read back are given
                                      the bodies' names in the order they were written
   offset_face, vertex_chamfer, move_face   unsupported
-  stitch                             sewShape of the sheets, then Part.Solid of the closed shell
+  stitch                             sewShape of the sheets (no command sews sheets), then
+                                     Part's Convert to solid of the closed shell, as it comes
   sheet_trim                         generalFuse of the sheet with each tool's surface, the
                                      surface made larger than the sheet (Part has no trim of a
                                      sheet by a surface); the piece at the point is kept, and a
@@ -781,14 +782,16 @@ def thicken_sheet(sheet, st):
 
 
 def stitch_sheets(sheets):
+    """The sheets sewn with sewShape at the recipe's tolerance (FreeCAD 26.3 has no command
+    that sews sheets: no command makes the Surface workbench's Sewing object, and Part's
+    Shape builder makes a shell of faces without sewing them, measured on two sheets of a
+    cube 1e-6 apart) and, where one closed shell comes of it, Part's Convert to solid as
+    the command runs it, Part.Solid of the shell, kept as it comes."""
     comp = Part.makeCompound(sheets)
     comp.sewShape(1e-5)             # the recipe's tolerance, mm
     shells = comp.Shells
     if len(shells) == 1 and shells[0].isClosed():
-        s = Part.Solid(shells[0])
-        if s.Volume < 0:
-            s = s.reversed()
-        return s
+        return Part.Solid(shells[0])
     return shells[0] if len(shells) == 1 else comp
 
 
@@ -838,20 +841,6 @@ def trim_sheet(bodies, st):
             raise Refused("no piece of the cut sheet at the kept point")
         sheet = near[0] if len(near) == 1 else Part.Shell(near)
     return sheet
-
-
-def solid_of(shape, what):
-    """The solid a sketched feature made. Which way round the sketch's face is turned is
-    this file's choice, not the recipe's: a solid that comes out inside out is turned.
-    What FreeCAD made is kept: a solid that fails isValid is built (the observation's
-    valid says so), and a shape that is not one solid is kept whole."""
-    checked(shape, what)
-    if len(shape.Solids) != 1:
-        return shape
-    s = shape.Solids[0]
-    if s.Volume < 0:
-        s = s.reversed()
-    return s
 
 
 def built(doc, obj, what):
@@ -1265,8 +1254,11 @@ def helix(st):
 
 def mesh_solid(st):
     """Mesh's import of the recipe's triangles, written as an ASCII STL file (a change of
-    format only), Part's Create shape from mesh (makeShapeFromMesh, sewn, at the command's
-    tolerance of 0.1 mm) and Part's Convert to solid (Part.Solid of the shell)."""
+    format only); Part's Create shape from mesh (makeShapeFromMesh at the dialog's tolerance
+    of 0.1 mm, with its Sew shape on: unsewn, the triangles are a compound of faces, which
+    Convert to solid does not take); and Part's Convert to solid as the command runs it
+    (logged in FreeCAD's Python console when run in the GUI), Part.Solid of the shape, kept
+    as it comes."""
     import Mesh
     path = os.path.join(os.path.dirname(os.environ["OC_OUT"]), "triangles.stl")
     vs = [[F(c) for c in v] for v in st["vertices"]]
@@ -1280,8 +1272,7 @@ def mesh_solid(st):
     mesh = Mesh.Mesh(path)
     shape = Part.Shape()
     shape.makeShapeFromMesh(mesh.Topology, 0.1, True)
-    shell = shape if shape.ShapeType == "Shell" else Part.Shell(shape.Faces)
-    return solid_of(Part.Solid(shell), "the solid of the mesh")
+    return Part.Solid(shape)
 
 
 def pipe(st):
@@ -1306,7 +1297,7 @@ def pipe(st):
         doc.recompute()
         if not p.isValid() or p.Shape.isNull():
             raise Refused("the pipe did not build: %s" % p.getStatusString())
-        return solid_of(p.Shape.copy(), "the pipe")
+        return p.Shape.copy()
     finally:
         App.closeDocument(doc.Name)
 
