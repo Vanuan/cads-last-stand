@@ -101,6 +101,9 @@ Steps done with another built-in workbench's own feature:
                                      the recipe's plane, a square reaching past the body
   mirror                             Part's Mirroring of the body, its Base the plane's point
                                      and its Normal the plane's normal
+  scale                              Part's Scale of the body (Uniform where the factors are
+                                     equal), which scales about the origin: the body moved by
+                                     minus the recipe's centre first, and back after
   shell                              with faces removed, Part's Thickness of the body, those
                                      faces its Faces, inward by the thickness; with none,
                                      Part's 3D Offset of the body inward by the thickness and
@@ -128,7 +131,6 @@ cut_length, compare and short_edges.
 Where the Part workbench has no command for a step (Shape.common, cut and generalFuse in
 these compositions are the adapter's, not a recipe's boolean):
   sweep of a tube                    the outer sweep less the inner one
-  scale by unequal factors           transformGeometry, which rewrites every surface
   delete_face                        the kernel's defeaturing
   measure                            MatrixOfInertia of the solid; the volume of common() of the two
                                      solids; distToShape between them
@@ -1074,14 +1076,39 @@ def extend_sheet(sheet, st):
 
 
 def scale(shape, st):
+    """Part's Scale (Part::Scale, Part > Scale) of the body: Uniform with its UniformScale
+    where the three factors are equal, otherwise XScale, YScale and ZScale, recomputed once;
+    one that does not recompute is refused in FreeCAD's words. The command has no centre:
+    it scales about the origin, so the body's Placement is first moved by minus the recipe's
+    centre and the scaled body is moved back by it, as a user scales about a point with it.
+    Part's Scale lays the result off where the body it scales is placed (measured in
+    freecadcmd and through the command's own task panel: a 1 x 2 x 3 Part Box made at the
+    origin and scaled by 2, 3, 4 spans (0, 0, 0) to (2, 6, 12); placed at (10, 20, 30) it
+    spans (10, 40, 90) to (12, 46, 102), not (20, 60, 120) to (22, 66, 132)); that is
+    FreeCAD's answer."""
     f = [F(x) for x in st["factors"]]
     c = P(st["about"]["point"])
-    m = App.Matrix(f[0], 0, 0, c.x * (1 - f[0]), 0, f[1], 0, c.y * (1 - f[1]), 0, 0, f[2], c.z * (1 - f[2]), 0, 0, 0, 1)
-    if f[0] == f[1] == f[2]:
-        s = shape.copy()
-        s.transformShape(m)
-        return s
-    return checked(shape.transformGeometry(m), "the scale")
+    moved = shape.copy()
+    moved.translate(-c)
+    doc = App.newDocument("scale")
+    try:
+        base = doc.addObject("Part::Feature", "Body")
+        base.Shape = moved
+        s = doc.addObject("Part::Scale", "Scale")
+        s.Base = base
+        if f[0] == f[1] == f[2]:
+            s.Uniform, s.UniformScale = True, f[0]
+        else:
+            s.Uniform = False
+            s.XScale, s.YScale, s.ZScale = f
+        doc.recompute()
+        if not s.isValid() or s.Shape.isNull():
+            raise Refused("the scale did not build: %s" % s.getStatusString())
+        out = s.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+    out.translate(c)
+    return out
 
 
 def delete_faces(shape, st):
