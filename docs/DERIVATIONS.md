@@ -2089,6 +2089,16 @@ all but 5 of 1,689 by one and all but 35 of 1,452 by the other; and on every cor
 dispute the judge lists the expected value stands. That is evidence for the formulas,
 not proof.
 
+Each program builds an item with its own commands, at the settings they start with
+(adapters/README.md). Where a program has no command for a step or a measure, its adapter
+composes it from the program's lower-level calls, and those rows cross-check those calls,
+not a command a user would pick; adapters/README.md lists each such step under Known
+limits. In FreeCAD they include the trim of a sheet by a surface, the stitching of
+sheets, and every measure, read with Part's shape calls. The second kernel's counts
+above are FreeCAD 26.3's, recorded with its adapter as it was before 0.7.0, which built
+most steps with Part's shape methods rather than its commands (results/README.md, Notes
+on the adapters).
+
 ## Removed in 0.7.0
 
 A design that is another design of its family at another size asks one question twice.

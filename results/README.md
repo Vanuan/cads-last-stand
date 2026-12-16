@@ -1501,22 +1501,30 @@ Families are named as in `corpus/manifest.json`.
   command is unsupported, and the item is skipped.
 - `adapters/freecad.py` runs `freecadcmd`, one process per item, each with a preferences
   file of its own that starts empty (`-u`), so that every preference is FreeCAD's default
-  and the user's own are neither read nor written. It builds with the Part module, and
-  with another built-in workbench's own feature where Part has no command: PartDesign's
-  Draft; PartDesign's LinearPattern and PolarPattern for `pattern_*`, the patterned
-  feature made again as a PartDesign subtractive or additive cylinder or box in a Body
-  whose base feature is the body before it; PartDesign's Hole for every hole, in a Body
-  whose base feature is the body, placed by a sketch at the recipe's point: a standard
-  hole from its table (ISO 273 clearance, ISO 2306 tap drill with the thread not
-  modelled), any other at the recipe's diameter, through all or to its depth with a flat
-  bottom or a 90° point below the depth, and with a counterbore or a 90° countersink;
-  PartDesign's Chamfer, by distance and angle, for an angle chamfer, made the other way
-  round where the first way puts the distance on the edge's other face; the Surface
-  workbench's Extend, at its default sampling and tolerance, for a sheet extended past an
-  edge; the Assembly workbench's joints, solved by the assembly, for parts placed by
-  mates; BIM's Pipe along a Draft Wire; the Mesh workbench's import with Part's shape
-  from mesh and Convert to solid for a mesh made solid; Part's Projection on surface and
-  Slice for a projected outline; and an `App::Link` for a linked copy. A recipe that edits
+  and the user's own are neither read nor written. Each step is a FreeCAD command's own
+  feature at the settings its dialog starts with, a setting the recipe fixes set once
+  (adapters/README.md): the Part workbench's Box, Cylinder, Cone, Sphere and Torus; its
+  Union, Cut and Intersection, Refine on as FreeCAD starts; Fillet and Chamfer; Thickness
+  for a shell with faces removed, and 3D Offset with Cut for a sealed one; 3D Offset for a
+  thickening (with Fill) and for a sheet offset; 2D Offset for an offset outline;
+  Mirroring; Scale; Defeaturing, as its command runs it, for a deleted face; Slice apart
+  for a split, by Part's Plane laid in the recipe's plane; Projection on surface, Explode
+  compound and Slice to compound for a projected outline; and Extrude, Revolve, Loft,
+  Sweep and Make face from wires for sketched solids and sheets. Where Part has no command
+  it uses another built-in workbench's own feature: PartDesign's Draft; PartDesign's
+  LinearPattern and PolarPattern for `pattern_*`, the patterned feature made again as a
+  PartDesign subtractive or additive cylinder or box in a Body whose base feature is the
+  body before it; PartDesign's Hole for every hole, in a Body whose base feature is the
+  body, placed by a sketch at the recipe's point: a standard hole from its table (ISO 273
+  clearance, ISO 2306 tap drill with the thread not modelled), any other at the recipe's
+  diameter, through all or to its depth with a flat bottom or a 90° point below the
+  depth, and with a counterbore or a 90° countersink; PartDesign's Chamfer, by distance
+  and angle, for an angle chamfer, its FlipDirection set before it is built where FreeCAD
+  would lay the distance on the edge's other face; the Surface workbench's Extend, at its
+  default sampling and tolerance, for a sheet extended past an edge; the Assembly
+  workbench's joints, solved by the assembly, for parts placed by mates; BIM's Pipe along
+  a Draft Wire; the Mesh workbench's import with Part's shape from mesh and Convert to
+  solid for a mesh made solid; and an `App::Link` for a linked copy. A recipe that edits
   its history, sets up configurations, undoes or redoes, or saves and reopens is built as
   PartDesign features in one document, each step a transaction of its own: a Body's
   additive and subtractive boxes and cylinders, Fillet, Hole, Thickness and patterns. An
@@ -1524,22 +1532,35 @@ Families are named as in `corpus/manifest.json`.
   Spreadsheet's, made from the console as its dialog makes it; undo and redo are the
   document's own; a save and reopen writes an FCStd file, closes the document and opens
   the file. A shape FreeCAD makes without an error is kept as it is made, also when it
-  fails FreeCAD's own check (`Shape.isValid`): it is built, and its row says it is not
-  valid (adapters/README.md). So a Part primitive of size 0, and a sketched feature, a
-  thickening or a helix that is not one valid solid, are not refused. Where no command
-  does a step the adapter composes it, and those rows test the commands named here, not
-  a feature of their own:
-  - `split`: two intersections with half-spaces;
-  - `sweep` of a ring section: the outer disc's sweep less the inner one's;
-  - `scale` by unequal factors: `transformGeometry`; `delete_face`: `defeaturing`;
-  - `shell` with no face removed: the body less its inward offset;
+  fails FreeCAD's own check (`Shape.isValid`) or is not a solid: it is built, and its row
+  says it is not valid, or holds no solid (adapters/README.md). So a cone whose radii are
+  0, a sketched feature, a thickening or a helix that is not one valid solid, and a
+  thickening FreeCAD answers with a closed shell, are not refused, and a size FreeCAD
+  takes (a shell's wall of 0) is not refused by the adapter. Where no command does a step
+  whole the adapter composes it, and those rows test the commands named here, not a
+  feature of their own:
+  - `shell` with no face removed: Part's Cut of the body by its inward 3D Offset (Part's
+    Thickness with no face removed refuses);
+  - `scale` about a point: the body moved so that the point is at the origin, Part's
+    Scale, which has no centre, and the body moved back;
+  - `sweep` of a ring section: Part's Cut of the outer circle's Sweep by the inner one's;
+  - `thicken` to both sides: Part's 3D Offset of the sheet by half the thickness, then
+    the Fill offset of that by the whole thickness;
+  - `stitch`: `sewShape` of the sheets (no command sews sheets) and Part's Convert to
+    solid of the closed shell; `sheet_trim`: `generalFuse` of the sheet with each tool's
+    surface made larger than the sheet, and the piece at the point kept;
   - inertia from `MatrixOfInertia`, interference from the volume of `common`, clearance
     from `distToShape`;
-  - `thicken` to both sides: the sheet offset by half the thickness, then thickened;
-    `sheet_trim`: `generalFuse` of the sheet with each tool's surface made larger than
-    the sheet, and the piece at the point kept;
   - a plane section's area: the wires `Shape.slice` gives at the plane made a face
     (`FaceMakerBullseye`), and its area.
+
+  results/freecad-26.3.jsonl was recorded with the adapter as it was before 0.7.0, which
+  made most of these steps with Part's shape methods (`makeBox` and its kin,
+  `Shape.fuse`, `cut` and `common`, `makeFillet`, `makeChamfer`, `makeThickness`,
+  `makeOffsetShape`, `makeOffset2D`, `Shape.mirror`, `transformGeometry`, `extrude`,
+  `revolve`, `makeLoft`, `makePipeShell`) and a split with two intersections with
+  half-spaces; the adapter's history in git gives each change. The next full run records
+  the adapter described here.
 
   It has no command to move one face or to cut a corner by a plane, so `offset_face`,
   `move_face` and `vertex_chamfer` are skipped (157 items of corpus 0.5.0, and 2 of
@@ -1549,9 +1570,10 @@ Families are named as in `corpus/manifest.json`.
   point is (with and without the faces counted), `distToShape`, `Edge.Length`,
   `Face.Area`, `Face.curvatureAt`, and each solid's shells, faces, wires, edges and
   vertices for the topology counts, from which Euler–Poincaré gives the genus. A
-  helical sweep is PartDesign's Additive Helix, a variable round Part's `makeFillet` with
-  two radii, a constrained profile a Sketcher sketch solved by its own solver, and sheets
-  are Part faces and shells, thickened, offset and stitched with Part's commands. A round
+  helical sweep is PartDesign's Additive Helix, a variable round Part's Fillet with two
+  radii, a constrained profile a Sketcher sketch solved by its own solver, and sheets are
+  Part faces and shells made by Part's Make face from wires, Extrude, Revolve, Loft and
+  Sweep, thickened and offset with Part's 3D Offset and stitched with `sewShape`. A round
   trip writes STEP, or IGES with the writer in its B-rep mode, in inches where the recipe
   asks, through the export preferences, and reads the file back. FreeCAD has no command
   for a mold's core and cavity, frame members with mitred or butted corners and a cut

@@ -243,6 +243,21 @@ Chamfer features at their defaults, and a size of 0 or less is theirs to answer:
 FreeCAD, Part's Fillet and Chamfer objects (and PartDesign's Chamfer for a distance and an
 angle, which Part's has not), not `Shape.makeFillet` or `makeChamfer`.
 
+Every other step is likewise the program's own command at the settings its dialog starts
+with, the recipe's sizes passed as the recipe gives them, save the steps listed under
+Known limits below. The adapter refuses no size or setting on the program's behalf (a
+shell's wall of 0 goes to the shell command), and keeps what the command gives as it gives
+it: it does not make a solid of a closed shell a thickening answers with, or turn a solid
+of negative volume right side out. In FreeCAD, the shell with faces removed is Part's
+Thickness; a thickening and a sheet offset, Part's 3D Offset (with Fill for the
+thickening); an offset outline, Part's 2D Offset; a mirror, Part's Mirroring; a scale,
+Part's Scale; a deleted face, Part's Defeaturing as the command runs it; a projected
+outline, Part's Projection on surface, Explode compound and Slice to compound; the sketched
+solids and sheets, Part's Extrude, Revolve, Loft, Sweep and Make face from wires; and a
+solid made of a closed shell, Part's Convert to solid as the command runs it. Not
+`makeThickness`, `makeOffsetShape`, `makeOffset2D`, `Shape.mirror`, `transformGeometry`,
+`extrude`, `revolve`, `makeLoft` or `makePipeShell`.
+
 A tapped hole to a standard (`std_hole` with `ISO 2306`) is the program's own standard
 tapped hole of the size, its thread not modelled: the adapter names the thread and never a
 diameter, and never cuts a plain hole of a diameter it chooses where the program has a
@@ -316,7 +331,9 @@ python -m cadexact.judge results/a.jsonl results/b.jsonl     # also lists corpus
 
 ## Known limits
 
-Read from the adapters' code; these programs were not run when it was written.
+The SOLIDWORKS, FerroCAD and Fusion entries are read from the adapters' code; those
+programs were not run when they were written. The FreeCAD entries were measured in
+FreeCAD 26.3 (freecadcmd, and its GUI where a command's own settings are named).
 
 - The SOLIDWORKS adapter's `std_hole` with `ISO 2306` makes a Hole Wizard hole of the ISO
   Tap Drills type (`swStandardISOTapDrills`), its bore the tap drill of that table, rather
@@ -324,12 +341,50 @@ Read from the adapters' code; these programs were not run when it was written.
 - The FerroCAD adapter still makes primitives with `Part.makeBox`, `makeCylinder`,
   `makeCone`, `makeSphere` and `makeTorus`, booleans and the mirror's join with
   `Shape.fuse`, `cut` and `common` (the join refined where refining works and kept
-  unrefined where it fails), holes as cylinder cuts, patterns as that boolean repeated with
-  moved copies, fillets and chamfers with `makeFillet` and `makeChamfer` behind refusals of
-  its own for a size of 0 (a chamfer of two distances built in both orders, a variable
-  fillet's first radius put at the edge's first vertex), the sealed shell with a second try
-  at another join setting, the draft by building it both ways (`Reversed`) and keeping the
-  one whose volume fell, and the split as two commons with half-spaces; untested here.
+  unrefined where it fails), holes as cylinder cuts, patterns as that boolean repeated
+  with moved copies, fillets and chamfers with `makeFillet` and `makeChamfer` behind
+  refusals of its own for a size of 0 (a chamfer of two distances built in both orders, a
+  variable fillet's first radius put at the edge's first vertex), the sealed shell with a
+  second try at another join setting, the draft by building it both ways (`Reversed`) and
+  keeping the one whose volume fell, and the split as two commons with half-spaces. It
+  also makes the open shell with `makeThickness`, a thickening and a sheet offset with
+  `makeOffsetShape` (a thickening's closed shell made a solid with `Part.Solid`), the
+  mirror with `Shape.mirror`, a scale with `transformShape` or `transformGeometry`, and
+  sketched solids and sheets with `extrude`, `revolve`, `makeLoft` and `makePipeShell`;
+  refuses of its own a wall thickness, or a hole's diameter or depth, of 0 or less, a
+  sketched feature that is not one valid solid of positive volume, and a face removal
+  whose face count and volume it judges unchanged; and turns a sketched, thickened or
+  stitched solid of negative volume right side out; untested here.
 - The Fusion adapter builds a chamfer of two distances, or of a distance and an angle,
   unflipped and, where the distance does not land on the picked face or the feature fails,
   puts the body back and builds it again flipped; untested here.
+- FreeCAD has no command for these, and its adapter composes them: `sheet_trim` is a
+  `generalFuse` of the sheet with each tool's surface made larger than the sheet,
+  keeping the piece at the recipe's point, and the adapter refuses where the fuse does
+  not cut the sheet apart or no piece lies at the point (Part has no trim of a sheet by
+  a surface); `stitch` sews the sheets with `sewShape` at the recipe's tolerance, then
+  makes a solid of the closed shell with Part's Convert to solid as the command runs it
+  (no command sews sheets: none makes the Surface workbench's Sewing object, and Part's
+  Shape builder makes a shell of faces without sewing them, an open shell of two sheets
+  of a cube 1e-6 apart); the measures are read with Part's shape calls
+  (`MatrixOfInertia`, the volume of `common`, `distToShape`, `isInside`, `Edge.Length`,
+  `Face.Area`, `curvatureAt`, the area of a face made of the wires `Shape.slice` gives,
+  the topology counts).
+- FreeCAD's commands do some steps only in parts, and its adapter joins them: a sealed
+  shell (no face removed) is Part's Cut of the body by its inward 3D Offset, since
+  Part's Thickness with no face removed refuses ("Null input shape"); a thickening half
+  on each side is two of Part's 3D Offsets (half the thickness against the normal, then
+  the Fill offset by the whole), the command offsetting one way; a swept tube is Part's
+  Cut of the outer circle's Sweep by the inner one's, since Part's Sweep makes a solid
+  of one closed wire only (of an annulus face it sweeps the outer circle); and a scale
+  about a point moves the body so that the point is at the origin, scales it with Part's
+  Scale, which has no centre, and moves it back. Part's Scale of a placed body lays the
+  result off by minus the body's placement (a 1 x 2 x 3 box placed at (10, 20, 30) and
+  scaled by 2, 3, 4 spans (10, 40, 90) to (12, 46, 102), not (20, 60, 120) to
+  (22, 66, 132)), in its task panel too; that is FreeCAD's answer, and the adapter keeps
+  it.
+- The FreeCAD adapter makes a mesh solid with Part's Create shape from mesh with its Sew
+  shape option on, where the command's dialog starts with it off (unsewn, the triangles
+  are a compound of faces, which Convert to solid does not take: "No shells or compsolids
+  found in shape"); and writes and reads a round trip with Part's `exportStep` or
+  `exportIges` and `Part.read`, rather than the File menu's Export and Import.

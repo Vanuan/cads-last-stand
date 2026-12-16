@@ -366,6 +366,7 @@ take a control net by their own commands.
 | the shortest distance between two bodies | hand derivation only | unverified here |
 | area and centre-of-mass closed forms | hand derivation only | unverified here; secondary measures |
 | the recipe denotes the reference solid | reading; then every program that builds it | by agreement |
+| each adapter builds a recipe with the program's own commands at the settings they start with, and refuses no size or setting for the program | reading the adapters against the rules in adapters/README.md; what an adapter still composes or does otherwise is listed there under Known limits, the FreeCAD entries measured in FreeCAD 26.3 | by reading; the rows of a step listed there test the calls it names |
 
 The gap is the fifth row: Lean checks the arithmetic and the laws, not that
 "16 r³ / 3" is the volume of two crossing cylinders. Closing it means formalising each
