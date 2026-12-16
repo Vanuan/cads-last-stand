@@ -10,16 +10,27 @@ python -m cadexact.history results/mitcad-*.jsonl
 python -m cadexact.history results/freecad-*.jsonl
 ```
 
-The numbers below are those commands' output on corpus 0.6.0 (10,413 items, 10,252
-scored). SolidCraft 0.65.0, MitCad 0.85.0, FreeCAD 26.3 and Fusion 2707.1.23 have been run
-on the whole of it, and SOLIDWORKS 2027 SP0.0 since, whose numbers on the 421 items that
-0.6.0 added are in the commit that added them; so has SolidCraft 0.64.0, and the files of
-the earlier releases hold the 9,992 items of corpus 0.5.0. The comparisons below are all on
-items of corpus 0.5.0, and each of the first four on the new items has a section of its own:
-[SolidCraft 0.65.0](#solidcraft-0650-on-corpus-060),
-[MitCad 0.85.0](#mitcad-0850-on-corpus-060),
-[FreeCAD 26.3](#freecad-263-on-corpus-060) and
-[Fusion 2707.1.23](#fusion-2707123-on-corpus-060).
+The files were recorded on three versions of the corpus. SolidCraft 0.65.0, MitCad 0.85.0
+and FreeCAD 26.3 were run on the whole of corpus 0.7.0 (11,469 items, 11,287 scored);
+SolidCraft 0.64.0, Fusion 2707.1.23 and SOLIDWORKS 2027 SP0.0 on the whole of corpus 0.6.0
+(10,413 items, 10,252 scored); every earlier release on the 9,992 items of corpus 0.5.0.
+Every figure below for SolidCraft 0.65.0, MitCad 0.85.0 and FreeCAD 26.3, every figure
+under "The five programs on the same items" and "Each program on everything its adapter
+can express", and the disputes and the area and centre-of-mass counts under "What the runs
+say about the corpus", are judged with corpus 0.7.0, but where the text names a file one
+of these replaced: the judge's output, or `cadexact.metrics`' counts over the items the
+text names. Every other row, section and figure is as those commands gave it on corpus
+0.6.0, when it was written. Corpus 0.7.0 removed 32 items of corpus 0.5.0
+(docs/DERIVATIONS.md, Removed in 0.7.0), and the judge passes over them in the files that
+hold them. The comparisons below are all on items of corpus 0.5.0: the 9,960 of them that
+corpus 0.7.0 keeps. The items that 0.6.0 and 0.7.0 added have a section for each of the
+three programs run on them, and 0.6.0's for Fusion:
+[SolidCraft 0.65.0](#solidcraft-0650-on-corpus-070),
+[MitCad 0.85.0](#mitcad-0850-on-corpus-070),
+[FreeCAD 26.3](#freecad-263-on-corpus-070) and
+[Fusion 2707.1.23](#fusion-2707123-on-corpus-060). SOLIDWORKS 2027 SP0.0 was run on the
+421 items of 0.6.0 after these were written, and its numbers on them are in the commit
+that added them.
 
 ### What is reported, and why there is no pass rate
 
@@ -42,41 +53,44 @@ Its rate is over every scored item the program was asked.
 
 ### The five programs on the same items
 
-Only these figures compare like with like: the five programs, on the 9,696 scored items
-that all five adapters can express, every one of them an item of corpus 0.5.0.
+Only these figures compare like with like: the five programs, on the 9,664 scored items
+that all five adapters can express, every one of them an item of corpus 0.5.0 that 0.7.0
+keeps, judged with corpus 0.7.0. The judge, given the five files, counts 9,941 items that
+all five were asked: these and 277 of the items 0.6.0 added, which the comparisons leave
+out. The figures here are `cadexact.metrics`' counts over the 9,664.
 
 | | SolidCraft 0.65.0 | FreeCAD 26.3 | MitCad 0.85.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
-| must-build items asked | 7,077 | 7,077 | 7,077 | 7,077 | 7,077 |
-| **built exactly** | 6,656 (94.1%) | 5,344 (75.5%) | 6,640 (93.8%) | 6,496 (91.8%) | 6,705 (94.7%) |
-| the same, every family weighing the same | 94.1% | 87.3% | 96.0% | 95.5% | 94.2% |
-| **gaps**: valid request refused, or nothing usable built | 404 (5.7%) | 654 (9.2%) | 298 (4.2%) | 37 (0.5%) | 110 (1.6%) |
-| defects among them | 17 (0.2%) | 1,079 (15.2%) | 139 (2.0%) | 544 (7.7%) | 262 (3.7%) |
-| must-refuse items refused | 31 of 31 | 15 of 31 | 29 of 31 | 30 of 31 | 25 of 31 |
-| **defects**, over all scored items asked | 29 of 9,696 (0.30%) | 1,454 of 9,696 (15.00%) | 194 of 9,696 (2.00%) | 714 of 9,696 (7.36%) | 419 of 9,696 (4.32%) |
+| must-build items asked | 7,045 | 7,045 | 7,045 | 7,045 | 7,045 |
+| **built exactly** | 6,624 (94.0%) | 5,239 (74.4%) | 6,608 (93.8%) | 6,464 (91.8%) | 6,674 (94.7%) |
+| the same, every family weighing the same | 94.1% | 84.4% | 96.0% | 95.5% | 94.2% |
+| **gaps**: valid request refused, or nothing usable built | 404 (5.7%) | 784 (11.1%) | 298 (4.2%) | 37 (0.5%) | 110 (1.6%) |
+| defects among them | 17 (0.2%) | 1,022 (14.5%) | 139 (2.0%) | 544 (7.7%) | 261 (3.7%) |
+| must-refuse items refused | 31 of 31 | 23 of 31 | 29 of 31 | 30 of 31 | 25 of 31 |
+| **defects**, over all scored items asked | 29 of 9,664 (0.30%) | 1,368 of 9,664 (14.16%) | 194 of 9,664 (2.01%) | 714 of 9,664 (7.39%) | 418 of 9,664 (4.33%) |
 
 "Every family weighing the same" is the mean of each family's exact rate. The corpus
 holds many variants of some families and few of others, so the item-weighted figure
-follows that mix; FreeCAD's two figures differ by twelve points because 1,196 of its
-1,733 misses sit in the two largest subsystems, the feature chains and the intersections,
-and Fusion's by four because 419 of its 581 sit in four intersection families.
+follows that mix; FreeCAD's two figures differ by ten points because 1,250 of its 1,806
+misses sit in the two largest subsystems, the feature chains and the intersections, and
+Fusion's by four because 419 of its 581 sit in four intersection families.
 
 Where more than one answer is right, on the same items:
 
 | class | program | asked | built exactly | sliver merged away | split into bodies | returned nothing | refused | not an accepted answer | defects |
 |---|---|---|---|---|---|---|---|---|---|
 | `subtol` | SolidCraft 0.65.0 | 2,332 | 1,635 | 115 | 0 | 0 | 570 | 0 | 12 |
-| `subtol` | FreeCAD 26.3 | 2,332 | 1,692 | 16 | 0 | 0 | 269 | 17 | 338 |
+| `subtol` | FreeCAD 26.3 | 2,332 | 1,609 | 125 | 0 | 0 | 272 | 11 | 315 |
 | `subtol` | MitCad 0.85.0 | 2,332 | 2,094 | 30 | 0 | 0 | 155 | 0 | 53 |
 | `subtol` | Fusion 2707.1.23 | 2,332 | 1,975 | 84 | 0 | 0 | 110 | 8 | 155 |
 | `subtol` | SOLIDWORKS 2027 SP0.0 | 2,332 | 1,527 | 145 | 0 | 0 | 509 | 0 | 151 |
 | `nonmanifold` | SolidCraft 0.65.0 | 193 | 70 | 0 | 99 | 0 | 24 | 0 | 0 |
-| `nonmanifold` | FreeCAD 26.3 | 193 | 67 | 0 | 105 | 0 | 0 | 0 | 21 |
+| `nonmanifold` | FreeCAD 26.3 | 193 | 67 | 0 | 104 | 0 | 0 | 0 | 22 |
 | `nonmanifold` | MitCad 0.85.0 | 193 | 86 | 0 | 104 | 0 | 3 | 0 | 0 |
 | `nonmanifold` | Fusion 2707.1.23 | 193 | 179 | 0 | 0 | 0 | 0 | 0 | 14 |
 | `nonmanifold` | SOLIDWORKS 2027 SP0.0 | 193 | 0 | 0 | 94 | 0 | 99 | 0 | 0 |
 | `empty` | SolidCraft 0.65.0 | 63 | 0 | 0 | 0 | 26 | 37 | 0 | 0 |
-| `empty` | FreeCAD 26.3 | 63 | 0 | 0 | 0 | 63 | 0 | 0 | 0 |
+| `empty` | FreeCAD 26.3 | 63 | 0 | 0 | 0 | 62 | 0 | 0 | 1 |
 | `empty` | MitCad 0.85.0 | 63 | 0 | 0 | 0 | 26 | 37 | 0 | 0 |
 | `empty` | Fusion 2707.1.23 | 63 | 0 | 0 | 0 | 63 | 0 | 0 | 0 |
 | `empty` | SOLIDWORKS 2027 SP0.0 | 63 | 0 | 0 | 0 | 0 | 63 | 0 | 0 |
@@ -84,31 +98,31 @@ Where more than one answer is right, on the same items:
 ### Each program on everything its adapter can express, among the items of corpus 0.5.0
 
 These are not over the same items: each program is counted on the items of corpus 0.5.0
-that its adapter can express.
+that 0.7.0 keeps and its adapter can express, judged with corpus 0.7.0.
 
 | | SolidCraft 0.65.0 | FreeCAD 26.3 | MitCad 0.85.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
-| must-build items asked | 7,174 | 7,077 | 7,161 | 7,129 | 7,174 |
-| **built exactly** | 6,749 (94.1%) | 5,344 (75.5%) | 6,724 (93.9%) | 6,548 (91.9%) | 6,802 (94.8%) |
-| the same, every family weighing the same | 94.2% | 87.3% | 96.1% | 95.5% | 94.3% |
-| **gaps**: valid request refused, or nothing usable built | 408 (5.7%) | 654 (9.2%) | 298 (4.2%) | 37 (0.5%) | 110 (1.5%) |
-| defects among them | 17 (0.2%) | 1,079 (15.2%) | 139 (1.9%) | 544 (7.6%) | 262 (3.7%) |
-| must-refuse items refused | 32 of 32 | 15 of 31 | 30 of 32 | 31 of 32 | 26 of 32 |
-| **defects**, over all scored items asked | 29 of 9,853 (0.29%) | 1,454 of 9,696 (15.00%) | 194 of 9,836 (1.97%) | 714 of 9,764 (7.31%) | 421 of 9,853 (4.27%) |
+| must-build items asked | 7,142 | 7,045 | 7,129 | 7,097 | 7,142 |
+| **built exactly** | 6,717 (94.0%) | 5,239 (74.4%) | 6,692 (93.9%) | 6,516 (91.8%) | 6,771 (94.8%) |
+| the same, every family weighing the same | 94.2% | 84.4% | 96.1% | 95.5% | 94.4% |
+| **gaps**: valid request refused, or nothing usable built | 408 (5.7%) | 784 (11.1%) | 298 (4.2%) | 37 (0.5%) | 110 (1.5%) |
+| defects among them | 17 (0.2%) | 1,022 (14.5%) | 139 (1.9%) | 544 (7.7%) | 261 (3.7%) |
+| must-refuse items refused | 32 of 32 | 23 of 31 | 30 of 32 | 31 of 32 | 26 of 32 |
+| **defects**, over all scored items asked | 29 of 9,821 (0.30%) | 1,368 of 9,664 (14.16%) | 194 of 9,804 (1.98%) | 714 of 9,732 (7.34%) | 420 of 9,821 (4.28%) |
 
 | | SolidCraft 0.65.0 | FreeCAD 26.3 | MitCad 0.85.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
-| a wrong body | 1 | 653 | 176 | 668 | 289 |
-| a body the program's own check rejects, or that it cannot measure | 1 | 578 | 6 | 1 | 131 |
-| the right body with a wrong number reported for it | 24 | 223 | 12 | 41 | 1 |
+| a wrong body | 1 | 948 | 176 | 668 | 289 |
+| a body the program's own check rejects, or that it cannot measure | 1 | 404 | 6 | 1 | 130 |
+| the right body with a wrong number reported for it | 24 | 16 | 12 | 41 | 1 |
 | no answer in 120 s | 3 | 0 | 0 | 4 | 0 |
 | skipped: no command for the step | 0 | 157 | 17 | 89 | 0 |
-| area agrees, on exact results | 5,270 of 5,274 | 4,631 of 4,650 | 5,238 of 5,242 | 5,275 of 5,290 | 5,184 of 5,229 |
-| centre of mass agrees | 1,578 of 1,582 | 1,306 of 1,341 | 1,658 of 1,660 | 1,452 of 1,509 | 1,545 of 1,552 |
-| bounding box agrees | 2,870 of 2,876 | 2,203 of 2,559 | 3,071 of 3,073 | 3,106 of 3,124 | 3,081 of 3,091 |
+| area agrees, on exact results | 5,238 of 5,242 | 4,439 of 4,504 | 5,206 of 5,210 | 5,243 of 5,258 | 5,153 of 5,198 |
+| centre of mass agrees | 1,566 of 1,570 | 1,258 of 1,296 | 1,646 of 1,648 | 1,442 of 1,497 | 1,534 of 1,541 |
+| bounding box agrees | 2,862 of 2,868 | 2,184 of 2,526 | 3,063 of 3,065 | 3,098 of 3,116 | 3,074 of 3,084 |
 | exported mesh volume agrees | 4,396 of 4,396 (0.55.0) | 536 of 540 (1.1.4) | - | - | - |
 | exported mesh is closed | 4,148 of 4,222 (0.55.0) | 423 of 438 (1.1.4) | - | - | - |
-| volume digits reproduced, median | 15 | 15 | 15 | 13 | 13 |
+| volume digits reproduced, median | 15 | 15 | 15 | 13 | 14 |
 
 This is not a ranking. The five adapters do not exercise the same things (see the notes),
 and all five were written by the corpus's author. FreeCAD and MitCad are both built on
@@ -121,9 +135,9 @@ both on the items kept from corpus 0.4.0; neither exported meshes for the featur
 The 4 meshes of 1.1.4 whose volume disagrees are of plates with a row of patterned holes
 that overlap by 0.00002 or 0.00001: each body is exact, and its mesh is open and holds
 two-thirds of its volume.
-FreeCAD 26.3's meshes, like Fusion's, were made only for items first judged wrong, so
-none of their exact results has one. The MitCad and SOLIDWORKS adapters export none:
-their wrong bodies are judged by the volume the program reports.
+Fusion's meshes were made only for items first judged wrong, so none of its exact results
+has one. FreeCAD 26.3's file has no meshes, and the MitCad and SOLIDWORKS adapters export
+none: their wrong bodies are judged by the volume the program reports.
 
 On those items, of SolidCraft's 1,147 refusals, 408 are gaps (valid must-build requests),
 32 are the right answer to a request with no solid, 677 are accepted choices where more
@@ -140,231 +154,343 @@ answer to a request with no solid, 701 are accepted choices (524 thinner than th
 tolerance, 111 contacts along a line or at a point, 66 empty results), and 43 are on
 unscored convention items.
 
-### SolidCraft 0.65.0 on corpus 0.6.0
+### SolidCraft 0.65.0 on corpus 0.7.0
 
-Corpus 0.6.0 adds 421 items in 52 new families: sheets made into solids, questions asked
+Corpus 0.6.0 added 421 items in 52 new families: sheets made into solids, questions asked
 of a finished body, topology counts, helical sweeps, parts placed by mates, history and
-direct edits, configurations, sheet metal, file exchange and more. They are in none of the
-comparisons above. SolidCraft 0.65.0, MitCad 0.85.0, FreeCAD 26.3 and Fusion 2707.1.23
-each have a section here; SOLIDWORKS 2027 SP0.0 was run on them after these were written,
-and its numbers are in the commit that added them. SolidCraft 0.65.0 over the whole
-corpus, and over the new items alone:
+direct edits, configurations, sheet metal, file exchange and more. Corpus 0.7.0 added
+1,088 items to 73 of the 150 families, 48 of them families 0.6.0 began, so that each
+family has at least 20 items in the core set. Neither set is in the comparisons above.
+SolidCraft 0.65.0, MitCad 0.85.0 and FreeCAD 26.3 each have a section here on corpus
+0.7.0, and Fusion 2707.1.23 one on corpus 0.6.0. The judge's headline, on the core set
+with every subsystem weighing the same, is 94.7% for SolidCraft 0.65.0 (3,131 must-build
+items asked). SolidCraft 0.65.0 over the whole of corpus 0.7.0, over the 421 items that
+0.6.0 added and over the 1,088 that 0.7.0 added:
 
-| | the whole corpus | the 421 new items |
-|---|---|---|
-| must-build items asked | 7,487 | 313 |
-| **built exactly** | 7,045 (94.1%) | 296 (94.6%) |
-| the same, every family weighing the same | 94.4% | 95.1% |
-| **gaps**: valid request refused, or nothing usable built | 418 (5.6%) | 10 (3.2%) |
-| defects among them | 24 (0.3%) | 7 (2.2%) |
-| must-refuse items refused | 36 of 36 | 4 of 4 |
-| **defects**, over all scored items asked | 36 of 10,221 (0.35%) | 7 of 368 (1.90%) |
-| a wrong body | 1 | 0 |
-| the right body with a wrong number reported for it | 30 | 6 |
-| a body the program's own check rejects, or that it cannot measure | 1 | 0 |
-| no answer in 120 s | 4 | 1 |
-| skipped: no command for the step or the question | 31 | 31 |
-| designs right in every pose and scale | 1,119 of 1,230 (91.0%) | 164 of 177 (92.7%) |
-| area agrees, on exact results | 5,544 of 5,548 | 274 of 274 |
-| centre of mass agrees | 1,684 of 1,689 | 106 of 107 |
-| bounding box agrees | 2,922 of 2,928 | 52 of 52 |
+| | the whole corpus | the 421 items of 0.6.0 | the 1,088 items of 0.7.0 |
+|---|---|---|---|
+| must-build items asked | 8,308 | 313 | 853 |
+| **built exactly** | 7,845 (94.4%) | 295 (94.2%) | 833 (97.7%) |
+| the same, every family weighing the same | 94.4% | 94.3% | 97.2% |
+| **gaps**: valid request refused, or nothing usable built | 425 (5.1%) | 10 (3.2%) | 7 (0.8%) |
+| defects among them | 38 (0.5%) | 8 (2.6%) | 13 (1.5%) |
+| must-refuse items refused | 49 of 51 | 4 of 4 | 13 of 15 |
+| **defects**, over all scored items asked | 52 of 11,082 (0.47%) | 8 of 368 (2.17%) | 15 of 893 (1.68%) |
+| a wrong body | 3 | 0 | 2 |
+| the right body with a wrong number reported for it | 32 | 6 | 2 |
+| a body the program's own check rejects, or that it cannot measure | 1 | 0 | 0 |
+| no answer in 120 s | 16 | 2 | 11 |
+| skipped: no command for the step or the question | 205 | 31 | 174 |
+| designs right in every pose and scale | 1,615 of 1,747 (92.4%) | 163 of 177 (92.1%) | 502 of 522 (96.2%) |
+| area agrees, on exact results | 6,261 of 6,265 | 273 of 273 | 750 of 750 |
+| centre of mass agrees | 1,971 of 1,976 | 106 of 107 | 299 of 299 |
+| bounding box agrees | 3,113 of 3,119 | 52 of 52 | 199 of 199 |
 
-Where more than one answer is right, the new items add 46 `subtol` items (30 built
-exactly, 16 refused) and 5 `empty` ones (all 5 returned no body); none is a defect. Of the
-22 unscored `convention` items, 14 are refused (a cylinder's wall thickened past its
-axis, 7, or offset to it or past it, 7) and 6 are skipped (lofts that close at a point,
-which `surface.loft` does not take as a section). Of the two variable rounds, the one
-from radius 2 to 4 is inside the band of the value the convention records and the one
-from 1 to 5 is 0.19 above it, twice the band: a rolling ball takes a little less than the
-quarter-circle sections that value counts (docs/DERIVATIONS.md).
+Where more than one answer is right, the 421 items add 46 `subtol` items (30 built
+exactly, 16 refused) and 5 `empty` ones (all 5 returned no body), and the 1,088 add 21
+`subtol` (13 built exactly, 8 refused) and 4 `empty` (3 with no body, 1 refused); none is
+a defect. Of the 22 unscored `convention` items of 0.6.0, 14 are refused (a cylinder's
+wall thickened past its axis, 7, or offset to it or past it, 7) and 6 are skipped (lofts
+that close at a point, which `surface.loft` does not take as a section); of the 21 of
+0.7.0, 3 such lofts are skipped, and a block's edge rounded with a radius wider than the
+face beside it and a cylinder of height −20 are built. All 18 variable rounds, 2 of 0.6.0
+and 16 of 0.7.0, are exact, 15 of them by the rolling ball's value, which corpus 0.7.0
+accepts as well as the quarter circles' (docs/DERIVATIONS.md): among them the round from
+radius 1 to 5, 0.19 above the quarter circles' value, as a rolling ball takes a little
+less than quarter circles do.
 
-- **Defects (7).** Six points 0.00002 from the block's face, the hole's wall or the
-  ball's skin are called on the boundary by `inspect.classify_points`
+- **Defects on the 421 (8).** Six points 0.00002 from the block's face, the hole's wall
+  or the ball's skin are called on the boundary by `inspect.classify_points`
   (`query.contains`): it answers "on" up to 0.00002 from each of the three surfaces and
   the right side from 0.0000201. A plate with 1,000 holes cut one step at a time
   (`many.features`) gets no answer in 120 s; built alone with no limit, 0.64.0 took 512 s
-  and was exact. Where a projected outline splits a cylinder's round face, the face that
-  is left, which 0.64.0 gave 2.39 and 2.83 mm² short (0.07% and 0.09%), is exact
-  (`sketch.project`, 2).
-- **Gaps (10)**, all in the surface families: a cylinder's wall thickened to its axis
-  (`surface.thicken_axis`, g = 0, 3 `degenerate` items: "the offset ... collapses"); the
-  same wall thickened or offset to 0.00002 from its axis, at size 1 (2: SMLib's check calls
-  the inner wall, of radius 0.00002, a zero-area face) and at size 1000 (2: "not a closed
-  solid" and an empty offset, at the origin as well); a cone lofted up to a circle of
-  radius 0.00002 and thickened outward, at size 1000 far from the origin
-  (`surface.loft_tip`: the offset is "not proved regular"; built at the origin, it is
-  exact); half a ball's skin of radius 0.2 offset outward far from the origin
+  and was exact. Nor does a plate with one hole patterned 2,500 times, which the file
+  this one replaced has exact in 114.6 s (`many.features`). Where a projected outline
+  splits a cylinder's round face, the face that is left, which 0.64.0 gave 2.39 and
+  2.83 mm² short (0.07% and 0.09%), is exact (`sketch.project`, 2).
+- **Gaps on the 421 (10)**, all in the surface families: a cylinder's wall thickened to
+  its axis (`surface.thicken_axis`, g = 0, 3 `degenerate` items: "the offset ...
+  collapses"); the same wall thickened or offset to 0.00002 from its axis, at size 1 (2:
+  SMLib's check calls the inner wall, of radius 0.00002, a zero-area face) and at size
+  1000 (2: "not a closed solid" and an empty offset, at the origin as well); a cone lofted
+  up to a circle of radius 0.00002 and thickened outward, at size 1000 far from the
+  origin (`surface.loft_tip`: the offset is "not proved regular"; built at the origin, it
+  is exact); half a ball's skin of radius 0.2 offset outward far from the origin
   (`surface.offset`: SMLib's check fails the offset sphere's parameterization; exact at
   the origin); and a square trimmed by a circle that reaches 0.00002 past its sides, at
   size 1000, then thickened (`surface.trim_reach`: "not a closed solid").
-- **No command (31 scored items)**: in the kernel, the distance from a point to a body
-  (6), a plane section's area (6), a full round (2), a strut lattice (2), a subdivision
-  cage (2) and the faces in undercut (1); in the application, IGES (2) and a STEP file in
-  inches (2), a linked copy of a body (2), a mold's core and cavity (2) and a face's
-  draft angle (1), a frame's cut list (1) and a model's short edges (2).
-- The other 296 new must-build items are built and measured exactly, among them 198 of
-  the 208 surface items, all 13 topology counts, the 10 helical sweeps, 5 assemblies
-  placed by mates, 5 direct edits after a STEP round trip, 4 history edits, 3
+- **No command on the 421 (31 scored items)**: in the kernel, the distance from a point
+  to a body (6), a plane section's area (6), a full round (2), a strut lattice (2), a
+  subdivision cage (2) and the faces in undercut (1); in the application, IGES (2) and a
+  STEP file in inches (2), a linked copy of a body (2), a mold's core and cavity (2) and a
+  face's draft angle (1), a frame's cut list (1) and a model's short edges (2).
+- The other 295 must-build items of the 421 are built and measured exactly, among them
+  198 of the 208 surface items, all 13 topology counts, the 10 helical sweeps, 5
+  assemblies placed by mates, 5 direct edits after a STEP round trip, 4 history edits, 3
   configuration tables, 4 sheet-metal flanges with their flat areas, 4 standard holes, 3
   pipes, 3 frames of members, 3 meshes made solid, 3 geometry compares, the 3 projected
   outlines and the undo, redo, save and reopen items. All 4 must-refuse items are refused.
   On these 421 items 0.65.0 gives every verdict 0.64.0 gave but on those two faces split
-  from a cylinder.
+  from a cylinder and the plate with 2,500 holes.
+- **Defects on the 1,088 (15).** Eleven more plates with many features get no answer in
+  120 s (`many.features`; of the family's 20, 6 are exact, 13 get no answer and 1 is
+  refused). A rectangle projected onto the round face of half a cylinder gives both pieces
+  the area of the whole face, 900π and 520π, where the corpus has 143.88 and 2,683.55,
+  and 203.12 and 1,430.51 (`sketch.project`, 2). Two requests with no solid are built: a
+  profile constrained to sides 40, 70 and 30, a triangle with no area, extruded to 0.061
+  (`sketch.constrained`), and a flange on a sheet 4 long, less than its bend's setback of
+  5, with a flat pattern of 2,128.32 (`sheet.flange`); the other 13 must-refuse items are
+  refused.
+- **Gaps on the 1,088 (7)**: a cone with radius 0 at its base, at sizes 0.01, 1 and 1000
+  (`prim.cone`, 3: "the cone's radius must be positive"); a 3 × 1 rectangle carried 3
+  turns while it rises 0.99998 per turn, its turns overlapping by 0.00002 (`helix.pitch`:
+  an internal error in `solid.coil`); a cone's wall lofted between circles of radius 40000
+  and 4000 and thickened, far from the origin (`surface.loft`: the approximation of a
+  surface is 5.3e-5 from it); a cylinder's wall of radius 25000 offset to 0.01 from its
+  axis and turned (`surface.offset_axis`: an empty body); and the 1,024 edges of 256
+  blocks rounded in one step (`many.features`: `solid.fillet` takes at most 1,000 edges).
+- **No command on the 1,088 (174 scored items)**: the same steps as on the 421, a full
+  round, IGES, a STEP file in inches, a linked copy, a strut lattice, a subdivision cage
+  and a model's short edges (18 each), a mold's core and cavity (13) and a face's draft
+  angle (4), the distance from a point and a plane section's area (14 each) and a frame's
+  cut list (3).
+- The other 833 must-build items of the 1,088 are built and measured exactly, among them
+  all 108 of the intersections (48 solids of three cylinders, 36 torus halves, 24 napkin
+  rings), the 39 Booleans, the 79 topology counts, 35 springs and threads, 16 standard
+  holes, 15 assemblies placed by mates, 15 direct edits after a STEP round trip, 12
+  history edits, 17 configuration tables, 12 sheet-metal flanges, 17 pipes, 14 frames of
+  members and the 17 undo, redo, save and reopen items.
 
-### MitCad 0.85.0 on corpus 0.6.0
+### MitCad 0.85.0 on corpus 0.7.0
 
-MitCad 0.85.0 over the whole corpus, and over the new items alone:
+The judge's headline, on the core set with every subsystem weighing the same, is 96.2%
+for MitCad 0.85.0 (3,166 must-build items asked). MitCad 0.85.0 over the whole of corpus
+0.7.0, over the 421 items that 0.6.0 added and over the 1,088 that 0.7.0 added:
 
-| | the whole corpus | the 421 new items |
-|---|---|---|
-| must-build items asked | 7,482 | 321 |
-| **built exactly** | 7,037 (94.1%) | 313 (97.5%) |
-| the same, every family weighing the same | 96.5% | 97.2% |
-| **gaps**: valid request refused, or nothing usable built | 302 (4.0%) | 4 (1.2%) |
-| defects among them | 143 (1.9%) | 4 (1.2%) |
-| must-refuse items refused | 33 of 36 | 3 of 4 |
-| **defects**, over all scored items asked | 202 of 10,208 (1.98%) | 8 of 372 (2.15%) |
-| a wrong body | 178 | 2 |
-| the right body with a wrong number reported for it | 18 | 6 |
-| a body the program's own check rejects, or that it cannot measure | 6 | 0 |
-| no answer in 120 s | 0 | 0 |
-| skipped: no command for the step or the question | 44 | 27 |
-| designs right in every pose and scale | 1,145 of 1,232 (92.9%) | 178 of 185 (96.2%) |
-| area agrees, on exact results | 5,533 of 5,541 | 295 of 299 |
-| centre of mass agrees | 1,783 of 1,785 | 125 of 125 |
-| bounding box agrees | 3,134 of 3,136 | 63 of 63 |
+| | the whole corpus | the 421 items of 0.6.0 | the 1,088 items of 0.7.0 |
+|---|---|---|---|
+| must-build items asked | 8,343 | 321 | 893 |
+| **built exactly** | 7,884 (94.5%) | 314 (97.8%) | 878 (98.3%) |
+| the same, every family weighing the same | 96.5% | 97.8% | 98.3% |
+| **gaps**: valid request refused, or nothing usable built | 306 (3.7%) | 4 (1.2%) | 4 (0.4%) |
+| defects among them | 153 (1.8%) | 3 (0.9%) | 11 (1.2%) |
+| must-refuse items refused | 48 of 51 | 3 of 4 | 15 of 15 |
+| **defects**, over all scored items asked | 212 of 11,105 (1.91%) | 7 of 372 (1.88%) | 11 of 929 (1.18%) |
+| a wrong body | 177 | 1 | 0 |
+| the right body with a wrong number reported for it | 22 | 6 | 4 |
+| a body the program's own check rejects, or that it cannot measure | 6 | 0 | 0 |
+| no answer in 120 s | 7 | 0 | 7 |
+| skipped: no command for the step or the question | 182 | 27 | 138 |
+| designs right in every pose and scale | 1,692 of 1,791 (94.5%) | 179 of 185 (96.8%) | 551 of 564 (97.7%) |
+| area agrees, on exact results | 6,298 of 6,312 | 295 of 300 | 797 of 802 |
+| centre of mass agrees | 2,069 of 2,071 | 125 of 125 | 298 of 298 |
+| bounding box agrees | 3,325 of 3,327 | 63 of 63 | 199 of 199 |
 
-Where more than one answer is right, the new items add 42 `subtol` items (35 built
+Where more than one answer is right, the 421 items add 42 `subtol` items (35 built
 exactly; 2 stitched sheets whose top disc is 0.00001 clear of the wall, left open with no
-body; 2 refused; 3 defects, below) and 5 `empty` ones (all 5 returned no body). Of the 22
-unscored `convention` items, the 7 cylinder walls thickened past their axis are built at
-the value the convention records, and the 7 offset to the axis or past it are built as
-the whole cylinder, π r² h, which the end discs close with or without the offset sheet
-(docs/DERIVATIONS.md), where the convention records no solid. The 2 variable rounds,
+body; 2 refused; 3 defects, below) and 5 `empty` ones (all 5 returned no body), and the
+1,088 add 21 `subtol` (12 built exactly, 5 refused, 4 topology counts skipped) and 4
+`empty` (3 with no body, 1 refused). Of the 22 unscored `convention` items of 0.6.0, the 7
+cylinder walls thickened past their axis are built at the value the convention records,
+and the 7 offset to the axis or past it are built as the whole cylinder, π r² h, which
+the end discs close with or without the offset sheet (docs/DERIVATIONS.md), where the
+convention records no solid. All 18 variable rounds, 2 of 0.6.0 and 16 of 0.7.0,
 MitCad's variable fillet with its `natural` law, have the value the convention records,
-to 12 digits from radius 2 to 4 and to 11 from 1 to 5. The 6 lofts that close at a point
-are skipped ("a surface loft takes chains of curves only, not a point"). The 4 areas that
-disagree are four of those walls thickened past their axis, 0.00075 above 800π.
+to 12 digits from radius 2 to 4 and to 11 from 1 to 5. The 6 lofts of 0.6.0 that close
+at a point, and the 3 of 0.7.0, are skipped ("a surface loft takes chains of curves only,
+not a point"); a block's edge rounded with a radius wider than the face beside it and a
+cylinder of height −20, conventions of 0.7.0, are built. Of the 5 areas on the 421 that
+disagree, four are of those walls thickened past their axis, 0.00075 above 800π, and one
+is a tapped hole's (below); the 5 on the 1,088 are tapped holes' too.
 
-- **Defects (8).** Points 0.00002 and 0.00001 inside a block's face and a ball's skin,
-  and 0.000001 inside the block's face, come back outside (`query.contains`, 5, three of
-  them `subtol`): MitCad has no command that classes a point, and the adapter's answer is
-  MitCad's `measure` of the point against the body, which finds none of them inside. At
-  0.000001 inside the ball the answer is on the boundary, which the corpus accepts; every
-  point near the hole's wall is inside, and every point 0.01 inside is right. A tube of
-  radii 20 and 17 is given a least thickness of 2.9855 (`thickness_analysis`), where its
-  wall is 3 (`query.analysis`). A tapped hole for M8 × 1.25 (`feature.std_hole`) removes
-  the volume of a bore of 6.6468, the thread's basic minor diameter (8 − 1.0825 × 1.25),
-  where ISO 2306's tap drill is 6.8: MitCad's own tapped hole bores there, and its area
-  is a plain bore's, the thread not modelled. A triangle with sides 30, 40 and 50 offset
-  12 inward, past its inradius of 10, is built where the request has no solid
-  (`sketch.offset`, must refuse): MitCad's offset is the triangle turned over about its
-  incentre at a fifth of the size, (12, 12), (4, 12), (12, 6), extruded to a volume of
-  240. SolidCraft, FreeCAD ("makeOffset2D: offset result has no wires.") and Fusion ("The
-  sketch offset created no geometry.") refuse it.
-- **Gaps (4)**: a cylinder's wall thickened to its axis (`surface.thicken_axis`, 3
-  `degenerate`: "thicken produced an invalid shape (face: BRepCheck_UnorientableShape;
-  its wire: BRepCheck_NotClosed)"); and a cone lofted up to a circle of radius 0.00002
-  and thickened outward, at size 1000 far from the origin (`surface.loft_tip`: "the
-  surface could not be thickened (a face may be more tightly curved than the thickness,
-  or the faces meet at an inside corner the wall crosses)").
-- **No command (27 scored items)**: in the kernel, the topology counts (17: "MitCad
-  reports no shells, vertices or face loops of a body"), a strut lattice (2) and the
-  faces in undercut (1); in the application, frames of members and a cut list (4:
+- **Defects on the 421 (7).** Points 0.00002 and 0.00001 inside a block's face and a
+  ball's skin, and 0.000001 inside the block's face, come back outside (`query.contains`,
+  5, three of them `subtol`): MitCad has no command that classes a point, and the
+  adapter's answer is MitCad's `measure` of the point against the body, which finds none
+  of them inside. At 0.000001 inside the ball the answer is on the boundary, which the
+  corpus accepts; every point near the hole's wall is inside, and every point 0.01 inside
+  is right. A tube of radii 20 and 17 is given a least thickness of 2.9855
+  (`thickness_analysis`), where its wall is 3 (`query.analysis`). A triangle with sides
+  30, 40 and 50 offset 12 inward, past its inradius of 10, is built where the request has
+  no solid (`sketch.offset`, must refuse): MitCad's offset is the triangle turned over
+  about its incentre at a fifth of the size, (12, 12), (4, 12), (12, 6), extruded to a
+  volume of 240. SolidCraft, FreeCAD ("makeOffset2D: offset result has no wires.") and
+  Fusion ("The sketch offset created no geometry.") refuse it.
+- **A tapped hole at the basic minor diameter.** A tapped hole for M8 × 1.25
+  (`feature.std_hole`) removes the volume of a bore of 6.6468, the thread's basic minor
+  diameter (8 − 1.0825 × 1.25), where ISO 2306's tap drill is 6.8: MitCad's own tapped
+  hole bores there, and its area is a plain bore's, the thread not modelled. Corpus 0.7.0
+  accepts that bore's volume (docs/DERIVATIONS.md), so the item is exact; its area,
+  10,252.64, is the smaller bore's, where the corpus gives the tap drill's, 9,800 +
+  3,672π/25. The same holds for 5 of the 16 standard holes of 0.7.0.
+- **Gaps on the 421 (4)**: a cylinder's wall thickened to its axis
+  (`surface.thicken_axis`, 3 `degenerate`: "thicken produced an invalid shape (face:
+  BRepCheck_UnorientableShape; its wire: BRepCheck_NotClosed)"); and a cone lofted up to
+  a circle of radius 0.00002 and thickened outward, at size 1000 far from the origin
+  (`surface.loft_tip`: "the surface could not be thickened (a face may be more tightly
+  curved than the thickness, or the faces meet at an inside corner the wall crosses)").
+- **No command on the 421 (27 scored items)**: in the kernel, the topology counts (17:
+  "MitCad reports no shells, vertices or face loops of a body"), a strut lattice (2) and
+  the faces in undercut (1); in the application, frames of members and a cut list (4:
   MitCad's members are profiles from a parts library, none of which ships with
   mitcad-cli), a mold's core and cavity (2) and a face's draft angle (1).
-- The other 313 new must-build items are built and measured exactly, among them 204 of
-  the 208 surface items, the 10 sketch items (the 3 projected outlines among them), the
-  10 helical sweeps (a 2 × 2 square carried 3 turns at a pitch of 1.99, where its turns
-  overlap, at their union, 1,578.08, and at a pitch of 2, where they touch, at 504π), the
-  4 sheet-metal flanges with their flat areas, 5 assemblies placed by mates, 5 direct
-  edits after a STEP round trip, 4 history edits, 3 configuration tables, 3 of the 4
+- The other 314 must-build items of the 421 are built and measured exactly, among them
+  204 of the 208 surface items, the 10 sketch items (the 3 projected outlines among
+  them), the 10 helical sweeps (a 2 × 2 square carried 3 turns at a pitch of 1.99, where
+  its turns overlap, at their union, 1,578.08, and at a pitch of 2, where they touch, at
+  504π), the 4 sheet-metal flanges with their flat areas, 5 assemblies placed by mates, 5
+  direct edits after a STEP round trip, 4 history edits, 3 configuration tables, the 4
   standard holes, the IGES and inch STEP round trips (4), 3 meshes made solid, 2
   subdivision cages, 2 linked copies, 3 pipes, 3 geometry compares, the distances from a
   point (6) and plane sections (6), the undo, redo, save and reopen items, and the three
   plates with many features. Of the 4 must-refuse items asked, 3 are refused, among them
   a flange shorter than its bend's setback ("sheet flange length is shorter than its
   requested setback").
+- **Defects on the 1,088 (11).** Seven plates with many features get no answer in 120 s
+  (`many.features`; of the family's 20, 12 are exact, 7 get no answer and 1 is refused).
+  Four more tubes are given a least thickness short of their wall, by 0.2% to 3% (0.48537
+  for a wall of 0.5, 4.98543 for 5; `query.analysis`): of the 6 tubes asked, one is exact,
+  and every hollowed block is.
+- **Gaps on the 1,088 (4)**: a cylinder's wall extended past its top circle and closed
+  with discs, at sizes 0.01, 1 and 1000 (`surface.extend`, 3: "no opening of the face has
+  the picked edge"); and the 1,024 edges of 256 blocks rounded in one step
+  (`many.features`: "arguments.command must have at most 1000 items").
+- **No command on the 1,088 (138 scored items)**: in the kernel, the topology counts (83),
+  a strut lattice (18) and a corner cut by a plane (3); in the application, frames of
+  members (17), a mold's core and cavity (13) and a face's draft angle (4).
+- The other 878 must-build items of the 1,088 are built and measured exactly, among them
+  all 108 of the intersections, the 39 Booleans, 35 springs and threads, the 16 standard
+  holes, the full rounds, IGES and inch STEP round trips, linked copies, subdivision cages
+  and short-edge counts (18 each), the distances from a point and plane sections (14
+  each), 17 geometry compares, 15 assemblies placed by mates, 15 direct edits after a STEP
+  round trip, 12 history edits, 12 sheet-metal flanges, 17 pipes, the 17 undo, redo, save
+  and reopen items, and 9 of the 17 plates with many features. All 15 must-refuse items
+  are refused.
 
-### FreeCAD 26.3 on corpus 0.6.0
+### FreeCAD 26.3 on corpus 0.7.0
 
-FreeCAD 26.3 over the whole corpus, and over the new items alone (1.1.4 was not run on
-them):
+The judge's headline, on the core set with every subsystem weighing the same, is 87.6%
+for FreeCAD 26.3 (3,095 must-build items asked). FreeCAD 26.3 over the whole of corpus
+0.7.0, over the 421 items that 0.6.0 added and over the 1,088 that 0.7.0 added (1.1.4
+was run on neither):
 
-| | the whole corpus | the 421 new items |
-|---|---|---|
-| must-build items asked | 7,393 | 316 |
-| **built exactly** | 5,636 (76.2%) | 292 (92.4%) |
-| the same, every family weighing the same | 88.7% | 91.8% |
-| **gaps**: valid request refused, or nothing usable built | 664 (9.0%) | 10 (3.2%) |
-| defects among them | 1,093 (14.8%) | 14 (4.4%) |
-| must-refuse items refused | 17 of 34 | 2 of 3 |
-| **defects**, over all scored items asked | 1,473 of 10,066 (14.63%) | 19 of 370 (5.14%) |
-| a wrong body | 658 | 5 |
-| the right body with a wrong number reported for it | 225 | 2 |
-| a body the program's own check rejects, or that it cannot measure | 589 | 11 |
-| no answer in 120 s | 1 | 1 |
-| skipped: no command for the step or the question | 186 | 29 |
-| designs right in every pose and scale | 979 of 1,214 (80.6%) | 166 of 179 (92.7%) |
-| area agrees, on exact results | 4,910 of 4,929 | 279 of 279 |
-| centre of mass agrees | 1,417 of 1,452 | 111 of 111 |
-| bounding box agrees | 2,251 of 2,615 | 48 of 56 |
+| | the whole corpus | the 421 items of 0.6.0 | the 1,088 items of 0.7.0 |
+|---|---|---|---|
+| must-build items asked | 8,232 | 316 | 871 |
+| **built exactly** | 6,352 (77.2%) | 280 (88.6%) | 833 (95.6%) |
+| the same, every family weighing the same | 87.0% | 91.6% | 95.1% |
+| **gaps**: valid request refused, or nothing usable built | 826 (10.0%) | 27 (8.5%) | 15 (1.7%) |
+| defects among them | 1,054 (12.8%) | 9 (2.8%) | 23 (2.6%) |
+| must-refuse items refused | 31 of 46 | 2 of 3 | 6 of 12 |
+| **defects**, over all scored items asked | 1,416 of 10,942 (12.94%) | 14 of 370 (3.78%) | 34 of 908 (3.74%) |
+| a wrong body | 963 | 5 | 10 |
+| the right body with a wrong number reported for it | 18 | 1 | 1 |
+| a body the program's own check rejects, or that it cannot measure | 419 | 6 | 9 |
+| no answer in 120 s | 16 | 2 | 14 |
+| skipped: no command for the step or the question | 345 | 29 | 159 |
+| designs right in every pose and scale | 1,428 of 1,748 (81.7%) | 162 of 179 (90.5%) | 505 of 539 (93.7%) |
+| area agrees, on exact results | 5,471 of 5,536 | 267 of 267 | 765 of 765 |
+| centre of mass agrees | 1,659 of 1,699 | 111 of 111 | 290 of 292 |
+| bounding box agrees | 2,398 of 2,776 | 48 of 56 | 166 of 194 |
 
-Where more than one answer is right, the new items add 46 `subtol` items (37 built
+Where more than one answer is right, the 421 items add 46 `subtol` items (37 built
 exactly; 4 stitched sheets whose top disc is 0.000001 or 0.00001 clear of the wall, left
 open with no body; 1 refused; 4 defects, below) and 5 `empty` ones (all 5 returned no
-body). Of the 22 unscored `convention` items, 14 are refused (a cylinder's wall thickened
-past its axis, 7, or offset to it or past it, 7: "BRepOffsetAPI_MakeOffsetShape not
-done"). Five of the six lofts that close at a point are built at the filled value the
-corpus records as the trap `rolled apex`, 2,614.22 at size 1, where the convention records
-830π, 2,607.52 (docs/DERIVATIONS.md); the sixth, far from the origin, is refused
-("gp_Dir() - input vector has zero norm"). Both variable rounds are below the value the
-convention records, by 1.06 from radius 2 to 4 and by 4.24 from 1 to 5: FreeCAD takes
-more than the quarter-circle sections that value counts, where a rolling ball takes less.
+body), and the 1,088 add 21 `subtol` (13 built exactly, 3 more such stitched sheets, 5
+defects, below) and 4 `empty` (all 4 with no body). Of the 22 unscored `convention` items
+of 0.6.0, 14 are refused (a cylinder's wall thickened past its axis, 7, or offset to it
+or past it, 7: "BRepOffsetAPI_MakeOffsetShape not done"); five of the six lofts that close
+at a point come back with no body, and the sixth, far from the origin, is refused
+("gp_Dir() - input vector has zero norm"). Of the 21 of 0.7.0, the 3 such lofts come back
+with no body, and a block's edge rounded with a radius wider than the face beside it and
+a cylinder of height −20 are refused. Every one of the 18 variable rounds, 2 of 0.6.0 and
+16 of 0.7.0, is below the value the convention records: by 1.06 from radius 2 to 4, by
+4.24 from 1 to 5, by up to 3 parts in 1,000 (from 1 to 9, and from 0.25 to 40), and
+inside its band only from 2 to 2.5. FreeCAD takes more than the quarter-circle sections
+that value counts, where a rolling ball takes less.
 
-- **Defects (19).** A 2 × 2 square carried 3 turns at a pitch of 1.99 has the volume with
-  the overlap of its turns counted twice, 1,583.36, its volume at any pitch of 2 or more,
-  where the union is 1,578.08 (`helix.pitch`); at a pitch of 2, where its turns touch
-  (`degenerate`), of 2.00002, and of 1.99999 and 2.00001 (`subtol`, 2), the sweep has that
-  same volume, 1,583.3631 (504π is 1,583.3627), and fails FreeCAD's check (4). A tube's
-  wall swept round a bend and thickened outward until it reaches the bend's axis is built
-  with the expected volume, 84π² at size 1, and fails the check (`surface.sweep_bend`, 5
-  of the 6 `degenerate` items; the sixth is built exactly); so do a cone lofted up to a
-  circle of radius 0.000001 and thickened outward, with the expected volume
-  (`surface.loft_tip`, `subtol`), and a cylinder's wall thickened to 0.000001 short of its
-  axis, 8,795.32 where the corpus has 9,424.78 (`surface.thicken_axis`, `subtol`). A
-  quarter of a cylinder's wall extended by 5 along the circle past its straight edge with
-  the Surface workbench's Extend, then thickened, is 1,115.13 where the corpus has 270 +
-  270π, 1,118.23: 0.28% short at sizes 1 and 0.01, and 1.7 parts in 10^5 at size 1000
-  (`surface.extend`, 3). A history edit that leaves a shelled box too narrow for its
-  walls, 60 × 5 × 25 with walls of 3 (must refuse), is built as the whole box, 7,500
-  (`history.edit`). Where a projected outline splits a cylinder's round face, the two
-  faces come back as 1,884.96 (600π, half the round face) and 1,675.52, or as 1,884.96
-  both, where the corpus has 418.88 and 3,351.03, and 514.80 and 3,255.11
-  (`sketch.project`, 2). The plate with 1,000 holes cut one step at a time gets no answer
-  in 120 s (`many.features`).
-- **Gaps (10)**: the wall of a cylinder or of a cone extended past a circular edge with
-  Extend and stitched to a disc at each end comes back with no body (`surface.extend`, 6:
-  3 cylinders, 3 cones); a cylinder's wall thickened to its axis (`surface.thicken_axis`,
-  3 `degenerate`: "BRepOffsetAPI_MakeOffsetShape not done"); and the curvature of a ball
-  at its pole (`query.analysis`: "curvature not defined").
-- **No command (29 scored items)**: in the kernel, a face moved, offset or resized after a
-  STEP round trip (3), a full round (2), a strut lattice (2), a subdivision cage (2), a
-  wall's least thickness (2) and the faces in undercut (1); in the modeler, the
-  sheet-metal flanges (5, one of them must refuse); in the application, frames of members
-  and a cut list (4: BIM's Frame sweeps the profile with no mitre or butt corners and
-  keeps no cut list), geometry compares (3), a mold's core and cavity (2) and a face's
-  draft angle (1), and a model's short edges (2).
-- The other 292 new must-build items are built and measured exactly, among them 191 of
-  the 208 surface items (the 6 flat sheets extended with Extend among them), all 13
-  topology counts, 7 of the 10 helical sweeps, 5 assemblies placed by the Assembly
+- **Defects on the 421 (14).** A 2 × 2 square carried 3 turns at a pitch of 1.99 has the
+  volume with the overlap of its turns counted twice, 1,583.36, its volume at any pitch of
+  2 or more, where the union is 1,578.08 (`helix.pitch`); at a pitch of 2, where its turns
+  touch (`degenerate`), of 2.00002, and of 1.99999 and 2.00001 (`subtol`, 2), the sweep
+  has that same volume, 1,583.3631 (504π is 1,583.3627), and fails FreeCAD's check (4).
+  A cone lofted up to a circle of radius 0.000001 and thickened outward is built with the
+  expected volume and fails the check (`surface.loft_tip`, `subtol`), and so does a
+  cylinder's wall thickened to 0.000001 short of its axis, 8,795.32 where the corpus has
+  9,424.78 (`surface.thicken_axis`, `subtol`). A quarter of a cylinder's wall extended by
+  5 along the circle past its straight edge with the Surface workbench's Extend, then
+  thickened, is 1,115.13 where the corpus has 270 + 270π, 1,118.23: 0.28% short at sizes
+  1 and 0.01, and 1.7 parts in 10^5 at size 1000 (`surface.extend`, 3). A history edit
+  that leaves a shelled box too narrow for its walls, 60 × 5 × 25 with walls of 3 (must
+  refuse), is built as the whole box, 7,500 (`history.edit`). A block with two holes of
+  radius 8, one from each face, that stop 0.00002 short of each other is given genus 1,
+  as if they met (`topo.membrane`). The plate with 1,000 holes cut one step at a time,
+  and a plate with 50 blocks joined on it one at a time, get no answer in 120 s
+  (`many.features`).
+- **Gaps on the 421 (27)**: a sphere's skin, half a ball or a cap, thickened comes back
+  with no body at every size and place asked (`surface.thicken`, 12; the other 40
+  sheets, flat, cylindrical, conical or swept, are built exactly); so do the wall of a
+  cylinder or of a cone extended past a circular edge with Extend and stitched to a disc
+  at each end (`surface.extend`, 6: 3 cylinders, 3 cones), and a tube's wall swept round
+  a bend and thickened outward until it reaches the bend's axis (`surface.sweep_bend`, 5
+  of the 6 `degenerate` items; the sixth is built exactly). A cylinder's wall thickened to
+  its axis is refused (`surface.thicken_axis`, 3 `degenerate`:
+  "BRepOffsetAPI_MakeOffsetShape not done"), and so is the curvature of a ball at its
+  pole (`query.analysis`: "curvature not defined").
+- **No command on the 421 (29 scored items)**: in the kernel, a face moved, offset or
+  resized after a STEP round trip (3), a full round (2), a strut lattice (2), a
+  subdivision cage (2), a wall's least thickness (2) and the faces in undercut (1); in the
+  modeler, the sheet-metal flanges (5, one of them must refuse); in the application,
+  frames of members and a cut list (4: BIM's Frame sweeps the profile with no mitre or
+  butt corners and keeps no cut list), geometry compares (3), a mold's core and cavity
+  (2) and a face's draft angle (1), and a model's short edges (2).
+- The other 280 must-build items of the 421 are built and measured exactly, among them
+  179 of the 208 surface items (the 6 flat sheets extended with Extend among them), 12 of
+  the 13 topology counts, 7 of the 10 helical sweeps, 5 assemblies placed by the Assembly
   workbench's joints, 4 standard holes by PartDesign's Hole, the 2 angle chamfers by
   PartDesign's Chamfer, the 4 history edits that have a solid answer, 3 configuration
-  tables, the undo, redo, save and reopen items, 3 pipes by BIM's Pipe, 3 meshes made
-  solid, 2 linked copies, the IGES and inch STEP round trips (4), 2 direct edits after a
-  STEP round trip, the distances from a point (6) and plane sections (6), and two of the
-  three plates with many features, the one with 2,500 patterned holes among them. Of the
-  3 must-refuse items asked, 2 are refused.
+  tables, the 3 projected outlines, the undo, redo, save and reopen items, 3 pipes by
+  BIM's Pipe, 3 meshes made solid, 2 linked copies, the IGES and inch STEP round trips
+  (4), 2 direct edits after a STEP round trip, the distances from a point (6) and plane
+  sections (6), and one of the three plates with many features, the one with 2,500
+  patterned holes. Of the 3 must-refuse items asked, 2 are refused.
+- **Defects on the 1,088 (34).** Fourteen plates with many features get no answer in
+  120 s (`many.features`; of the family's 20, 4 are exact and 16 get no answer). Of the
+  11 must-build rectangles carried round a helix (`helix.pitch`), 4 whose turns overlap
+  have the volume with the overlap counted twice, and 4 whose turns touch, or clear or
+  overlap each other by 0.00002, fail FreeCAD's check; so do 2 `subtol` ones, within
+  0.000005. Three cones lofted up to a circle of radius 0.000005 and thickened outward
+  fail the check (`surface.loft_tip`, `subtol`). Six requests with no solid are built: 3
+  shelled boxes
+  made too narrow for their walls by a history edit, as the whole box (`history.edit`);
+  a block hollowed to walls 25 thick across its width of 40, as the whole block, and a
+  cone with radius −3 at its base, as the cone from radius 0 to 5, 250π/3
+  (`refuse.input`); and the triangle with sides 40, 70 and 30 (`sketch.constrained`).
+  Another block whose two holes stop 0.00002 short of each other is given genus 1
+  (`topo.membrane`).
+- **Gaps on the 1,088 (15)**: a ball hollowed with no face removed, moved far from the
+  origin, at each size (`offset.shell_sphere`, 6: "BRepOffsetAPI_MakeOffsetShape not
+  done"; at the origin, turned, or turned and moved, the 18 others are exact); cylinder
+  and cone walls extended with Extend and stitched to their discs, which come back with
+  no body (`surface.extend`, 6); and tubes thickened out to their bend's axis, with no
+  body (`surface.sweep_bend`, 3 `degenerate`).
+- **No command on the 1,088 (159 scored items)**: in the kernel, a full round, a strut
+  lattice and a subdivision cage (18 each), a wall's least thickness (9), a face moved,
+  offset or resized after a STEP round trip (9) and a corner cut by a plane (3); in the
+  modeler, the sheet-metal flanges (15, three of them must refuse); in the application, a
+  model's short edges (18), frames of members (17), geometry compares (17), a mold's core
+  and cavity (13) and a face's draft angle (4).
+- The other 833 must-build items of the 1,088 are built and measured exactly, among them
+  all 108 of the intersections, the 39 Booleans, 78 of the 79 topology counts, 35 springs
+  and threads, the 16 standard holes, the IGES and inch STEP round trips and linked
+  copies (18 each), the distances from a point and plane sections (14 each), the 17
+  projected outlines, 15 assemblies placed by mates, 12 history edits, 17 configuration
+  tables, 17 pipes, 17 meshes made solid, the 17 undo, redo, save and reopen items, and 3
+  of the 17 plates with many features. Of the 12 must-refuse items asked, 6 are refused.
+  The 2 centres of mass that disagree are of three cylinders joined at size 0.01, up to
+  3e-7 from the origin, where the centre is; the 28 bounding boxes that disagree, of tori
+  and torus halves (24), a disc and a ring swept along a path, and two walls thickened
+  toward their axis, are larger than the body.
 
 ### Fusion 2707.1.23 on corpus 0.6.0
 
@@ -445,20 +571,26 @@ corpus 0.6.0").
 
 ## Twenty SolidCraft releases
 
-Every results file is judged with today's corpus, so a row changes only when the program
-does, or when a release is run on items that the ones before it were not. The 0.65.0 and
-0.64.0 rows are over corpus 0.6.0: they count the 421 items added in 0.6.0, which no
+Each row is the judge's output on that release's file when the row was written: the
+0.65.0 row judged with corpus 0.7.0, the others with corpus 0.6.0. So a row changes only
+when the program does, or when a release is run on items that the ones before it were
+not. The 0.65.0 row is over corpus 0.7.0: it counts the 421 items added in 0.6.0 and
+the 1,088 added in 0.7.0 (1,166 must-build items asked, 19 must-refuse, 76 with more than
+one right answer, 205 skipped for want of a command and 43 unscored conventions), and
+not the 32 items of corpus 0.5.0 that 0.7.0 removed, which the other rows count and every
+release from 0.51.2 built exactly. The 0.64.0 row counts the 421 items of 0.6.0, which no
 earlier release was asked (313 must-build items asked, 4 must-refuse, 51 with more than
 one right answer, 31 skipped for want of a command and 22 unscored conventions). On the
-items of corpus 0.5.0 alone, 0.65.0 reads 7,174 must build, 6,749 exact (94.1%; 94.2% by
-family), 408 gaps (5.7%), 17 defects there, 32 of 32 refused, 29 defects of all asked
-(0.29%: 1 wrong, 1 invalid body, 24 mismeasured, 3 hangs), none skipped; 0.64.0 reads
-6,601 exact (92.0%; 92.1% by family), 557 gaps (7.8%), 16 defects there and 28 of all
-asked (0.28%: 1 wrong, 24 mismeasured, 3 hangs), as it did before the corpus grew.
+items of corpus 0.5.0 that 0.7.0 keeps, 0.65.0 reads 7,142 must build, 6,717 exact
+(94.0%; 94.2% by family), 408 gaps (5.7%), 17 defects there, 32 of 32 refused, 29
+defects of all asked (0.30%: 1 wrong, 1 invalid body, 24 mismeasured, 3 hangs), none
+skipped; 0.64.0, judged the same way, reads 6,569 exact (92.0%; 92.1% by family), 557
+gaps (7.8%), 16 defects there and 28 of all asked (0.29%: 1 wrong, 24 mismeasured, 3
+hangs).
 
 | version | must build | exact | | by family | gaps | | defects there | must refuse | defects, all asked | | wrong | invalid-body | mismeasured | hang | crash | skipped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.65.0 | 7,487 | 7,045 | 94.1% | 94.4% | 418 | 5.6% | 24 | 36 of 36 | 36 | 0.35% | 1 | 1 | 30 | 4 | 0 | 31 |
+| 0.65.0 | 8,308 | 7,845 | 94.4% | 94.4% | 425 | 5.1% | 38 | 49 of 51 | 52 | 0.47% | 3 | 1 | 32 | 16 | 0 | 205 |
 | 0.64.0 | 7,487 | 6,895 | 92.1% | 92.5% | 567 | 7.6% | 25 | 36 of 36 | 37 | 0.36% | 1 | 0 | 32 | 4 | 0 | 31 |
 | 0.63.0 | 7,174 | 6,554 | 91.4% | 91.8% | 605 | 8.4% | 15 | 32 of 32 | 26 | 0.26% | 1 | 0 | 22 | 3 | 0 | 0 |
 | 0.62.0 | 7,174 | 6,505 | 90.7% | 91.0% | 618 | 8.6% | 51 | 32 of 32 | 64 | 0.65% | 1 | 33 | 27 | 3 | 0 | 0 |
@@ -484,53 +616,58 @@ the same items. Must-build items built exactly, by subsystem:
 
 | subsystem | 0.50.0 | 0.51.0 | 0.51.1 | 0.51.2 | 0.52.0 | 0.53.0 | 0.54.0 | 0.54.1 | 0.55.0 | 0.56.0 | 0.57.0 | 0.58.0 | 0.58.3 | 0.59.0 | 0.60.0 | 0.61.0 | 0.62.0 | 0.63.0 | 0.64.0 | 0.65.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| assembly | 141/200 | 153/200 | 153/200 | 154/200 | 156/200 | 153/200 | 156/200 | 156/200 | 156/200 | 156/200 | 156/200 | 164/200 | 164/200 | 164/200 | 164/200 | 164/200 | 168/200 | 172/200 | 176/205 | 189/205 |
-| blend | 271/316 | 276/316 | 276/316 | 276/316 | 276/316 | 277/316 | 277/316 | 277/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 299/316 | 299/316 | 301/316 | 303/318 | 306/318 |
-| boolean | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 33/33 | 33/33 | 33/33 |
+| assembly | 141/200 | 153/200 | 153/200 | 154/200 | 156/200 | 153/200 | 156/200 | 156/200 | 156/200 | 156/200 | 156/200 | 164/200 | 164/200 | 164/200 | 164/200 | 164/200 | 168/200 | 172/200 | 176/205 | 204/220 |
+| blend | 271/316 | 276/316 | 276/316 | 276/316 | 276/316 | 277/316 | 277/316 | 277/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 287/316 | 299/316 | 299/316 | 301/316 | 303/318 | 382/394 |
+| boolean | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 32/33 | 33/33 | 33/33 | 72/72 |
 | chain | 1611/2220 | 1740/2220 | 1740/2220 | 1740/2220 | 1740/2220 | 1768/2220 | 1830/2220 | 1830/2220 | 1830/2220 | 1830/2220 | 1830/2220 | 1855/2220 | 1853/2220 | 1852/2220 | 1855/2220 | 1896/2220 | 1956/2220 | 1975/2220 | 1994/2220 | 2060/2220 |
 | check |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| compare |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 3/3 |
-| configuration |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 3/3 |
+| compare |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 20/20 |
+| configuration |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 20/20 |
 | contact | 417/502 | 431/502 | 431/502 | 439/502 | 440/502 | 443/502 | 433/502 | 433/502 | 431/502 | 431/502 | 433/502 | 438/502 | 438/502 | 438/502 | 438/502 | 438/502 | 438/502 | 445/502 | 446/502 | 454/502 |
 | draft | 28/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 39/64 | 50/64 | 50/64 | 50/64 | 63/64 |
-| edit | 150/157 | 153/156 | 153/156 | 153/156 | 173/188 | 173/188 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 186/201 | 186/201 | 186/201 | 191/206 | 202/206 |
-| exchange | 80/91 | 84/91 | 84/91 | 85/91 | 85/91 | 83/91 | 83/91 | 83/91 | 82/91 | 84/91 | 84/91 | 84/91 | 85/91 | 85/91 | 85/91 | 88/91 | 88/91 | 88/91 | 93/96 | 93/96 |
-| feature | 41/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 46/52 | 47/52 |
-| frame |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 3/3 |
-| helix |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 10/10 | 10/10 |
-| history |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4/4 | 4/4 |
+| edit | 150/157 | 153/156 | 153/156 | 153/156 | 173/188 | 173/188 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 183/201 | 186/201 | 186/201 | 186/201 | 191/206 | 220/224 |
+| exchange | 80/91 | 84/91 | 84/91 | 85/91 | 85/91 | 83/91 | 83/91 | 83/91 | 82/91 | 84/91 | 84/91 | 84/91 | 85/91 | 85/91 | 85/91 | 88/91 | 88/91 | 88/91 | 93/96 | 128/131 |
+| feature | 41/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 44/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 42/48 | 46/52 | 66/71 |
+| frame |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 17/17 |
+| helix |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 10/10 | 55/56 |
+| history |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4/4 | 16/16 |
 | interaction | 629/800 | 680/800 | 680/800 | 680/800 | 692/800 | 700/800 | 717/800 | 717/800 | 717/800 | 718/800 | 719/800 | 720/800 | 720/800 | 720/800 | 720/800 | 727/800 | 730/800 | 730/800 | 730/800 | 732/800 |
-| intersection | 1049/1369 | 1097/1369 | 1097/1369 | 1113/1369 | 1115/1369 | 1196/1369 | 1196/1369 | 1196/1369 | 1184/1369 | 1184/1369 | 1184/1369 | 1189/1369 | 1189/1369 | 1260/1369 | 1260/1369 | 1293/1369 | 1308/1369 | 1309/1369 | 1327/1369 | 1345/1369 |
+| intersection | 1049/1369 | 1097/1369 | 1097/1369 | 1113/1369 | 1115/1369 | 1196/1369 | 1196/1369 | 1196/1369 | 1184/1369 | 1184/1369 | 1184/1369 | 1189/1369 | 1189/1369 | 1260/1369 | 1260/1369 | 1293/1369 | 1308/1369 | 1309/1369 | 1327/1369 | 1425/1449 |
 | lattice |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | link |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| many |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2/3 | 2/3 |
+| many |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2/3 | 6/20 |
 | mass | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 13/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 |
 | mold |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| offset | 144/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 178/192 | 178/192 | 178/192 | 178/192 | 178/192 | 178/192 | 179/192 | 179/192 | 180/192 |
-| pattern | 148/188 | 159/188 | 159/188 | 168/188 | 168/188 | 168/188 | 169/188 | 169/188 | 169/188 | 169/188 | 169/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 |
-| pipe |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 3/3 |
-| primitive | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 |
-| query |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 19/25 | 19/25 |
+| offset | 144/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 148/192 | 178/192 | 178/192 | 178/192 | 178/192 | 178/192 | 178/192 | 179/192 | 179/192 | 228/240 |
+| pattern | 148/188 | 159/188 | 159/188 | 168/188 | 168/188 | 168/188 | 169/188 | 169/188 | 169/188 | 169/188 | 169/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 176/188 | 200/212 |
+| pipe |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 20/20 |
+| primitive | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 120/123 |
+| query |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 19/25 | 51/57 |
 | seam | 368/428 | 372/428 | 372/428 | 372/428 | 376/428 | 376/428 | 376/428 | 376/428 | 376/428 | 376/428 | 376/428 | 380/428 | 380/428 | 380/428 | 380/428 | 380/428 | 382/428 | 387/428 | 388/428 | 400/428 |
-| sheet |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4/4 | 4/4 |
-| sketch | 264/365 | 263/365 | 263/365 | 264/365 | 264/365 | 267/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 313/365 | 315/365 | 324/365 | 341/375 | 343/375 |
-| state |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 3/3 |
+| sheet |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4/4 | 16/16 |
+| sketch | 264/365 | 263/365 | 263/365 | 264/365 | 264/365 | 267/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 270/365 | 313/365 | 315/365 | 324/365 | 341/375 | 417/451 |
+| state |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3/3 | 20/20 |
 | subdivision |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| surface |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 198/208 | 198/208 |
-| topology |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 13/13 | 13/13 |
+| surface |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 198/208 | 253/265 |
+| topology |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 13/13 | 92/92 |
 | validation |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-In the 0.64.0 and 0.65.0 columns the subsystems that only corpus 0.6.0 has are new, and six
-that were there before also count new items. In 0.65.0 they read assembly 189/205 (184/200
-on the items of corpus 0.5.0), blend 306/318 (304/316), edit 202/206 (197/201), exchange
-93/96 (88/91), feature 47/52 (43/48) and sketch 343/375 (333/365); in 0.64.0, assembly
-176/205 (171/200), blend 303/318 (301/316), edit 191/206 (186/201), exchange 93/96
-(88/91), feature 46/52 (42/48) and sketch 341/375 (333/365). The check, lattice, link,
-mold and subdivision items are all skipped: the adapter has no command for them.
+In the 0.64.0 column the subsystems that only corpus 0.6.0 has are new, and six that
+were there before also count new items: assembly 176/205 (171/200 on the items of corpus
+0.5.0), blend 303/318 (301/316), edit 191/206 (186/201), exchange 93/96 (88/91), feature
+46/52 (42/48) and sketch 341/375 (333/365). The 0.65.0 column is over corpus 0.7.0: every
+subsystem but chain, contact, draft, interaction, mass and seam counts items that 0.6.0
+or 0.7.0 added, and blend and intersection no longer count the 32 that 0.7.0 removed. On
+the items of corpus 0.5.0 that 0.7.0 keeps, 0.65.0 reads assembly 184/200, blend 300/312,
+boolean 33/33, edit 197/201, exchange 88/91, feature 43/48, intersection 1317/1341, offset
+180/192, pattern 176/188, primitive 69/69 and sketch 333/365, and the other six as in the
+table. The check, lattice, link, mold and subdivision items are all skipped: the adapter
+has no command for them.
 
 Paired changes from one release to the next, on the items both were asked. Exact changes
 are on must-build items, defects on all items; gained and lost are given apart because a
-net change near zero can hide both:
+net change near zero can hide both. The last pair is judged with corpus 0.7.0, the others
+with corpus 0.6.0:
 
 | from | to | items both were asked | exact gained | exact lost | defects fixed | new defects |
 |---|---|---|---|---|---|---|
@@ -552,7 +689,7 @@ net change near zero can hide both:
 | 0.61.0 | 0.62.0 | 9,853 | 97 | 0 | 12 | 0 |
 | 0.62.0 | 0.63.0 | 9,853 | 51 | 2 | 38 | 0 |
 | 0.63.0 | 0.64.0 | 9,853 | 55 | 8 | 0 | 2 |
-| 0.64.0 | 0.65.0 | 10,221 | 151 | 1 | 2 | 1 |
+| 0.64.0 | 0.65.0 | 10,189 | 151 | 2 | 2 | 2 |
 
 `python -m cadexact.history` lists them by family, with what each item did before and
 after. Between 0.54.1 and 0.55.0 the wrong bodies fall from 35 to 5 and the bodies the
@@ -641,8 +778,8 @@ seven other families), and 9 that were built exactly are refused: six cups whose
 rim is rounded to 0.000001 more than the wall they are then hollowed to, where the shell
 now reports that the wall does not fit (`chain.cup`), and three coaxial cuts 0.00001
 narrower than a cylinder of radius 0.1 (`contact.coaxial`).
-Between 0.64.0 and 0.65.0, on the 10,221 items both were asked, 151 must-build items are
-built exactly that were not, and 1 is lost. Of the 151, 149 were refused: a block hollowed
+Between 0.64.0 and 0.65.0, on the 10,189 items both were asked, 151 must-build items are
+built exactly that were not, and 2 are lost. Of the 151, 149 were refused: a block hollowed
 and then drafted on its four outer sides until its walls close at the top (`chain.draft_tub`,
 48: the 12 `degenerate` items, where they close exactly there, and 36 where the wall left
 at the top is 0.00002 thick or the outer faces pass the inner ones by 0.0001 or 0.01;
@@ -661,27 +798,30 @@ origin, whose shell 0.64.0 called "not supported yet" (`chain.crown` 2, `chain.c
 `chain.cone_cap` 1), and the cup far from the origin, hollowed and then rounded at its
 outer bottom rim, that 0.64.0 lost (`chain.cup`). The other two are the faces a projected
 outline splits from a cylinder's round face, which 0.64.0 gave 0.07% and 0.09% short
-(`sketch.project`): the two defects fixed. The one item lost is a block drilled with a
-hole whose axis is 50000.01 from the face X = 0 and then drafted on the face X = 60000,
-which cuts 0.01 into the hole at the top, at size 1000 far from the origin
+(`sketch.project`): the two defects fixed. One item lost is a block drilled with a hole
+whose axis is 50000.01 from the face X = 0 and then drafted on the face X = 60000, which
+cuts 0.01 into the hole at the top, at size 1000 far from the origin
 (`combo.draft_hole`): built exactly by every release since 0.58.0, it is refused with the
 message 0.57.0 gave for it, that the draft's offset loops "cross in a way the offset cannot
-resolve".
-The new defect is a cone cut by a cylinder 0.00002 narrower than its base, turned and far
-from the origin (`isect.cone_cyl`): 0.64.0 refused it, and 0.65.0 builds it and cannot
-measure it, SMLib's mass properties rejecting the body once it is moved ("nonpositive
-mass or volume"); the same cone and cylinder joined, turned, and kept where they share,
-far from the origin, are among the 151. Where more than one answer is right, 64 items that
-were refused are built exactly (`chain.draft_tub` 35, Viviani cuts 10, `chain.chamfer_cap`
-8, `edit.move_face` 8 and one each of `asm.socket`, `combo.draft_hole` and `draft.box`),
-and none that was built is refused.
+resolve". The other is a plate with one hole patterned 2,500 times (`many.features`),
+which 0.64.0 built exactly in 114.7 s, and the file this one replaced in 114.6 s, and
+which gets no answer in 120 s here.
+The new defects are that plate and a cone cut by a cylinder 0.00002 narrower than its
+base, turned and far from the origin (`isect.cone_cyl`): 0.64.0 refused it, and 0.65.0
+builds it and cannot measure it, SMLib's mass properties rejecting the body once it is
+moved ("nonpositive mass or volume"); the same cone and cylinder joined, turned, and kept
+where they share, far from the origin, are among the 151. Where more than one answer is
+right, 64 items that were refused are built exactly (`chain.draft_tub` 35, Viviani cuts
+10, `chain.chamfer_cap` 8, `edit.move_face` 8 and one each of `asm.socket`,
+`combo.draft_hole` and `draft.box`), and none that was built is refused.
 
-Every item that got no answer in 120 s was run again, two processes at a time, and the
-second observation replaced the first. The first pass ran with more processes on a
-machine that was also building, and many of its timeouts were the load: 0.50.0 went from
-51 to 26, 0.56.0 from 13 to 4. 0.57.0, 0.58.0, 0.58.3, 0.59.0 and 0.60.0 were run three
-at a time; their 4 timeouts, the same 4 items in each, timed out again. 0.61.0 was run
-three at a time until 6,645 items were done and then, when the machine ran short of
+In every file but the present one of 0.65.0, each item that got no answer in 120 s was
+run again, two processes at a time, and the second observation replaced the first. The
+first pass ran with more processes on a machine that was also building, and many of its
+timeouts were the load: 0.50.0 went from 51 to 26, 0.56.0 from 13 to 4. 0.57.0, 0.58.0,
+0.58.3, 0.59.0 and 0.60.0 were run three at a time; their 4 timeouts, the same 4 items in
+each, timed out again. 0.61.0 was run three at a time until 6,645 items were done and
+then, when the machine ran short of
 memory, two at a time; its 3 timeouts, three of those four, timed out again. 0.62.0 was
 run three at a time throughout; its 3 timeouts, the same three items, timed out again.
 0.63.0 was run three at a time until 6,923 items were done and then, when the machine ran
@@ -690,33 +830,42 @@ three items, timed out again. 0.64.0 was run four at a time throughout; of its 5
 timeouts, the same three items timed out again, and the other two were refused in 46 s
 and 10 s, with the message 0.63.0 gave for them. Its 421 items of corpus 0.6.0 were run
 later, two at a time; the one with no answer in 120 s, the plate with 1,000 holes cut one
-step at a time, was run again and timed out again. 0.65.0 was run on the whole of corpus
-0.6.0 at once, four at a time until 5,207 items were done and then, when the machine ran
-short of memory, two at a time; its 4 timeouts, the same three `chain.crown` items and the
-plate with 1,000 holes, timed out again. Each of the 217 items whose verdict differs from
-0.64.0's was run a second time, two at a time, and gave the same verdict and the same
-numbers. The hang column counts the scored items that were left.
+step at a time, was run again and timed out again. The file of 0.65.0 that the present
+one replaced was run on the whole of corpus 0.6.0 at once; its 4 timeouts, the same three
+`chain.crown` items and the plate with 1,000 holes, timed out again, and each of the 217
+items whose verdict differed from 0.64.0's gave the same verdict and the same numbers when
+run a second time. The present file is one run of the whole of corpus 0.7.0 with the
+adapter as 0.7.0 leaves it, four items at a time until 11,173 were done and then, when the
+machine's free memory fell under 8 GB with other work on it, the other 296 two at a time,
+56 minutes in all. On the 10,189 scored items both files asked it gives every verdict the
+replaced file gave but one, the plate with 2,500 holes. Its 16 timeouts, the three
+`chain.crown` items, the plates with 1,000 and 2,500 holes and 11 of the 17 plates with
+many features that 0.7.0 adds, were not run again. The hang column counts the scored items
+that were left.
 
 ## Ten MitCad releases
 
-Each file is judged with today's corpus, newest first. Releases before 0.81.0 have no
-`check_geometry` query, and there `valid` says only that every body is a solid (see the
-notes on the adapters). The 0.85.0 row is over corpus 0.6.0: it counts the 421 items
-added in 0.6.0, which no earlier release was asked (321 must-build items asked, 4
-must-refuse, 47 with more than one right answer, 27 skipped for want of a command and 22
-unscored conventions). On the items of corpus 0.5.0 alone, 0.85.0 reads 7,161 must
-build, 6,724 exact (93.9%; 96.1% by family), 298 gaps (4.2%), 139 defects there, 30 of
-32 refused, 194 defects of all asked (1.97%: 176 wrong, 6 invalid bodies, 12
-mismeasured), 17 skipped, as it did before the corpus grew. On those items, from 0.76.0
-to 0.85.0 the must-build items built exactly rise from 6,520 (91.0%) to 6,724 (93.9%),
-the gaps fall from 493 to 298 and the defects from 213 to 194. Defects rise once, by 6
-at 0.81.0, only because that release adds the check; 18 must-build items built exactly
-by one release are not by the next, 5 of them for the same reason, and each is listed
-below, with 3 `subtol` items that a later release refuses, which the corpus allows.
+Each row is the judge's output on that release's file when the row was written, newest
+first: the 0.85.0 row judged with corpus 0.7.0, the others with corpus 0.6.0. Releases
+before 0.81.0 have no `check_geometry` query, and there `valid` says only that every body
+is a solid (see the notes on the adapters). The 0.85.0 row is over corpus 0.7.0: it
+counts the 421 items added in 0.6.0 and the 1,088 added in 0.7.0, which no earlier
+release was asked (1,214 must-build items asked, 19 must-refuse, 68 with more than one
+right answer, 165 skipped for want of a command and 43 unscored conventions), and not the
+32 items of corpus 0.5.0 that 0.7.0 removed, which the other rows count and every release
+built exactly. On the items of corpus 0.5.0 that 0.7.0 keeps, 0.85.0 reads 7,129 must
+build, 6,692 exact (93.9%; 96.1% by family), 298 gaps (4.2%), 139 defects there, 30 of
+32 refused, 194 defects of all asked (1.98%: 176 wrong, 6 invalid bodies, 12
+mismeasured), 17 skipped. On those items, from 0.76.0 to 0.85.0 the must-build items
+built exactly rise from 6,488 (91.0%) to 6,692 (93.9%), the gaps fall from 493 to 298
+and the defects from 213 to 194. Defects rise once, by 6 at 0.81.0, only because that
+release adds the check; 18 must-build items built exactly by one release are not by the
+next, 5 of them for the same reason, and each is listed below, with 3 `subtol` items
+that a later release refuses, which the corpus allows.
 
 | version | must build | exact | | by family | gaps | | defects there | must refuse | defects, all asked | | wrong | invalid-body | mismeasured | hang | crash | skipped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.85.0 | 7,482 | 7,037 | 94.1% | 96.5% | 302 | 4.0% | 143 | 33 of 36 | 202 | 1.98% | 178 | 6 | 18 | 0 | 0 | 44 |
+| 0.85.0 | 8,343 | 7,884 | 94.5% | 96.5% | 306 | 3.7% | 153 | 48 of 51 | 212 | 1.91% | 177 | 6 | 22 | 7 | 0 | 182 |
 | 0.84.0 | 7,161 | 6,724 | 93.9% | 96.1% | 298 | 4.2% | 139 | 30 of 32 | 195 | 1.98% | 177 | 6 | 12 | 0 | 0 | 17 |
 | 0.83.0 | 7,161 | 6,724 | 93.9% | 96.1% | 298 | 4.2% | 139 | 30 of 32 | 195 | 1.98% | 177 | 6 | 12 | 0 | 0 | 17 |
 | 0.82.0 | 7,161 | 6,692 | 93.5% | 95.9% | 324 | 4.5% | 145 | 30 of 32 | 207 | 2.10% | 189 | 6 | 12 | 0 | 0 | 17 |
@@ -731,50 +880,54 @@ Must-build items built exactly, by subsystem:
 
 | subsystem | 0.76.0 | 0.77.0 | 0.78.0 | 0.79.0 | 0.80.0 | 0.81.0 | 0.82.0 | 0.83.0 | 0.84.0 | 0.85.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| assembly | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 199/205 |
-| blend | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 320/320 |
-| boolean | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 |
+| assembly | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 194/200 | 214/220 |
+| blend | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 316/316 | 414/414 |
+| boolean | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 33/33 | 72/72 |
 | chain | 2072/2220 | 2072/2220 | 2076/2220 | 2076/2220 | 2124/2220 | 2124/2220 | 2124/2220 | 2124/2220 | 2124/2220 | 2124/2220 |
-| check |  |  |  |  |  |  |  |  |  | 2/2 |
-| compare |  |  |  |  |  |  |  |  |  | 3/3 |
-| configuration |  |  |  |  |  |  |  |  |  | 3/3 |
+| check |  |  |  |  |  |  |  |  |  | 20/20 |
+| compare |  |  |  |  |  |  |  |  |  | 20/20 |
+| configuration |  |  |  |  |  |  |  |  |  | 20/20 |
 | contact | 499/502 | 499/502 | 499/502 | 499/502 | 501/502 | 501/502 | 501/502 | 501/502 | 501/502 | 501/502 |
 | draft | 40/64 | 40/64 | 40/64 | 40/64 | 40/64 | 40/64 | 40/64 | 40/64 | 40/64 | 40/64 |
-| edit | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 193/193 |
-| exchange | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 99/100 |
-| feature | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 48/52 |
+| edit | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 188/188 | 208/208 |
+| exchange | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 90/91 | 170/171 |
+| feature | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 45/48 | 68/71 |
 | frame |  |  |  |  |  |  |  |  |  |  |
-| helix |  |  |  |  |  |  |  |  |  | 10/10 |
-| history |  |  |  |  |  |  |  |  |  | 4/4 |
+| helix |  |  |  |  |  |  |  |  |  | 56/56 |
+| history |  |  |  |  |  |  |  |  |  | 16/16 |
 | interaction | 715/800 | 715/800 | 715/800 | 715/800 | 760/800 | 760/800 | 760/800 | 792/800 | 792/800 | 792/800 |
-| intersection | 1095/1369 | 1095/1369 | 1095/1369 | 1113/1369 | 1123/1369 | 1118/1369 | 1118/1369 | 1124/1369 | 1124/1369 | 1124/1369 |
+| intersection | 1095/1369 | 1095/1369 | 1095/1369 | 1113/1369 | 1123/1369 | 1118/1369 | 1118/1369 | 1124/1369 | 1124/1369 | 1204/1449 |
 | lattice |  |  |  |  |  |  |  |  |  |  |
-| link |  |  |  |  |  |  |  |  |  | 2/2 |
-| many |  |  |  |  |  |  |  |  |  | 3/3 |
+| link |  |  |  |  |  |  |  |  |  | 20/20 |
+| many |  |  |  |  |  |  |  |  |  | 12/20 |
 | mass | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 | 88/88 |
 | mold |  |  |  |  |  |  |  |  |  |  |
-| offset | 192/192 | 192/192 | 192/192 | 192/192 | 191/192 | 191/192 | 191/192 | 191/192 | 191/192 | 191/192 |
-| pattern | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 |
-| pipe |  |  |  |  |  |  |  |  |  | 3/3 |
-| primitive | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 |
-| query |  |  |  |  |  |  |  |  |  | 34/37 |
+| offset | 192/192 | 192/192 | 192/192 | 192/192 | 191/192 | 191/192 | 191/192 | 191/192 | 191/192 | 239/240 |
+| pattern | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 185/188 | 209/212 |
+| pipe |  |  |  |  |  |  |  |  |  | 20/20 |
+| primitive | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 69/69 | 123/123 |
+| query |  |  |  |  |  |  |  |  |  | 90/97 |
 | seam | 341/428 | 341/428 | 341/428 | 392/428 | 392/428 | 392/428 | 392/428 | 384/428 | 384/428 | 384/428 |
-| sheet |  |  |  |  |  |  |  |  |  | 4/4 |
-| sketch | 358/365 | 358/365 | 358/365 | 358/365 | 358/365 | 358/365 | 358/365 | 360/365 | 360/365 | 370/375 |
-| state |  |  |  |  |  |  |  |  |  | 3/3 |
-| subdivision |  |  |  |  |  |  |  |  |  | 2/2 |
-| surface |  |  |  |  |  |  |  |  |  | 204/208 |
+| sheet |  |  |  |  |  |  |  |  |  | 16/16 |
+| sketch | 358/365 | 358/365 | 358/365 | 358/365 | 358/365 | 358/365 | 358/365 | 360/365 | 360/365 | 446/451 |
+| state |  |  |  |  |  |  |  |  |  | 20/20 |
+| subdivision |  |  |  |  |  |  |  |  |  | 20/20 |
+| surface |  |  |  |  |  |  |  |  |  | 258/265 |
 | topology |  |  |  |  |  |  |  |  |  |  |
 | validation |  |  |  |  |  |  |  |  |  |  |
 
-In the 0.85.0 column the subsystems that only corpus 0.6.0 has are new, and six that
-were there before also count new items: assembly 199/205 (194/200 on the items of corpus
-0.5.0), blend 320/320 (316/316), edit 193/193 (188/188), exchange 99/100 (90/91),
-feature 48/52 (45/48) and sketch 370/375 (360/365). The frame, lattice, mold and topology
-items are all skipped: the adapter has no command for them.
+The 0.85.0 column is over corpus 0.7.0: the subsystems that only corpus 0.6.0 has are
+new, every subsystem but chain, contact, draft, interaction, mass and seam counts items
+that 0.6.0 or 0.7.0 added, and blend and intersection no longer count the 32 that 0.7.0
+removed. On the items of corpus 0.5.0 that 0.7.0 keeps, 0.85.0 reads assembly 194/200,
+blend 312/312, boolean 33/33, edit 188/188, exchange 90/91, feature 45/48, intersection
+1096/1341, offset 191/192, pattern 185/188, primitive 69/69 and sketch 360/365, and the
+other six as in the table. The frame, lattice, mold and topology items are all skipped:
+the adapter has no command for them.
 
 Paired changes from one release to the next, on the items both were asked, counted as in
-the SolidCraft table above:
+the SolidCraft table above; the last pair is judged with corpus 0.7.0, the others with
+corpus 0.6.0:
 
 | from | to | items both were asked | exact gained | exact lost | defects fixed | new defects |
 |---|---|---|---|---|---|---|
@@ -786,7 +939,7 @@ the SolidCraft table above:
 | 0.81.0 | 0.82.0 | 9,836 | 0 | 0 | 0 | 0 |
 | 0.82.0 | 0.83.0 | 9,836 | 40 | 8 | 12 | 0 |
 | 0.83.0 | 0.84.0 | 9,836 | 0 | 0 | 0 | 0 |
-| 0.84.0 | 0.85.0 | 9,836 | 0 | 0 | 1 | 0 |
+| 0.84.0 | 0.85.0 | 9,804 | 0 | 0 | 1 | 0 |
 
 - 0.76.0 to 0.77.0: no verdict changes.
 - 0.77.0 to 0.78.0: 4 defects fixed and built exactly, all `chain.crown` (3899b6260f,
@@ -829,213 +982,212 @@ the SolidCraft table above:
   0.84.0 leaves 3 of the 6 overlapping holes uncut. Each release gives its own answer
   again when the item is run again.
 
-Each MitCad release was run three items at a time; no item of corpus 0.5.0 took more
-than 16 s. 0.85.0 was run twice, before and after the adapter's picks were corrected (see
-"A margin wider than the gap" below), and on the 9,920 items the correction did not touch
-the two observations are the same in every field but the time. Its 421 items of corpus
-0.6.0 were run later: the plate with 1,000 holes cut one step at a time took 118 s and
-is exact, the 50 blocks joined on a plate and rounded took 36 s and the plate with 2,500
-patterned holes 12 s. The rows of its 12 helical sweeps, 5 sheet-metal flanges, 2
-variable rounds and the tapped hole are from a run later still, after the adapter was
-changed for them (see the notes on the adapters): there two sweeps whose turns overlap,
-at pitches of 1.99 and 1.99999, took 8.8 s and 7.0 s, and no other item of corpus 0.6.0
-took more than 1.4 s.
+Each MitCad release before 0.85.0 was run three items at a time; no item of corpus 0.5.0
+took more than 16 s. The file of 0.85.0 that the present one replaced was run twice on
+corpus 0.5.0, before and after the adapter's picks were corrected (see "A margin wider
+than the gap" below), and on the 9,920 items the correction did not touch the two
+observations were the same in every field but the time; its 421 items of corpus 0.6.0
+were run later, and its helical sweeps, sheet-metal flanges, variable rounds and tapped
+hole later still, after the adapter was changed for them. The present file is one run of
+the whole of corpus 0.7.0 with the adapter as 0.7.0 leaves it, four items at a time until
+5,444 were done, then two at a time when the machine's free memory fell under 8 GB with
+other work on it; stopped at 8,242 items when free memory was about 4.5 GB, it was
+resumed with the items left, two at a time. On the 10,176 scored items both files asked,
+no verdict changes. No item of corpus 0.5.0 took more than 19.2 s (a `chain.cone_boss`),
+and none of 0.6.0 or 0.7.0 but the plates with many features more than 31.7 s (a thread);
+the plate with 1,000 holes cut one step at a time took 87.7 s and is exact, and the 7
+plates that got no answer in 120 s were not run again.
 
 ## Two FreeCAD releases
 
-Each file is judged with today's corpus, newest first. 26.3, the release after 1.1.4, is
-numbered by year and moves from Open CASCADE 7.8.1 to 8.0.2. On every item both were
-asked the two ran through the same adapter: once it made patterns with PartDesign's own
-pattern features, the 487 items with a pattern step were run again on both, and once it
-made every hole with PartDesign's Hole and kept the shapes FreeCAD makes that fail its
-check, the 1,439 items of the 18 families with a hole or a sketched solid (an extrusion,
-a revolve, a loft or a sweep) among their steps, or a request with no solid, were run
-again on both (see the notes on the adapters, and below). `cadexact.history` labels it
-26.3.0, the version the program reports. The 26.3 row is over corpus 0.6.0: it counts
-the 421 items added in 0.6.0, which 1.1.4 was not asked (316 must-build items asked, 3
-must-refuse, 51 with more than one right answer, 29 skipped for want of a command and 22
-unscored conventions). On the items of corpus 0.5.0 alone, 26.3 reads 7,077 must build,
-5,344 exact (75.5%; 87.3% by family), 654 gaps (9.2%), 1,079 defects there, 15 of 31
-refused, 1,454 defects of all asked (15.00%: 653 wrong, 578 invalid bodies, 223
-mismeasured), 157 skipped. On those items little that is counted changes from 1.1.4 to
-26.3: 9 must-build items are built exactly that were not and 3 are lost, 6 defects are
-fixed and 1 is new.
+Each row is the judge's output on that release's file when the row was written, newest
+first: the 26.3 row judged with corpus 0.7.0, the 1.1.4 row with corpus 0.6.0. 26.3, the
+release after 1.1.4, is numbered by year and moves from Open CASCADE 7.8.1 to 8.0.2;
+`cadexact.history` labels it 26.3.0, the version the program reports. The two files were
+not made through the same adapter: 1.1.4's through the adapter as it was before 0.7.0,
+which made most steps with Part's shape methods, and 26.3's through the adapter as 0.7.0
+leaves it, which makes each step with a FreeCAD command's own feature and makes no mesh
+(see the notes on the adapters). The 26.3 row is over corpus 0.7.0: it counts the 421
+items added in 0.6.0 and the 1,088 added in 0.7.0, which 1.1.4 was not asked (1,187
+must-build items asked, 15 must-refuse, 76 with more than one right answer, 188 skipped
+for want of a command and 43 unscored conventions), and not the 32 items of corpus 0.5.0
+that 0.7.0 removed, which the 1.1.4 row counts and 1.1.4 built exactly. On the items of
+corpus 0.5.0 that 0.7.0 keeps, 26.3 reads 7,045 must build, 5,239 exact (74.4%; 84.4% by
+family), 784 gaps (11.1%), 1,022 defects there, 23 of 31 refused, 1,368 defects of all
+asked (14.16%: 948 wrong, 404 invalid bodies, 16 mismeasured), 157 skipped; 1.1.4, judged
+the same way, reads 5,306 exact (75.3%; 87.3% by family), 655 gaps (9.3%), 1,084 defects
+there, 15 of 31 refused and 1,459 defects of all asked (15.10%: 668 wrong, 575 invalid
+bodies, 216 mismeasured), 157 skipped.
 
 | version | must build | exact | | by family | gaps | | defects there | must refuse | defects, all asked | | wrong | invalid-body | mismeasured | hang | crash | skipped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 26.3 | 7,393 | 5,636 | 76.2% | 88.7% | 664 | 9.0% | 1,093 | 17 of 34 | 1,473 | 14.63% | 658 | 589 | 225 | 1 | 0 | 186 |
+| 26.3 | 8,232 | 6,352 | 77.2% | 87.0% | 826 | 10.0% | 1,054 | 31 of 46 | 1,416 | 12.94% | 963 | 419 | 18 | 16 | 0 | 345 |
 | 1.1.4 | 7,077 | 5,338 | 75.4% | 87.3% | 655 | 9.3% | 1,084 | 15 of 31 | 1,459 | 15.05% | 668 | 575 | 216 | 0 | 0 | 157 |
 
 Must-build items built exactly, by subsystem:
 
 | subsystem | 1.1.4 | 26.3 |
 |---|---|---|
-| assembly | 194/200 | 199/205 |
-| blend | 268/316 | 270/318 |
-| boolean | 33/33 | 33/33 |
+| assembly | 194/200 | 214/220 |
+| blend | 268/316 | 346/394 |
+| boolean | 33/33 | 72/72 |
 | chain | 1537/2220 | 1542/2220 |
 | check |  |  |
 | compare |  |  |
-| configuration |  | 3/3 |
-| contact | 501/502 | 501/502 |
-| draft | 40/64 | 40/64 |
-| edit | 96/156 | 98/158 |
-| exchange | 79/91 | 88/100 |
-| feature | 45/48 | 49/52 |
+| configuration |  | 20/20 |
+| contact | 501/502 | 436/502 |
+| draft | 40/64 | 30/64 |
+| edit | 96/156 | 104/164 |
+| exchange | 79/91 | 158/171 |
+| feature | 45/48 | 68/71 |
 | frame |  |  |
-| helix |  | 7/10 |
-| history |  | 4/4 |
-| interaction | 613/800 | 613/800 |
-| intersection | 854/1369 | 851/1369 |
+| helix |  | 45/56 |
+| history |  | 16/16 |
+| interaction | 613/800 | 597/800 |
+| intersection | 854/1369 | 877/1449 |
 | lattice |  |  |
-| link |  | 2/2 |
-| many |  | 2/3 |
+| link |  | 20/20 |
+| many |  | 4/20 |
 | mass | 84/88 | 84/88 |
 | mold |  |  |
-| offset | 136/140 | 136/140 |
-| pattern | 159/188 | 159/188 |
-| pipe |  | 3/3 |
-| primitive | 69/69 | 69/69 |
-| query |  | 34/35 |
-| seam | 317/428 | 317/428 |
+| offset | 136/140 | 172/188 |
+| pattern | 159/188 | 183/212 |
+| pipe |  | 20/20 |
+| primitive | 69/69 | 123/123 |
+| query |  | 85/86 |
+| seam | 317/428 | 396/428 |
 | sheet |  |  |
-| sketch | 313/365 | 325/375 |
-| state |  | 3/3 |
+| sketch | 313/365 | 403/451 |
+| state |  | 20/20 |
 | subdivision |  |  |
-| surface |  | 191/208 |
-| topology |  | 13/13 |
+| surface |  | 227/265 |
+| topology |  | 90/92 |
 | validation |  |  |
 
-In the 26.3 column the subsystems that only corpus 0.6.0 has are new, and six that were
-there before also count new items: assembly 199/205 (194/200 on the items of corpus
-0.5.0), blend 270/318 (268/316), edit 98/158 (96/156), exchange 88/100 (79/91), feature
-49/52 (45/48) and sketch 325/375 (317/365). The check, compare, frame, lattice, mold,
-sheet and subdivision items are all skipped: the adapter has no command for them.
-The pattern items, 188 of 188 built exactly by both before they were run again, are 159
-of 188 in both (below).
+The 26.3 column is over corpus 0.7.0: the subsystems that only corpus 0.6.0 has are new,
+every subsystem but chain, contact, draft, interaction, mass and seam counts items that
+0.6.0 or 0.7.0 added, and blend and intersection no longer count the 32 that 0.7.0
+removed (judged the same way, 1.1.4 reads blend 264/312 and intersection 826/1341). On
+the items of corpus 0.5.0 that 0.7.0 keeps, 26.3 reads assembly 194/200, blend 264/312,
+boolean 33/33, edit 96/156, exchange 78/91, feature 45/48, intersection 769/1341, offset
+130/140, pattern 159/188, primitive 69/69 and sketch 317/365, and the other six as in the
+table. The check, compare, frame, lattice, mold, sheet and subdivision items are all
+skipped: the adapter has no command for them.
 
-Paired changes on the items both were asked, counted as in the SolidCraft table above:
+Paired changes on the items both were asked, counted as in the SolidCraft table above and
+judged with corpus 0.7.0:
 
 | from | to | items both were asked | exact gained | exact lost | defects fixed | new defects |
 |---|---|---|---|---|---|---|
-| 1.1.4 | 26.3 | 9,696 | 9 | 3 | 6 | 1 |
+| 1.1.4 | 26.3 | 9,664 | 150 | 217 | 313 | 222 |
 
-- 9 must-build items built exactly that were not: discs extruded with their wall leaning
-  in until the top is 0.00002 wide (`sketch.taper` 2f263e6fcd, 8bbb580195, 8d68ca7032,
-  e1316190cb), which 1.1.4 refused ("Extrusion: end face of tapered extrusion is empty");
-  `chain.chamfer_cap.b53479808c`, built with the volume 1.1.4 gave it, whose body 1.1.4's
-  check rejected and 26.3's passes; and four tapered bosses on a plate at size 1000,
-  rounded at the foot and the top and then cut through by a hole whose rim is 0.01 from
-  the top round (`chain.cone_boss` bf73476df7, 8506fca23c, 79cf1608b0, e5cfab3e85), where
-  1.1.4's PartDesign Hole leaves the part 4.57 × 10^6 short of the expected
-  48,156,661,287,714, 9.5 parts in 10^8, and 26.3's is exact.
-- 3 lost: `isect.cyl_angle` ef51ed27fc, 69ffcac683 and c8c451d3d5, one pair of
-  cylinders of radius 5000 and length 300,000 crossing at 4.3°, as built, turned, and
-  turned and moved far from the origin. 26.3 returns no body. The adapter makes one
-  `common` call here, and the same pair made with nothing but `Part.makeCylinder` gives
-  the same in 26.3: `common` has no solid in either order or with a fuzzy value, the cut
-  leaves the first cylinder whole and the join is 19% short. At 1/1000 of the size the
-  intersection is right. 1.1.4's `common` gives the expected volume in the adapter's order
-  and nothing in the other. The other 13 crossings of radius 5000, at other angles, are
-  built exactly by both.
-- 6 defects fixed: the four `chain.cone_boss` items above, and two `chain.chamfer_cap`
-  bodies, with the volumes 1.1.4 gave them, which now pass the check (b53479808c above,
-  and fff8179264, `subtol`).
-  1 new defect: `chain.chamfer_cap.431515d719` (`subtol`), the body of fff8179264 left
-  where it is built rather than turned and moved, with the same volume as before, fails
-  26.3's check.
-- Where more than one answer is right, four discs whose top is 0.00001 wide, refused
-  before, are built exactly (`sketch.taper` 62450b0158, 72f8a6a015, 9c28a79dec,
-  dbc9fe7e2d). Three `chain.cone_boss` items, a tapered boss on a plate, rounded at its
-  foot and its top, with a hole widened until its rim is 0.000001 from the top round
-  (`subtol`), which got no answer in 120 s from 1.1.4 while the adapter cut the hole as a
-  cylinder, and none again when run once more on their own, are built exactly by both
-  with PartDesign's Hole, by 26.3 in under 0.7 s and by 1.1.4 in under 0.3 s.
-- Six Viviani cuts change from one kind of defect to another. Five of a sphere of radius
-  10 (`subtol`), which 1.1.4 returned with a volume of 2 × 10^-9, are 4,198.3 in 26.3,
-  more than the whole sphere, and its check rejects them; one of radius 10,000
-  (b7a34a7df7), whose body 1.1.4's check rejected, passes 26.3's with a volume 4.3 parts
-  in 10^4 low.
-- Seven wrong bodies are found to be the right body with a wrong volume reported, each
-  with the volume 1.1.4 reported: on six bodies stretched by unequal factors in the
-  program (`edit.scale`), 26.3's mesh finished within the 90 s and 1.1.4's did not; on
-  one pair of crossed holes (`combo.cross_holes.1bf36957b2`) 26.3's mesh has the expected
-  volume, where 1.1.4's was 0.09% too large. Two balls stretched by unequal factors and
-  read back from a STEP file (`io.step`), counted here before, were run again with their
-  family (below), and the two releases now agree on them: 1.1.4's mesh of
-  `io.step.09092c644a` finished within the 90 s, so both give the right body with a wrong
-  volume, and 26.3's of `io.step.406fa36e9d` did not, so both are judged by the volume
-  reported, wrong.
-- The 487 items with a pattern step, run again on both releases with PartDesign's
-  LinearPattern and PolarPattern, change in the same 58 verdicts in both, so the two
-  still agree on every one of them and none is among the paired changes above.
-  Six holes patterned round a disc (`pattern.ring_touch`) whose neighbours are kept apart
-  by a wall of 1.25 millionths of the disc's diameter or less come back as two bodies, the
-  middle cut free (40: 20 must-build items, wrong, and 20 `subtol` ones, 15 of them a
-  sliver merged away, which the corpus accepts, and 5 failing the check); walls of 12.5
-  millionths of the diameter or more are kept. At size 1000, the discs whose neighbours
-  overlap by 0.00001, 0.0001 or 0.01, and one of the four that overlap by 0.00002, come
-  back as three bodies that fail the check, with one to three holes' volume left uncut
-  (13, 4 of them `subtol`). Two `subtol` discs at size 0.01, far from the origin, left in
-  three bodies before, are built exactly, and a disc whose holes touch along a line
-  (`nonmanifold`), built as one body before, is split into bodies like the other 11 of
-  its kind. Two `chain.flange` plates whose holes' rims touch the circle where the round
-  at the boss's foot meets the plate (`degenerate`), refused before ("BRep_API: command
-  not done"), are built with the expected volume and fail the check. Rows of holes
-  patterned along a plate (`pattern.linear`) are built exactly throughout. On 19 items
-  built exactly whose holes overlap, both releases give the part the area it would have
-  if they did not, 12,800 + 240π for the plate and 4,300π for the disc at size 1: plates
-  whose holes overlap by 0.00002, at sizes 1 and 1000 (8), and discs whose holes overlap
-  by 0.00002 or 0.0001 at size 1 and by 0.00002 at size 1000 (11). Where the holes
-  overlap by 0.01 or more at size 1, or by 0.00002 or more at size 0.01, the area is
-  right; it is not compared on `subtol` items. 1.1.4's meshes of four plates whose holes
-  overlap by 0.00002 or 0.00001 (two of them `subtol`) are open and hold two-thirds of
-  the volume.
-- The 1,439 items of those 18 families, run again on both releases once every hole was
-  PartDesign's Hole and the shapes that fail FreeCAD's check were kept, change in the
-  same 17 verdicts in both. Four requests with no solid, a cylinder of radius 0 or of
-  height 0, a ball of radius 0 and a torus whose tube has radius 0, refused before in the
-  adapter's words ("the cylinder is not a solid"), are now built as invalid solids of
-  volume 0 (`refuse.input`). Nine tapered bosses whose top round reaches the rim of the
-  hole cut before it (`chain.cone_boss`, `degenerate`), bodies both checks rejected, are
-  now refused ("BRep_API: command not done"). Three countersinks as wide as their hole
-  (`feature.hole_limit`, `degenerate`), built exactly before, are refused by PartDesign's
-  Hole ("BRep_API: command not done"), and one narrower than its hole (`convention`),
-  built before, is refused with "Hole cut diameter too small". 1.1.4 alone changes in the
-  7 `chain.cone_boss` verdicts above (four now wrong, three now exact) and in
-  `io.step.09092c644a`, 26.3 alone in `io.step.406fa36e9d`. Of the 9,992 items both files
-  hold, the two releases give the same verdict on 9,961, where they gave it on 9,960
-  before. On five `feature.hole_limit` items built exactly by both, a hole whose floor is
-  0.00002 above the block's bottom face or a counterbore that stops 0.00002 or 0.0001
-  short of it, 1.1.4 reports an area 50π or 78π smaller than 26.3 at size 1 (and as
-  much, scaled, at size 1000), and 26.3's area is right; six `subtol` items differ the
-  same way.
+The two files were made through different adapters, so these are the program's changes and
+the adapter's together. The file of 26.3 that the present one replaced was made through
+the same adapter as 1.1.4's, and tells them apart: 9 of the gains, 3 of the losses and 6
+of the defects fixed are in it already, and are the program's; the other 141 gains, 214
+losses, 307 defects fixed and 222 new defects are on items it counts as 1.1.4's file does,
+and come with the adapter's commands. Those differ from the calls they replace as
+adapters/README.md sets out: Part's Union, Cut and Intersection treat what is nearer than
+a millionth of the two bodies' bounding-box diagonal as touching, refuse a result that is
+not valid, and refine the result; and Part's primitives are built at the origin and
+placed, the torus with its tube's seam on the inner equator.
 
-26.3 was run three items at a time on the items of corpus 0.5.0; none got no answer in
-120 s, and none took more than 7 s. The items then run again with a mesh (see the notes
-on the adapters) record the time of that run, and the items with a pattern step that of
-their later run, none longer than 1.4 s. Its 421 items of corpus 0.6.0 were run later:
-the plate with 1,000 holes cut one step at a time got no answer in 120 s, the plate with
-2,500 patterned holes took 92 s and the 50 blocks joined on a plate and rounded 25 s. The
-1,439 items above, and with them the 270 items of 24 families of corpus 0.6.0, record the
-time of a run later still: none got no answer in 120 s, and none took more than 7.1 s (of
-the 270, 3.6 s) but the 7 with a mesh, which can take the 90 s allowed; no other item of
-corpus 0.6.0 took more than 1 s. 1.1.4 took no more than 0.4 s on any of the 1,439 in
-that run but the 22 with a mesh.
+- The program's change, as this page gave it for the replaced file: discs extruded with
+  their wall leaning in until the top is 0.00002 wide (`sketch.taper`, 4), which 1.1.4
+  refused ("Extrusion: end face of tapered extrusion is empty"), tapered bosses on a plate
+  at size 1000, rounded at the foot and the top and cut through by a hole
+  (`chain.cone_boss`, 4), which 1.1.4's PartDesign Hole leaves 9.5 parts in 10^8 short, and
+  a chamfered cap (`chain.chamfer_cap.b53479808c`) whose body 1.1.4's check rejected are
+  built exactly; the four bosses and two chamfered caps are the 6 defects fixed. The 3
+  lost are one pair of cylinders of radius 5000 and length 300,000 crossing at 4.3°, as
+  built, turned, and turned and moved far from the origin (`isect.cyl_angle`), for which
+  26.3 gives no body, with `common` then and with Part's Intersection now. The one new
+  defect the replaced file had, `chain.chamfer_cap.431515d719` (`subtol`), is built
+  exactly here.
+- 214 lost with the adapter's commands. 46 drafts on blocks far from the origin
+  (`combo.draft_hole` 24, `chain.draft_tub` 12, `draft.box` 10) are built wrong:
+  PartDesign's Draft on a body whose base feature is placed puts the neutral plane off by
+  the placement (`draft.box.1370174ce0` is 10,045,048,333.33 for 48,333.33). 81 bodies
+  that touch or overlap a little (`contact.apex` 27, `bool.lens` 16, `contact.edge` 16,
+  `contact.flush` 8, `contact.torus_stack` 6, `contact.ball` 4, `contact.cyl_parallel` 4):
+  45 come back as two bodies with the right volume, 28 with no body, and 8 blocks whose
+  pocket stops 0.01 short of a side face or runs 0.01 past it, at size 1000, as one body of
+  a wrong volume. 38 crossings of a cylinder with a cylinder, a cone or a ball
+  (`isect.cyl_angle` 24, `isect.cyl_offset` 6, `isect.cone_cyl` 4, `isect.ball_bore` 4):
+  30 wrong and 8 with no body. 33 near-tangent cuts of a torus by a cylinder, a sphere or a
+  plane, and Villarceau cuts (`isect.torus_cyl` 13, `isect.sphere_torus` 12,
+  `isect.villarceau` 7, `isect.torus_plane` 1): 17 wrong, 10 with no body, 3 refused
+  ("Resulting shape is invalid") and 3 failing the check. Six spheres far from the origin
+  given a sealed void (`offset.shell_sphere`) are refused, the inward 3D Offset of Part's
+  Sphere placed there being "not done" ("BRepOffsetAPI_MakeOffsetShape not done"), as is
+  one STEP round trip (`io.step.e54828a394`). The other 9, cuts at a sphere's pole and
+  across a torus's meridian at size 1000 (`seam.pole_notch` 4, `seam.torus_meridian` 4) and
+  one STEP round trip, are wrong.
+- 141 gained with them: cuts across a seam (`seam.pole_notch` 38, `seam.torus_meridian` 31,
+  `seam.slot_cyl` 18), Viviani cuts (`isect.viviani` 17), crossings of offset cylinders
+  (`isect.cyl_offset` 12), chamfered caps (`chain.chamfer_cap` 12), crossed holes
+  (`combo.cross_holes` 7), a cone and a ball (`isect.cone_ball` 4), and one each of
+  `combo.draft_hole` and `io.step`. 1.1.4 gives 64 of them a body its check rejects, 63 a
+  wrong body and 14 none.
+- 307 defects fixed with them: 156 now built exactly (127 of the 141 gains, the other 14
+  having had no body, and 29 items with more than one right answer), 143 refused, 7 with
+  no body and 1 snapped. Of the refusals, 124 are Part's Cut or Intersection rejecting its
+  result ("Resulting shape is invalid": `isect.villarceau` 48, `chain.tray` 37,
+  `isect.viviani` 33 and 6 others), 12 are rounds that do not build (`combo.fillet_hole`,
+  `degenerate`), 3 inward offsets of spheres with a wall as thick as the radius, and 4
+  requests with no solid that Part's Cylinder, Sphere and Torus refuse ("Radius of
+  cylinder too small" and the like). 95 of the 307, 90 refused and 5 with no body, are
+  must-build items, which the counts above take as gaps.
+- 222 new defects with them: 158 of the losses above (155 wrong, 3 failing the check), and
+  64 items with more than one right answer, or none, or that must be refused: 24 hollowed
+  caps and trays (`chain.chamfer_cap` and `chain.tray`, 12 each, `subtol`) that 1.1.4
+  refused and Part's Thickness builds as bodies that fail the check; 21 more drafts on
+  blocks far from the origin, now wrong (`combo.draft_hole` 12 and `draft.box` 3,
+  `subtol`, which 1.1.4 built exactly, and `draft.box` 6, `degenerate`, which it refused);
+  6 Viviani cuts, now wrong; 11 other intersections, now wrong or failing the check; and 2
+  requests that must be refused: a cone with radius 0 at both ends, which Part's Cone
+  builds (volume 0, failing the check), and a block hollowed to walls 0 thick, which
+  Part's Thickness hands back whole (60,000).
+- 200 of the 216 items that 1.1.4's file has as mismeasured, on which its mesh shows the
+  right body, are wrong in 26.3's, which has no mesh and is judged by the volume reported
+  (`isect.cyl_ratio` 164, `combo.cross_holes` 27, `edit.scale` 6, `io.step` 3); the other
+  16, assemblies whose interference is reported wrong, are mismeasured in both.
+
+26.3's file is one run of the whole of corpus 0.7.0, four items at a time, in 56 minutes,
+with no mesh made. No item of corpus 0.5.0 took more than 8.9 s (a Villarceau cut), and
+none of 0.6.0 or 0.7.0 more than 3.8 s (a thread) but the plates with many features and a
+short-edge question, skipped for want of a command after 46.3 s; the 16 plates with many
+features that got no answer in 120 s, 2 of corpus 0.6.0 and 14 of 0.7.0, were not run
+again. The file it replaced was run three items at a time, a second time with a mesh on
+517 of the items it first judged wrong, and again in parts as the adapter changed; 1.1.4
+took no more than 0.4 s on any of the 1,439 items of its last run but the 22 with a mesh.
 
 ## What the runs say about the corpus
 
-- **Disputes.** There is no scored item on which SolidCraft 0.65.0 and another program
-  give the same volume and the corpus calls it wrong. FreeCAD 26.3 and MitCad 0.85.0,
-  both built on Open CASCADE, agree with each other against the corpus on 13 items, the
-  same 13 as FreeCAD 1.1.4 did. On 12 the volume is right and both report the same wrong
-  interference: a ball that overlaps its socket by 0.00002 shares the whole ball with it
-  (10), and two linked rings that touch along a curve share a whole ring (2). On the
-  thirteenth, a cylinder cut by a coaxial one 0.00001 wider, both keep the half that
-  should go as a second body. The expected values were derived again by hand and stand:
-  the ball and the block share a shell 0.00002 thick, the rings' centre circles come no
-  closer than 30, the sum of the tube radii, and the wider cylinder covers the half it
-  cuts. Fusion 2707.1.23 and SOLIDWORKS 2027 SP0.0 give the expected answer on all 13.
+- **Disputes.** Judged with corpus 0.7.0, the five files give 46. There is no scored item
+  on which SolidCraft 0.65.0 and another program give the same volume and the corpus calls
+  it wrong. FreeCAD 26.3 and MitCad 0.85.0, both built on Open CASCADE, agree with each
+  other against the corpus on 12 items, 12 of the 13 on which FreeCAD 1.1.4 did. On all
+  12 the volume is right and both report the same wrong interference: a ball that
+  overlaps its socket by 0.00002 shares the whole ball with it (10), and two linked rings
+  that touch along a curve share a whole ring (2). On the thirteenth, a cylinder cut by a
+  coaxial one 0.00001 wider, both kept the half that should go as a second body; FreeCAD
+  26.3 now builds it exactly, as it does every scored item of its family. The expected
+  values were derived again by hand and stand: the ball and the block share a shell
+  0.00002 thick, the rings' centre circles come no closer than 30, the sum of the tube
+  radii, and the wider cylinder covers the half it cuts. Fusion 2707.1.23 and SOLIDWORKS
+  2027 SP0.0 give the expected answer on all 13.
+  FreeCAD 26.3 and SOLIDWORKS, on different kernels, agree with each other against the
+  corpus on 25 items, none of them disputed before. Two cubes of side 20 that overlap by
+  0.00002 along an edge (`contact.edge`, 16), and a cone whose apex is 0.00002 inside a
+  block (`contact.apex`, 8), joined, both keep as two bodies with the right volume; a
+  block with two holes of radius 8, one from the top and one from the bottom, each
+  12.49999 deep (`topo.membrane.d4137679b7`), both give the volume of the block with one
+  hole through it. The expected values stand: the cubes share a prism 0.00002 by 0.00002
+  by 20 and the cone's tip lies inside the block, so each pair joins into one solid, and
+  25 − 2 × 12.49999 leaves 0.00002 between the holes. MitCad and Fusion give the expected
+  answer on all 24 joins and SolidCraft on the 16 cubes (it refuses the 8 cones);
+  SolidCraft and Fusion give it on the holes, which MitCad skips.
   Fusion and SOLIDWORKS, on different kernels, agree with each other against the corpus
   on 7 items: two spheres joined where the small one comes 0.00001 out through the large
   one's skin, which both keep as two bodies (`subtol`), and six parts 20 to 80 metres
@@ -1048,24 +1200,33 @@ that run but the 22 with a mesh.
   0.00002 inside a block's face or a ball's skin, which SolidCraft calls on the boundary
   and MitCad outside, where FreeCAD and Fusion answer inside, as the corpus does
   (`query.contains`, 2). With SolidCraft 0.64.0 it paired two more, the faces a projected
-  outline splits from a cylinder's round face, whose areas SolidCraft 0.64.0 and FreeCAD
-  give differently and MitCad, Fusion and SolidCraft 0.65.0 as the corpus does
-  (`sketch.project`, 2). These stand too.
+  outline splits from a cylinder's round face, whose areas SolidCraft 0.64.0 and the file
+  of FreeCAD 26.3 that the present one replaced gave differently, and MitCad, Fusion,
+  SolidCraft 0.65.0 and FreeCAD 26.3 give as the corpus does (`sketch.project`, 2). These
+  stand too.
 - **Area and centre of mass.** These closed forms are derived by hand and not otherwise
-  cross-checked (DESIGN.md §11). SolidCraft reproduces the area on all but 4 of 5,548
-  exact results and the centre of mass on all but 5 of 1,689 (on the items of corpus
-  0.5.0, all but 4 of 5,274 and all but 4 of 1,582). On the items of corpus 0.5.0, FreeCAD
-  reproduces the area on all but 19 of 4,650, discs and plates whose patterned holes
-  overlap, which it gives the area they would have if the holes did not (see "Two FreeCAD
-  releases"); MitCad the area on all but 4 of 5,242 and the centre of mass on all
-  but 2 of 1,660; Fusion the area on all but 15 of 5,290 and the centre of mass on all but
-  57 of 1,509, most of those 57 small bodies whose centre Fusion gives as the origin (see
-  below); SOLIDWORKS the area on all but 45 of 5,229, most of those walls it leaves out
-  (see below), and the centre of mass on all but 7 of 1,552. On the 421 items of corpus
-  0.6.0, FreeCAD, MitCad and Fusion reproduce every area of an exact result but four of
-  MitCad's, cylinder walls thickened past their axis (`convention`), 0.00075 above 800π,
-  and every centre of mass but seven of Fusion's (see "Fusion 2707.1.23 on corpus
-  0.6.0"). That is evidence, not proof.
+  cross-checked (DESIGN.md §11). SolidCraft reproduces the area on all but 4 of 6,265
+  exact results and the centre of mass on all but 5 of 1,976 (on the items of corpus
+  0.5.0 that 0.7.0 keeps, all but 4 of 5,242 and all but 4 of 1,570). On those items,
+  judged with corpus 0.7.0 as in the tables above, FreeCAD reproduces the area on all but
+  65 of 4,504: 19 discs and plates whose patterned holes overlap, which it gives the area
+  they would have if the holes did not, and 46 bodies in which two faces come within
+  0.0001 of each other, most of which it gives the area they would have if those faces
+  met, where the file it replaced had all 46 right; MitCad the area on all but 4 of 5,210
+  and the centre of mass on all but 2 of 1,648; Fusion the area on all but 15 of 5,258
+  and the centre of mass on all but 55 of 1,497, most of those 55 small bodies whose
+  centre Fusion gives as the origin (see below); SOLIDWORKS the area on all but 45 of
+  5,198, most of those walls it leaves out (see below), and the centre of mass on all but
+  7 of 1,541. On the 421 items of corpus 0.6.0, SolidCraft and FreeCAD reproduce every
+  area of an exact result, and MitCad and Fusion every one but a tapped hole each, which
+  corpus 0.7.0 accepts at the bore each cuts while the area it gives is the tap drill's
+  (see "A tapped hole at the basic minor diameter"), and four of MitCad's, cylinder walls
+  thickened past their axis (`convention`), 0.00075 above 800π; the four reproduce every
+  centre of mass but one of SolidCraft's (below) and seven of Fusion's (see "Fusion
+  2707.1.23 on corpus 0.6.0"). On the 1,088 items of corpus 0.7.0, SolidCraft, MitCad and
+  FreeCAD reproduce every area of an exact result but five of MitCad's, tapped holes
+  again, and every centre of mass but two of FreeCAD's, of three cylinders joined at size
+  0.01, up to 3e-7 from the origin, where the centre is. That is evidence, not proof.
 - **Earlier runs corrected the corpus five times**, each for a reason that holds whatever
   any program does: the `far` placement no longer scales with the part; "small feature"
   cases are not built where they shrink to one tolerance while classed `regular`; a round
@@ -1117,7 +1278,8 @@ that run but the 22 with a mesh.
 
 Families are named as in `corpus/manifest.json`.
 
-**SolidCraft 0.65.0**, on the items of corpus 0.5.0 and then on those 0.6.0 added
+**SolidCraft 0.65.0**, on the items of corpus 0.5.0 that 0.7.0 keeps, and then on those
+0.6.0 and 0.7.0 added
 
 - **Moments of inertia: 88 of 88**, where 0.57.0 had 13. Every moment and product of
   inertia is inside its band, in the far placements too, and no moment is negative.
@@ -1137,64 +1299,88 @@ Families are named as in `corpus/manifest.json`.
   in 0.64.0, has 12.
 - Every non-manifold contact (205), every empty result (66), every request with no solid
   answer (32), every primitive (69) and all but 12 of 2,376 sub-tolerance items pass.
-- **The 421 items of corpus 0.6.0**: 296 of 313 must-build items built exactly; 10 gaps,
-  all in the surface families; 7 defects: six points 0.00002 from a surface classed as on
-  it (`query.contains`) and the plate with 1,000 holes, with no answer in 120 s
+- **The 421 items of corpus 0.6.0**: 295 of 313 must-build items built exactly; 10 gaps,
+  all in the surface families; 8 defects: six points 0.00002 from a surface classed as on
+  it (`query.contains`) and the plates with 1,000 and 2,500 holes, with no answer in 120 s
   (`many.features`); 31 items with no command in the adapter; every must-refuse, `subtol`
-  and `empty` item passes. See
-  [SolidCraft 0.65.0 on corpus 0.6.0](#solidcraft-0650-on-corpus-060).
+  and `empty` item passes.
+- **The 1,088 items of corpus 0.7.0**: 833 of 853 must-build items built exactly; 7 gaps;
+  15 defects: 11 more plates with many features, with no answer in 120 s
+  (`many.features`), the two pieces of a face split by a projected outline each given the
+  whole face's area (`sketch.project`, 2), and two requests with no solid built (a
+  triangle with no area extruded, and a flange shorter than its bend's setback); 174 items
+  with no command in the adapter; 13 of the 15 must-refuse items refused, and every
+  `subtol` and `empty` item passes. See
+  [SolidCraft 0.65.0 on corpus 0.7.0](#solidcraft-0650-on-corpus-070).
 
-**FreeCAD 26.3**, on the items of corpus 0.5.0 and then on those 0.6.0 added
+**FreeCAD 26.3**, on the items of corpus 0.5.0 that 0.7.0 keeps, and then on those 0.6.0
+and 0.7.0 added
 
-- **A reported volume that is not the body's (223).** Where two cylinders of nearly equal
-  radius cross, the volume the program reports is off while its own mesh of the same body
-  has the expected volume (164); the same on crossed holes (28), on bodies stretched by
-  unequal factors (12) and on bodies read back from a STEP file (3).
-- **Wrong bodies (653)**: Villarceau cuts (140), offset cylinders (137), Viviani cuts
-  (122), crossed holes (89), bodies stretched by unequal factors (46), and smaller
-  groups on slots, pole notches, torus meridians and holes patterned round a disc. The
-  corpus gives no area for most Villarceau and Viviani cuts, offset cylinders and torus
-  meridians, and without one the judge cannot bound a mesh's error, so "wrong" there means
-  the reported volume, with the body unconfirmed.
-- **Invalid bodies (578)**: `chain.tray` (94), `chain.chamfer_cap` (73),
-  `chain.draft_tub` (72), a draft and a hole together (69), Viviani's curve (68), notches
-  at a sphere's pole (32), a torus cut along a meridian (24), a round and a shell
-  together (24), and smaller groups, among them holes patterned round a disc (18). Four
-  are requests with no solid, a cylinder of radius 0 or of height 0, a ball of radius 0
-  and a torus whose tube has radius 0, built as invalid solids of volume 0
-  (`refuse.input`).
+- **Wrong bodies (948)**, judged by the volume FreeCAD reports, with no mesh to confirm
+  the body: two cylinders of nearly equal radius crossing (184), Viviani cuts (140),
+  offset cylinders (138), crossed holes (104), Villarceau cuts (91), bodies stretched by
+  unequal factors (60), drafts on blocks far from the origin (67: a draft and a hole
+  together, 36; `draft.box`, 19; `chain.draft_tub`, 12), where PartDesign's Draft puts the
+  neutral plane off by the base feature's placement, and smaller groups. The file this one
+  replaced had 207 of them as the right body with a wrong volume reported, its mesh of the
+  body having the expected volume: 164 of the crossing cylinders, 28 crossed holes, 12
+  stretched bodies and 3 bodies read back from a STEP file. 73 have the right volume in
+  the wrong number of bodies: discs with holes patterned round them a hair apart (20),
+  cubes that overlap along an edge and cones whose apex is just inside a block, kept as
+  two bodies (32), and 21 more bodies that touch or nearly do (see "Two FreeCAD
+  releases").
+- **Invalid bodies (404)**: `chain.chamfer_cap` (72), `chain.draft_tub` (72), `chain.tray`
+  (69), a draft and a hole together (68), a round and a shell together (24), holes
+  patterned round a disc (18), holes in a shell (17), shelled boxes (15), and smaller
+  groups. One is a request with no solid, a cone with radius 0 at both ends, which Part's
+  Cone builds with volume 0 (`refuse.input`).
+- **The right body with a wrong number reported (16)**: a ball that overlaps its socket
+  by a hair is reported as sharing the whole ball with it (14), and linked rings that
+  touch as sharing a volume (2).
 - **No answer in 120 s**: none. The three `chain.cone_boss` items that got none from
   1.1.4 while the adapter cut the hole as a cylinder are built exactly by both releases
   with PartDesign's Hole.
-- **Capability gaps (654)**, the largest groups: `chain.mirror_tray` (96), `chain.crown`
-  (84), `chain.cone_cap` (72), `chain.tray` (72), `chain.cup` (60), `chain.pocket` (48),
-  a tapered extrusion (48), `chain.boss` (40), holes in a shell (36). One pair of
-  cylinders of radius 5000 crossing at 4.3° comes back with no body, in three placements
-  (see "Two FreeCAD releases").
-- **Two bodies: 280 of 296**: a ball that overlaps its socket by a hair is reported as
-  sharing the whole ball (14); linked rings that touch are reported as sharing a volume
-  (2).
+- **Capability gaps (784)**, the largest groups: `chain.tray` (99), `chain.mirror_tray`
+  (96), `chain.crown` (84), `chain.cone_cap` (72), `chain.cup` (60), `chain.pocket` (48),
+  a tapered extrusion (48), `chain.boss` (40), holes in a shell (36). Five crossings of two
+  cylinders come back with no body: one pair of radius 5000 crossing at 4.3°, in three
+  placements, as in the file this one replaced, and two pairs of radius 5 crossing at
+  53.1° and 36.9° far from the origin, which that file built exactly (see "Two FreeCAD
+  releases").
+- **Two bodies: 280 of 296**, the 16 others the socket and the rings above.
 - Booleans and primitives are clean, and so are all but 3 of 60 features (countersinks as
-  wide as their hole, which PartDesign's Hole refuses), all but 38 of 320 patterns (see
-  "Two FreeCAD releases"), all but 2 of 915 contacts and all but 4 of 13 validation items
-  (the requests with no solid above).
-- Bounding boxes disagree on 356 exact bodies: the box it reports is not tight.
-- **The 421 items of corpus 0.6.0**: 292 of 316 must-build items built exactly; 10 gaps
-  (cylinder and cone walls extended with Extend that come back with no body once stitched
-  to their end discs; walls thickened to their axis, whose offset fails; a ball's
-  curvature at its pole); 19 defects: helical sweeps whose turns overlap, touch or nearly
-  do (5: one with the overlap counted twice, four failing the check), tubes thickened out
-  to their bend's axis, with the expected volume, failing the check (5), a cone lofted
-  nearly to a point and a wall thickened nearly to its axis, both failing the check (2,
-  `subtol`), a quarter of a cylinder's wall extended with Extend, up to 0.28% short (3),
-  a history edit with no solid answer built as the whole box (`history.edit`), two
-  projected outlines whose faces have the wrong areas (`sketch.project`) and the plate
-  with 1,000 holes, with no answer in 120 s (`many.features`); 29 items with no command;
-  2 of the 3 must-refuse items refused, every `empty` item and all but 4 `subtol` items
-  answered in a way the corpus accepts. See
-  [FreeCAD 26.3 on corpus 0.6.0](#freecad-263-on-corpus-060).
+  wide as their hole, which PartDesign's Hole refuses), all but 38 of 320 patterns (holes
+  patterned round a disc whose neighbours nearly touch or overlap: 20 cut into two bodies
+  and 18 failing the check), all but 66 of 915 contacts (49 defects, the cubes and cones
+  above among them, and 17 gaps) and all but 2 of 13 validation items (the cone above, and
+  a block hollowed to walls 0 thick, which Part's Thickness hands back whole).
+- Bounding boxes disagree on 342 exact bodies: the box it reports is not tight.
+- **The 421 items of corpus 0.6.0**: 280 of 316 must-build items built exactly; 27 gaps
+  (a sphere's skin thickened, which Part's 3D Offset with Fill answers with a closed shell
+  and no solid, 12; cylinder and cone walls extended with Extend and stitched to their end
+  discs, with no body, 6; tubes thickened out to their bend's axis, with no body, 5; walls
+  thickened to their axis, whose offset fails, 3; a ball's curvature at its pole); 14
+  defects: helical sweeps whose turns overlap, touch or nearly do (5: one with the overlap
+  counted twice, four failing the check), a cone lofted nearly to a point and a wall
+  thickened nearly to its axis, both failing the check (2, `subtol`), a quarter of a
+  cylinder's wall extended with Extend, up to 0.28% short (3), a history edit with no
+  solid answer built as the whole box (`history.edit`), a block whose two holes stop
+  0.00002 apart given genus 1 (`topo.membrane`), and two plates with many features, with
+  no answer in 120 s (`many.features`); 29 items with no command; 2 of the 3 must-refuse
+  items refused, every `empty` item and all but 4 `subtol` items answered in a way the
+  corpus accepts.
+- **The 1,088 items of corpus 0.7.0**: 833 of 871 must-build items built exactly; 15 gaps
+  (balls far from the origin hollowed with no face removed, whose inward offset is "not
+  done", 6; walls extended with Extend and stitched, with no body, 6; tubes thickened out
+  to their bend's axis, 3); 34 defects: 14 plates with many features, with no answer in
+  120 s, 10 helical sweeps whose turns overlap, touch or nearly do (2 of them `subtol`), 3
+  cones lofted nearly to a point and thickened, failing the check (`subtol`), 6 requests
+  with no solid built, and another block whose two holes stop 0.00002 apart given genus
+  1; 159 items with no command; 6 of the 12 must-refuse items refused. See
+  [FreeCAD 26.3 on corpus 0.7.0](#freecad-263-on-corpus-070).
 
-**MitCad 0.85.0**, on the items of corpus 0.5.0 and then on those 0.6.0 added
+**MitCad 0.85.0**, on the items of corpus 0.5.0 that 0.7.0 keeps, and then on those 0.6.0
+and 0.7.0 added
 
 - **Every defect was built again by hand** before the results on corpus 0.5.0 were
   published: 36 items, two or three from each of the 17 groups below, written out as
@@ -1241,19 +1427,24 @@ Families are named as in `corpus/manifest.json`.
   region, so the adapter refuses it. Built by hand with the sketch's origin on the
   square, MitCad finds the region, and the loft has the expected volume
   (6,000,000,004,000) and area.
-- No answer on the items of corpus 0.5.0 took more than 16 s, and nothing crashed. Every
+- No answer on the items of corpus 0.5.0 took more than 19.2 s, and nothing crashed. Every
   must-build primitive, blend, boolean, edit and mass item is built exactly, and every
   non-manifold contact is answered in a way the corpus accepts.
-- **The 421 items of corpus 0.6.0**: 313 of 321 must-build items built exactly, every
-  helical sweep among them; 4 gaps (walls thickened to their axis, and a cone lofted up to
-  a circle of radius 0.00002 and thickened, at size 1000); 8 defects: five points just
-  inside a block's face or a ball's skin answered outside (`query.contains`), a wall's
-  least thickness given as 2.9855 where it is 3 (`query.analysis`), a tapped hole bored
-  at the thread's basic minor diameter, 6.6468, where ISO 2306's tap drill is 6.8
-  (`feature.std_hole`), and a triangle offset past its inradius, built where the request
-  has no solid (`sketch.offset`); 27 items with no command; the plate with 1,000 holes cut
-  one step at a time exact in 118 s. See
-  [MitCad 0.85.0 on corpus 0.6.0](#mitcad-0850-on-corpus-060).
+- **The 421 items of corpus 0.6.0**: 314 of 321 must-build items built exactly, every
+  helical sweep among them, and the tapped hole bored at the thread's basic minor
+  diameter, 6.6468, where ISO 2306's tap drill is 6.8 (`feature.std_hole`), which corpus
+  0.7.0 accepts; 4 gaps (walls thickened to their axis, and a cone lofted up to a circle
+  of radius 0.00002 and thickened, at size 1000); 7 defects: five points just inside a
+  block's face or a ball's skin answered outside (`query.contains`), a wall's least
+  thickness given as 2.9855 where it is 3 (`query.analysis`), and a triangle offset past
+  its inradius, built where the request has no solid (`sketch.offset`); 27 items with no
+  command; the plate with 1,000 holes cut one step at a time exact in 87.7 s.
+- **The 1,088 items of corpus 0.7.0**: 878 of 893 must-build items built exactly; 4 gaps
+  (a cylinder's wall extended past its top circle, 3, and 1,024 edges rounded in one step,
+  more than MitCad takes); 11 defects: 7 plates with many features, with no answer in
+  120 s (`many.features`), and 4 tubes given a least thickness 0.2% to 3% short of their
+  wall (`query.analysis`); 138 items with no command; all 15 must-refuse items refused.
+  See [MitCad 0.85.0 on corpus 0.7.0](#mitcad-0850-on-corpus-070).
 
 **Fusion 2707.1.23**, on the items of corpus 0.5.0 and then on those 0.6.0 added
 
@@ -1561,12 +1752,12 @@ Families are named as in `corpus/manifest.json`.
   `makeChamfer`, `makeThickness`, `makeOffsetShape`, `makeOffset2D`, `Shape.mirror`,
   `transformGeometry`, `extrude`, `revolve`, `makeLoft`, `makePipeShell`) and a split
   with two intersections with half-spaces; the adapter's history in git gives each
-  change. The figures and notes this page gives for FreeCAD 26.3 on corpus 0.5.0 and
-  0.6.0, its meshes among them, are that file's, which git keeps.
+  change. The figures and notes this page gives for FreeCAD 26.3 are the present file's,
+  judged with corpus 0.7.0, but where they name the file it replaced, which git keeps.
 
   It has no command to move one face or to cut a corner by a plane, so `offset_face`,
-  `move_face` and `vertex_chamfer` are skipped (157 items of corpus 0.5.0, and 2 of
-  0.6.0).
+  `move_face` and `vertex_chamfer` are skipped (157 items of corpus 0.5.0, 2 of 0.6.0 and
+  9 of 0.7.0).
 
   The other questions corpus 0.6.0 added are Part's own: `Shape.isInside` for where a
   point is (with and without the faces counted), `distToShape`, `Edge.Length`,
@@ -1581,46 +1772,38 @@ Families are named as in `corpus/manifest.json`.
   for a mold's core and cavity, frame members with mitred or butted corners and a cut
   list, a lattice, a subdivision body, or the draft, thickness, undercut, compare and
   short-edge questions, and the adapter none for a full round, a resized hole or sheet
-  metal; those items are skipped (27 more of corpus 0.6.0).
+  metal; those items are skipped (27 more of corpus 0.6.0, and 150 of 0.7.0).
 
-  1.1.4 and 26.3 ran the same adapter on every item of corpus 0.5.0: the one of the full
-  runs; for the 487 items with a pattern step, run again on both, the one that makes
-  patterns with PartDesign's pattern features; and for the 1,439 items of the 18 families
-  with a hole or a sketched solid among their steps, or a request with no solid, run
-  again on both, the one that makes every hole with PartDesign's Hole and keeps the
-  shapes that fail FreeCAD's check. 1.1.4 runs Python 3.11 on Open CASCADE 7.8.1, and
-  26.3 Python 3.13 on Open CASCADE 8.0.2, as `Part.OCC_VERSION` gives them. Before the
-  full run, the adapter's main calls were tried in both on small shapes and gave the same
-  numbers, and `doc.recompute()` returned with the draft and the tapered extrusion already
-  built; 248 items, two or three from every family, got the same verdicts from both
-  releases, and 1.1.4 gave again what its file then recorded. The adapter sets a
-  PartDesign feature's properties by name, and a property or a choice a release does not
-  have makes the step unsupported: both releases skip the same 157 items of corpus 0.5.0.
-  Neither file records a crash, which is what a call missing from 26.3 would have given.
-  26.3 calls itself 26.3.0 (`freecadcmd --version`): that is the version its observations
-  record and the label `cadexact.history` prints, and the file is named for the release.
+  1.1.4's file was made with the adapter as it was before 0.7.0: the one of its full run;
+  for the 487 items with a pattern step, run again, the one that makes patterns with
+  PartDesign's pattern features; and for the 1,439 items of the 18 families with a hole
+  or a sketched solid among their steps, or a request with no solid, run again, the one
+  that makes every hole with PartDesign's Hole and keeps the shapes that fail FreeCAD's
+  check. The file of 26.3 that the present one replaced was made with the same adapter,
+  item for item, and gave 1.1.4's verdict on 9,961 of the 9,992 items both held, judged
+  with corpus 0.6.0; the present file was made with the adapter described above. 1.1.4
+  runs Python 3.11 on Open CASCADE 7.8.1, and 26.3 Python 3.13 on Open CASCADE 8.0.2, as
+  `Part.OCC_VERSION` gives them. Before the first full runs, the adapter's main calls were
+  tried in both on small shapes and gave the same numbers, and `doc.recompute()` returned
+  with the draft and the tapered extrusion already built; 248 items, two or three from
+  every family, got the same verdicts from both releases, and 1.1.4 gave again what its
+  file then recorded. The adapter sets a feature's properties by name, and a property or a
+  choice a release does not have makes the step unsupported: both files skip the same 157
+  items of corpus 0.5.0. Neither file records a crash, which is what a call missing from
+  26.3 would have given. 26.3 calls itself 26.3.0 (`freecadcmd --version`): that is the
+  version its observations record and the label `cadexact.history` prints, and the file
+  is named for the release.
 - FreeCAD's meshes are the program's own `tessellate`, at a chord of 1e-5 of the body's
   size, with 90 s allowed. 1.1.4's file keeps the meshes of its earlier passes, on 1,137
   items and none in the feature chains, and they give its mesh rows; 23 of them, of items
   with a pattern step, differ since those items were run again, and the 22 of items in
   the 18 families run again with PartDesign's Hole were made again with the item, two of
-  them now different. 26.3's first pass judged 849 items wrong, and 517 of them were run
-  again with a mesh, three at a time and then one at a time for those whose mesh can take
-  8 GB; two stopped for memory were run again alone. That is every item on which a mesh
-  can change the verdict, and 254 more.
-  Twelve of those meshes did not finish in the 90 s, on eight stretched bodies, three pole
-  notches and one STEP round trip, and those items are judged by the volume reported, as
-  in 1.1.4's file, which has no mesh for them either. The other 332, mostly Villarceau
-  cuts (140), Viviani cuts (122) and stretched bodies (38), were not run again: on them
-  the corpus gives no area to bound a mesh's error by, or the reported volume is already
-  within that bound, so no mesh could change the verdict. Two of the 517, discs whose
-  patterned holes overlap, are built exactly in the later run of the items with a pattern
-  step, which made no mesh. Of the 8 in the 18 families run again with PartDesign's Hole,
-  run with a mesh again, one is now refused (`feature.hole_limit.b1f71f2fed`, a
-  countersink narrower than its hole, unscored), and the mesh of a stretched ball read
-  back from a STEP file (`io.step.406fa36e9d`), which had finished before, did not finish
-  in the 90 s, so that item too is judged by the volume reported. The file keeps 514
-  meshes, 13 of them unfinished. 26.3's items of corpus 0.6.0 have no mesh.
+  them now different. 26.3's file has no meshes: it is one run with no mesh pass, so each
+  of its items is judged by the volume FreeCAD reports, and the 207 items of corpus 0.5.0
+  that the file it replaced had as the right body with a wrong volume reported, by its
+  mesh (`isect.cyl_ratio` 164, `combo.cross_holes` 28, `edit.scale` 12, `io.step` 3), are
+  wrong in it. The file it replaced kept 514 meshes, 13 of them unfinished, from a second
+  pass over 517 of the 849 items its first pass judged wrong.
 - `adapters/mitcad.py` drives MitCad's MCP server (`mitcad-cli mcp`, no window), one
   process for each item, with the program's own JSON features and queries: one feature
   per step, and a sketch before each sketched one, as a person would add them. An edge
@@ -1654,7 +1837,7 @@ Families are named as in `corpus/manifest.json`.
   does not cut into any participant body`); where the corpus asks for the body
   unchanged, that is a gap. MitCad's only corner chamfer is for sheet metal, and it has
   no feature that cuts a solid's corner off by a plane, so `vertex_chamfer` is skipped
-  (17 items of corpus 0.5.0).
+  (17 items of corpus 0.5.0, and 3 of 0.7.0).
 
   The steps corpus 0.6.0 added are MitCad's own features. Sheets are its surface
   features (extrude, revolve, sweep and loft as surfaces, Patch, Thicken, Stitch at 1e-5,
@@ -1692,7 +1875,8 @@ Families are named as in `corpus/manifest.json`.
   for frame members of a section drawn in the design, a mold's core and cavity, a strut
   lattice, a face's draft angle or the faces in undercut, and reports no shells, vertices
   or face loops of a body for the topology counts; a surface loft takes no point. Those
-  items are skipped (27 scored items of corpus 0.6.0, and 6 conventions).
+  items are skipped (27 scored items of corpus 0.6.0 and 6 conventions, and 135 scored
+  items of 0.7.0 and 3 conventions).
 - `adapters/fusion.py` drives Autodesk Fusion through its MCP server, which Fusion runs
   inside the program on 127.0.0.1 when it is turned on in Fusion's preferences: one Fusion
   process, one item at a time, each in a new document closed without saving; nothing is
@@ -1914,11 +2098,12 @@ Families are named as in `corpus/manifest.json`.
   alone (296).
 - Each file up to SolidCraft 0.56.0, and FreeCAD 1.1.4's, joins two runs of one program:
   the items kept from corpus 0.4.0, and the feature chains added in 0.5.0. SolidCraft
-  0.57.0 to 0.64.0, every MitCad release, FreeCAD 26.3, Fusion and SOLIDWORKS were run on
-  the whole of corpus 0.5.0 at once, and SolidCraft 0.65.0 on the whole of corpus 0.6.0 at
-  once, with the adapter as 0.6.0 left it. The files of SolidCraft 0.64.0, MitCad 0.85.0,
-  FreeCAD 26.3, Fusion and SOLIDWORKS add a second run: the 421 items that 0.6.0 added,
-  run later on the same release with the adapter extended for them. SolidCraft's adapter,
+  0.57.0 to 0.64.0, every MitCad release before 0.85.0, Fusion and SOLIDWORKS were run on
+  the whole of corpus 0.5.0 at once, and SolidCraft 0.65.0, MitCad 0.85.0 and FreeCAD
+  26.3 on the whole of corpus 0.7.0 at once, with the adapters as 0.7.0 leaves them; the
+  files these three replaced were made the earlier way. The files of SolidCraft 0.64.0,
+  Fusion and SOLIDWORKS add a second run: the 421 items that 0.6.0 added, run later on the
+  same release with the adapter extended for them. SolidCraft's adapter,
   as 0.6.0 left it, writes, for every item of 0.5.0, the same commands as the one the
   first run used (all 9,992 scripts compared), and 899 of those items run again with it,
   every item of the eleven families whose steps go through code it changed and four of
@@ -1932,13 +2117,11 @@ Families are named as in `corpus/manifest.json`.
   in 10^7. The one is `asm.pin.71c7546941` (`subtol`), refused in the full run: SOLIDWORKS
   lists the part's two solids in either order from one build to the next, the adapter
   intersects copies of them in that order, and the intersection fails with the block as
-  the target and succeeds with the pin. In FreeCAD 26.3's and 1.1.4's files the 487 items
-  with a pattern step are from a later run still, made with PartDesign's pattern features,
-  and the 1,439 items of the 18 families of corpus 0.5.0 with a hole or a sketched solid
-  among their steps, or a request with no solid (3 of them with a pattern step), with 270
-  of 26.3's items of corpus 0.6.0, from a later one again (see "Two FreeCAD releases"); in
-  MitCad 0.85.0's file the 20 rows of its helical sweeps, sheet-metal flanges, variable
-  rounds and tapped hole are from a later run as well (see "Ten MitCad releases"). All
+  the target and succeeds with the pin. In FreeCAD 1.1.4's file the 487 items with a
+  pattern step are from a later run still, made with PartDesign's pattern features, and
+  the 1,439 items of the 18 families of corpus 0.5.0 with a hole or a sketched solid among
+  their steps, or a request with no solid (3 of them with a pattern step), from a later
+  one again (see the notes on the FreeCAD adapter). All
   were run on Windows 11 with a limit of 120 s per item,
   on a machine that other work shared: SolidCraft, FreeCAD and MitCad several processes at
   a time, Fusion one item at a time in one Fusion process, started again every 1,000 items
