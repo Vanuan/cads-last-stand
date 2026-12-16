@@ -124,6 +124,8 @@ Steps done with another built-in workbench's own feature:
   sheet_patch, sheet_extrude,        a sheet is a Part face or shell: Part's Make face from
   sheet_revolve, sheet_loft          wires, and Extrude, Revolve and Loft with Create solid
                                      off, of the curve's wire
+  offset profile                     Part's 2D Offset of the polygon's wire, Join Intersection
+                                     (sharp corners); what it gives is extruded as it is
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -592,8 +594,25 @@ def on(fr, uv):
     return fr[0] + fr[1] * F(uv[0]) + fr[2] * F(uv[1])
 
 
+def offset2d(wire, d):
+    """Part's 2D Offset (Part::Offset2D) of the polygon's wire by d, Join Intersection (the
+    sides extended or trimmed to meet in sharp corners, as the recipe's offset is), every
+    other setting as the command's task panel starts (Mode Pipe, Fill, Intersection and
+    Self-intersection off), recomputed once; one that does not recompute is refused in
+    FreeCAD's words. What it gives is the profile, as it is."""
+    doc = App.newDocument("offset2d")
+    try:
+        src = doc.addObject("Part::Feature", "Profile")
+        src.Shape = wire
+        o = doc.addObject("Part::Offset2D", "Offset2D")
+        o.Source, o.Value, o.Join = src, d, "Intersection"
+        return built(doc, o, "the 2D offset")
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def profile(pl, prof):
-    """The closed wire of a sketched profile."""
+    """The closed wire of a sketched profile (an offset: what Part's 2D Offset gives)."""
     fr = frame(pl)
     kind = prof["kind"]
     if kind == "polygon":
@@ -602,16 +621,7 @@ def profile(pl, prof):
     if kind == "constrained":
         return constrained(fr, prof)
     if kind == "offset":
-        # Part's makeOffset2D of the polygon's face, join 2 (sides extended to meet: sharp corners)
-        face = Part.Face(profile(pl, prof["of"]))
-        try:
-            off = face.makeOffset2D(F(prof["d"]), 2)
-        except Part.OCCError as e:
-            raise Refused("makeOffset2D failed: %s" % e)
-        faces = off.Faces
-        if len(faces) != 1 or faces[0].Area < 1e-9:
-            raise Refused("makeOffset2D gave %d faces" % len(faces))
-        return faces[0].OuterWire
+        return offset2d(profile(pl, prof["of"]), F(prof["d"]))
     c, r = on(fr, prof["center"]), F(prof["r"])
     if kind == "circle":
         return Part.Wire([Part.Circle(c, fr[3], r).toShape()])
