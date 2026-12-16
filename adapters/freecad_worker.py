@@ -104,6 +104,11 @@ Steps done with another built-in workbench's own feature:
                                      Part's 3D Offset of the body inward by the thickness and
                                      Part's Cut of the body by it; each at the command's
                                      starting settings, the thickness as the recipe gives it
+  thicken                            Part's 3D Offset of the sheet with Fill, on the recipe's
+                                     side; half on each side: a 3D Offset of the sheet by half
+                                     the thickness against its normal, and the Fill offset of
+                                     that by the whole thickness
+  sheet_offset                       Part's 3D Offset of the sheet, without Fill
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -147,15 +152,11 @@ these compositions are the adapter's, not a recipe's boolean):
   sheets                             a sheet is a Part face or shell; extrude, revolve, makeLoft
                                      (ruled, not solid), makePipeShell (not solid) and Part.Face
                                      of a wire make it
-  thicken                            makeOffsetShape with fill (a closed shell it answers with
-                                     is made a solid); half on each side: the sheet is first
-                                     offset by half the thickness, then thickened
   stitch                             sewShape of the sheets, then Part.Solid of the closed shell
   sheet_trim                         generalFuse of the sheet with each tool's surface, the
                                      surface made larger than the sheet (Part has no trim of a
                                      sheet by a surface); the piece at the point is kept, and a
                                      fuse that does not cut the sheet apart is refused
-  sheet_offset                       makeOffsetShape without fill
 """
 import json
 import math
@@ -710,17 +711,37 @@ def side_sign(sheet, side):
     return 1 if n.dot(d) > 0 else -1
 
 
+def part_offset(sheet, steps, what):
+    """Part's 3D Offset (Part::Offset) of the sheet, each (value, fill) of steps an offset of
+    the one before (the first of the sheet), every other setting as the command starts (Mode
+    Skin, Join Arc, no Intersection, no Self-intersection), recomputed once. One that does
+    not recompute is refused in FreeCAD's words; what the last one gives is the result, as
+    it is (a closed shell where Fill gives one is not made a solid)."""
+    doc = App.newDocument("offset")
+    try:
+        src = doc.addObject("Part::Feature", "Sheet")
+        src.Shape = sheet
+        for i, (value, fill) in enumerate(steps):
+            off = doc.addObject("Part::Offset", "Offset%d" % i)
+            off.Source, off.Value, off.Fill = src, value, fill
+            doc.recompute()
+            if not off.isValid() or off.Shape.isNull():
+                raise Refused("%s did not build: %s" % (what, off.getStatusString()))
+            src = off
+        return src.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def thicken_sheet(sheet, st):
+    """Part's 3D Offset of the sheet by the thickness with Fill on (the command's own way of
+    making a solid of a sheet), on the side the recipe's direction points to. Half on each
+    side: a 3D Offset of the sheet by half the thickness against its normal, without Fill,
+    and the Fill offset of that by the whole thickness (the command offsets one way)."""
     t = F(st["t"])
     if st.get("both"):
-        sheet = checked(sheet.makeOffsetShape(-t / 2, 1e-7), "the half offset")
-        out = sheet.makeOffsetShape(t, 1e-7, fill=True)
-    else:
-        out = sheet.makeOffsetShape(side_sign(sheet, st["toward"]) * t, 1e-7, fill=True)
-    if not out.Solids and out.ShapeType == "Shell" and out.isClosed():
-        # the offset can answer with the closed shell of the wall rather than its solid
-        out = Part.Solid(out)
-    return solid_of(out, "the thickening")
+        return part_offset(sheet, [(-t / 2, False), (t, True)], "the thickening")
+    return part_offset(sheet, [(side_sign(sheet, st["toward"]) * t, True)], "the thickening")
 
 
 def stitch_sheets(sheets):
@@ -1416,8 +1437,7 @@ def run(build):
                 bodies[st["body"]] = trim_sheet(bodies, st)
             elif op == "sheet_offset":
                 sh = bodies[st["body"]]
-                bodies[st["name"]] = checked(sh.makeOffsetShape(side_sign(sh, st["toward"]) * F(st["d"]), 1e-7),
-                                             "the offset")
+                bodies[st["name"]] = part_offset(sh, [(side_sign(sh, st["toward"]) * F(st["d"]), False)], "the offset")
             else:
                 bodies[st["body"]] = extend_sheet(bodies[st["body"]], st)
             stages.append(total())
