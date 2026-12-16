@@ -1,28 +1,33 @@
 # cads-last-stand
 
 **CAD's last stand.** A stress corpus for CAD programs in which every answer is known
-exactly: 10,413 items in 150 families, each with its volume as a closed form or between
-proven bounds. Nothing in it was produced by a CAD program.
+exactly: 11,469 items in 150 families, each with its volume as a closed form or between
+proven bounds. Nothing in it was produced by a CAD program. 4,595 of the items are the core
+set: at most four of each design and 48 of each family, chosen by a fixed rule, never by
+results.
 
 ## Results: **[theironchef.github.io/cads-last-stand](https://theironchef.github.io/cads-last-stand/)**
 
 The site has the programs side by side, every release's history, and a viewer that draws
-the expected shape of every item. The newest release of each program, on the 9,696 scored
-items all five were asked:
+the expected shape of every item. A program's headline is its must-build exact rate on the
+core set, with every subsystem weighing the same and, inside a subsystem, every family; it
+needs a run on corpus 0.7.0, which three programs have. The other columns compare all five
+on the same 9,664 scored items, items of corpus 0.5.0 that 0.7.0 keeps, judged with corpus
+0.7.0:
 
-| | built exactly | valid requests refused | defects |
-|---|---|---|---|
-| SolidCraft 0.65.0 | 94.1% | 5.7% | 0.30% |
-| FreeCAD 26.3 | 75.5% | 9.2% | 15.00% |
-| MitCad 0.85.0 | 93.8% | 4.2% | 2.00% |
-| Fusion 2707.1.23 | 91.8% | 0.5% | 7.36% |
-| SOLIDWORKS 2027 SP0.0 | 94.7% | 1.6% | 4.32% |
+| | run on corpus | headline | built exactly | refused or not built | defects |
+|---|---|---|---|---|---|
+| SolidCraft 0.65.0 | 0.7.0 | 94.7% | 94.0% | 5.7% | 0.30% |
+| MitCad 0.85.0 | 0.7.0 | 96.2% | 93.8% | 4.2% | 2.01% |
+| FreeCAD 26.3 | 0.7.0 | 87.6% | 74.4% | 11.1% | 14.16% |
+| Fusion 2707.1.23 | 0.6.0 | not run on 0.7.0 | 91.8% | 0.5% | 7.39% |
+| SOLIDWORKS 2027 SP0.0 | 0.6.0 | not run on 0.7.0 | 94.7% | 1.6% | 4.33% |
 
-The first two columns are over the 7,077 items that must build; defects (a wrong body, an
-invalid one, a wrong number, no answer) are over all 9,696. All of them are items of
-corpus 0.5.0; all five programs have also been run on the 421 items that 0.6.0 added
-([results/README.md](results/README.md)). This is not a ranking: each program runs through
-its own adapter, and all five adapters were written by the corpus's author.
+Of the last three columns, the first two are over the 7,045 of those items that must
+build, and defects (a wrong body, an invalid one, a wrong number, no answer) over all 9,664.
+The full breakdown is in [results/README.md](results/README.md). This is not a ranking:
+each program runs through its own adapter, and all five adapters were written by the
+corpus's author.
 
 ## Use
 
