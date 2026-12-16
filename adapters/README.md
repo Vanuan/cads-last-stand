@@ -331,13 +331,10 @@ python -m cadexact.judge results/a.jsonl results/b.jsonl     # also lists corpus
 
 ## Known limits
 
-The SOLIDWORKS, FerroCAD and Fusion entries are read from the adapters' code; those
-programs were not run when they were written. The FreeCAD entries were measured in
-FreeCAD 26.3 (freecadcmd, and its GUI where a command's own settings are named).
+The FerroCAD and Fusion entries are read from the adapters' code; those programs were not
+run when they were written. The FreeCAD entries were measured in FreeCAD 26.3 (freecadcmd,
+and its GUI where a command's own settings are named).
 
-- The SOLIDWORKS adapter's `std_hole` with `ISO 2306` makes a Hole Wizard hole of the ISO
-  Tap Drills type (`swStandardISOTapDrills`), its bore the tap drill of that table, rather
-  than the Hole Wizard's tapped hole of the thread (Straight Tap); untested here.
 - The FerroCAD adapter still makes primitives with `Part.makeBox`, `makeCylinder`,
   `makeCone`, `makeSphere` and `makeTorus`, booleans and the mirror's join with
   `Shape.fuse`, `cut` and `common` (the join refined where refining works and kept

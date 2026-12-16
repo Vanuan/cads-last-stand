@@ -15,14 +15,16 @@ The recipe is turned into the commands a SOLIDWORKS user would use, through the 
   intersect                      the shape as a body of its own, then Combine (Common) with the
                                  target
   fillet, chamfer, shell, draft  Fillet (constant radius, tangent propagation off), Chamfer
-                                 (distance-distance; Flip direction when d1 is not on the d1
-                                 face), Shell, Draft (neutral plane)
+                                 (distance-distance, the distances in the order that puts d1 on
+                                 the d1 face by SOLIDWORKS's convention), Shell, Draft (neutral
+                                 plane)
   offset_face, move_face         Move Face (Offset, Translate)
   delete_face                    Delete Face (Delete and Patch) of each picked face, whole
   hole                           Hole Wizard (Hole, Counterbore, Countersink; flat bottom or a
                                  90 degree drill angle), placed where its face is picked
-  pattern_linear, _circular      Linear Pattern (one or two directions), Circular Pattern of
-                                 the feature
+  pattern_linear, _circular      Linear Pattern (one or two directions, each the normal of a
+                                 principal plane, or for an oblique one of a plane normal to a
+                                 3D sketch line), Circular Pattern of the feature
   mirror, split, scale           Mirror (bodies), Split, Scale (about the origin, or about a
                                  coordinate system at the point)
   vertex_chamfer                 Chamfer (vertex)
@@ -48,11 +50,13 @@ The recipe is turned into the commands a SOLIDWORKS user would use, through the 
                                  then the rows made active in turn
   undo, save_reopen              Edit > Undo, each recipe step recorded as one undo object; Save
                                  As a part, close, open
-  std_hole                       Hole Wizard, ISO Screw Clearances (fit Close, Normal, Loose) or
-                                 Tap Drills, no diameter given: SOLIDWORKS's table gives it
+  std_hole                       Hole Wizard, ISO, no diameter given: Hole, Screw Clearances (fit
+                                 Close, Normal, Loose); Straight Tap, Tapped hole, as its dialog
+                                 starts (the tap drill's bore, the thread cosmetic)
   resize_hole                    Move Face (Offset) of the wall, whole, by its old radius (its
                                  cylinder's) less r
-  chamfer_angle                  Chamfer (angle-distance; Flip direction when d is not on d_face)
+  chamfer_angle                  Chamfer (angle-distance; Flip direction when SOLIDWORKS's
+                                 convention would put d on the other face)
   fillet_variable, full_round    Fillet (variable size, straight transition), Fillet (full round)
   split_face                     Split Line (projection, one direction)
   mesh_solid                     the triangles written to an ASCII STL file, opened with the STL
@@ -107,6 +111,7 @@ SWBODYINTERSECT, swBodyOperationNoIntersect = 15901, 1067
 swRefPlaneDistance, swRefPlanePerpendicular, swRefPlaneCoincident, swRefPlaneFlip = 8, 2, 4, 256
 swFmFillet, swConstRadiusFillet = 1, 0
 swChamferDistanceDistance, swChamferVertex = 2, 3
+swFeatureChamferFlipDirection = 1
 swWzdCounterBore, swWzdCounterSink, swWzdHole = 0, 1, 2
 swStandardAnsiMetric = 1
 swAnsiMetricSocketHeadCapScrew, swAnsiMetricFlatHead82, swAnsiMetricDrillSizes = 33, 36, 39
@@ -117,7 +122,8 @@ swSelFACES = 2
 swSaveAsOptions_Silent, swSaveAsOptions_Copy = 1, 2
 swHelixDefinedByPitchAndRevolution, swTwistControlFollowPath = 0, 0
 swSkOffsetNoCaps, swSkOffsetMakeOrigConstruction = 0, 1
-swStandardISO, swStandardISOScrewClearances, swStandardISOTapDrills = 8, 144, 145      # Hole Wizard
+swStandardISO, swStandardISOScrewClearances, swStandardISOTappedHole = 8, 144, 147      # Hole Wizard
+swWzdTap, swFmHoleWzd = 4, 25
 swImportStlVrmlModelType, swImportStlVrmlUnits, swImportStlVrmlModelType_Solid, swMM = 208, 210, 2, 0
 swVrmlStlImportAsPSMesh, swVrmlStlImportSegmented = 679, 682
 swBendAllowanceKFactor, swSheetMetalReliefTear, swFlangeOffsetBlind = 2, 2, 1
@@ -126,7 +132,7 @@ swFlangePositionTypeBendSharp, swFlangeDimTypeOuterVirtualSharp = 5, 1
 swMeasureArcCircle_MinimumDistance = 1
 swChamferAngleDistance, swFullRoundFillet = 1, 3
 swFullRoundFilletSet1, swFullRoundFilletCenterSet, swFullRoundFilletSet2 = 3, 4, 5     # swSimpleFilletWhichFaces_e
-swFeatureFilletVarRadiusType, swFeatureFilletType_VariableRadius, swStraightTransition = 4, 1, 1
+swFeatureFilletVarRadiusType, swFeatureFilletType_VariableRadius = 4, 1
 swScrewClearanceClose, swScrewClearanceNormal, swScrewClearanceLoose = 0, 1, 2
 swSetValue_InAllConfigurations, swOpenDocOptions_Silent = 2, 1
 swInputDimValOnCreate, swSetValue_InThisConfiguration = 10, 1
@@ -827,15 +833,42 @@ def op_cone(m, st):
 
 
 def op_sphere(m, st):
+    """A half disc turned about its diameter: SOLIDWORKS has no sphere by radius, and a person draws the half disc and
+    gives it its radius. A radius less than 0 the drawing cannot carry (the half disc it gives is the ball of the
+    radius's size), so the radius is then also set on the arc as a driving dimension, as a person types it, and
+    SOLIDWORKS's answer to that is the result."""
     c, r = P(st["center"]), F(st["r"])
     a = [0.0, 0.0, 1.0]
     pl, u = side_plane(m, a, c)
     lo, hi = add(c, a, -r), add(c, a, r)
     sk = Sketch(m, pl)
-    sk.arc(lo, hi, add(c, u, r))
+    arc = sk.arc(lo, hi, add(c, u, r))
     sk.line(hi, lo)
     sk.line(lo, hi, construction=True)
+    if r < 0:
+        set_radius(m, arc, add(c, u, -2 * r), r)
     m.revolve(sk.close(), 2 * math.pi, st)
+
+
+def set_radius(m, arc, at, r):
+    """Smart Dimension on the arc, its value set to r (no Modify box: Input dimension value off while it is made, then
+    put back). A value SOLIDWORKS does not take is its refusal, in its words (swSetValueReturnStatus_e)."""
+    m.skm.AddToDB = False
+    asked = m.sw.GetUserPreferenceToggle(swInputDimValOnCreate)
+    try:
+        m.sw.SetUserPreferenceToggle(swInputDimValOnCreate, False)
+        m.select([arc])
+        dd = m.doc.AddDimension2(at[0] * M, at[1] * M, at[2] * M)
+        if dd is None:
+            raise Refused("Smart Dimension: SOLIDWORKS made no dimension on the arc")
+        res = g(dd, "GetDimension2", 0).SetSystemValue3(r * M, swSetValue_InThisConfiguration, NULLDISP)
+        if res:
+            raise Refused("Smart Dimension: the radius could not be set to %.10g (%s)" % (
+                r, m.ses.enum_name("swSetValueReturnStatus_e", res)))
+    finally:
+        m.doc.ClearSelection2(True)
+        m.sw.SetUserPreferenceToggle(swInputDimValOnCreate, asked)
+        m.skm.AddToDB = True
 
 
 def op_torus(m, st):
@@ -863,35 +896,44 @@ def op_fillet(m, st):
     m.feature(call, "Fillet")
 
 
+def chamfer_first(m, st, edges, pick):
+    """Whether the face at the pick is the first of the two faces IEdge.GetTwoAdjacentFaces2 gives for each edge:
+    SOLIDWORKS puts a chamfer's first distance (InsertFeatureChamfer's Width, and an angle-distance chamfer's
+    distance, its angle measured from that face) on the second, the face whose coedge runs against the edge.
+    Measured on solids of the adapter's own: every edge of boxes (one far from the origin), cylinders, a cone, a
+    cup, and a box with a hole, a pocket or a boss. Worked out before the chamfer is built; the face at the pick is
+    told among the edge's two by the pick's point, or by its surface."""
+    pt, tol = P(pick["point"]), m.tol(pick)
+    key = surface_key(m.face_at(m.bodies_for(st["body"]), pick))
+    first = set()
+    for e in edges:
+        faces = list(g(e, "GetTwoAdjacentFaces2") or [])
+        at = [i for i, f in enumerate(faces) if m._dist(f, pt) <= tol]
+        if len(at) != 1:
+            at = [i for i, f in enumerate(faces) if same_surface(surface_key(f), key)]
+        if len(faces) != 2 or len(at) != 1:
+            raise Refused("Chamfer: the face picked for the first distance is not one of the edge's two")
+        first.add(at[0] == 0)
+    if len(first) > 1:
+        raise Unsupported("a chamfer whose edges take its first distance on faces each way round")
+    return first.pop()
+
+
 def op_chamfer(m, st):
+    """Chamfer, Distance Distance: d1 on the d1 face, d2 on the other. SOLIDWORKS gives its first distance to a face
+    by its own convention (chamfer_first), so the two are given in the order that puts d1 on the d1 face; the Flip
+    direction option of InsertFeatureChamfer does not move a distance-distance chamfer's distances (measured on the
+    same solids)."""
     bodies = m.bodies_for(st["body"])
     edges = m.edges_at_many(bodies, st["edges"])
     d1, d2 = F(st["d1"]), F(st["d2"])
+    if d1 != d2 and "d1_face" in st and chamfer_first(m, st, edges, st["d1_face"]):
+        d1, d2 = d2, d1
 
     def call():
         m.select(edges)
         return m.fm.InsertFeatureChamfer(0, swChamferDistanceDistance, d1 * M, 0.0, d2 * M, 0.0, 0.0, 0.0)
-    f = m.feature(call, "Chamfer")
-    if d1 == d2 or "d1_face" not in st:
-        return
-    # SOLIDWORKS puts the first distance on a face of its own choosing; the user flips the chamfer when it is
-    # on the other face. On the d1 face the setback from the picked edge (now cut away) is d1.
-    pe = P(st["edges"][0]["point"])
-
-    def setback():
-        return m._dist(m.face_at(m.bodies_for(st["body"]), st["d1_face"]), pe)
-    s = setback()
-    if abs(s - d1) <= abs(s - d2):
-        return
-    data = g(f, "GetDefinition")
-    data.AccessSelections(m.doc, NULLDISP)
-    for e in list(data.Edges or []):
-        data.SetIsFlipped(e, not data.GetIsFlipped(e))
-    if not f.ModifyDefinition(data, m.doc, NULLDISP):
-        raise Refused("Chamfer: Flip direction was not accepted")
-    s = setback()
-    if abs(s - d1) > abs(s - d2):
-        raise Refused("Chamfer: the setback on the d1 face is %.10g, flipped or not" % s)
+    m.feature(call, "Chamfer")
 
 
 def op_resize_hole(m, st):
@@ -911,8 +953,6 @@ def op_resize_hole(m, st):
     radial = add(rel, a, -dot(rel, a))
     hole = dot(face_normal(face, pt), radial) < 0           # the outward normal points at the axis
     d = r_old - F(st["r"]) if hole else F(st["r"]) - r_old
-    if d == 0:
-        return
 
     def call():
         m.select(wall, 1)
@@ -921,36 +961,25 @@ def op_resize_hole(m, st):
 
 
 def op_chamfer_angle(m, st):
-    """Chamfer, Angle Distance: the distance d, the angle atan(tan). SOLIDWORKS puts the distance on a face of its
-    own choosing; the user flips the chamfer when it is on the other face, as for a two-distance chamfer: the
-    setback on d_face from the picked edge (now cut away) must be d."""
+    """Chamfer, Angle Distance: the distance d and the angle atan(tan) from the face that takes it, with Flip direction
+    when d_face is not the one SOLIDWORKS gives the distance (chamfer_first): Flip direction puts the distance, and
+    the angle with it, on the other face."""
     bodies = m.bodies_for(st["body"])
     edges = m.edges_at_many(bodies, st["edges"])
     d, ang = F(st["d"]), math.atan(F(st["tan"]))
+    flip = chamfer_first(m, st, edges, st["d_face"])
 
     def call():
         m.select(edges)
-        return m.fm.InsertFeatureChamfer(0, swChamferAngleDistance, d * M, ang, 0.0, 0.0, 0.0, 0.0)
-    f = m.feature(call, "Chamfer")
-    pe = P(st["edges"][0]["point"])
-
-    def off():
-        return abs(m._dist(m.face_at(m.bodies_for(st["body"]), st["d_face"]), pe) - d) > 1e-6 * max(1.0, d)
-    if not off():
-        return
-    data = g(f, "GetDefinition")
-    data.AccessSelections(m.doc, NULLDISP)
-    for e in list(data.Edges or []):
-        data.SetIsFlipped(e, not data.GetIsFlipped(e))
-    if not f.ModifyDefinition(data, m.doc, NULLDISP):
-        raise Refused("Chamfer: Flip direction was not accepted")
-    if off():
-        raise Refused("Chamfer: the setback on d_face is not %s, flipped or not" % st["d"])
+        return m.fm.InsertFeatureChamfer(swFeatureChamferFlipDirection if flip else 0, swChamferAngleDistance, d * M,
+                                         ang, 0.0, 0.0, 0.0, 0.0)
+    m.feature(call, "Chamfer")
 
 
 def op_fillet_variable(m, st):
-    """Fillet, Variable Size (FeatureFillet3), the radius r0 at the edge's vertex at start and r1 at the other,
-    with a straight transition (linear in between)."""
+    """Fillet, Variable Size (FeatureFillet3), straight transition (linear in between): its radii in the order of the
+    edge's vertices (IEdge.GetStartVertex, GetEndVertex), r0 at the one at start. SOLIDWORKS's order, measured on
+    the straight edges of solids of the adapter's own, and set before the fillet is built."""
     bodies = m.bodies_for(st["body"])
     edges = m.edges_at(bodies, st["edge"])
     if len(edges) != 1:
@@ -969,27 +998,7 @@ def op_fillet_variable(m, st):
         return m.fm.FeatureFillet3(swFeatureFilletVarRadiusType, r0 * M, 0.0, 0.0, swFeatureFilletType_VariableRadius,
                                    0, 0, darr([r * M for r in radii]), darr([0.0, 0.0]), darr([0.0, 0.0]),
                                    NULLDISP, NULLDISP, NULLDISP, NULLDISP)
-    f = m.feature(call, "Fillet")
-    data = g(f, "GetDefinition")                       # the radii and the transition read back, set if not so
-    data.AccessSelections(m.doc, NULLDISP)
-    try:
-        fe = method(data, "GetFilletEdgeAtIndex")(0)
-        ends = [g(fe, "GetStartVertex"), g(fe, "GetEndVertex")]
-        pts = [[c / M for c in list(g(v, "GetPoint"))] for v in ends]
-        want = [r0 if math.dist(q, s0) <= math.dist(pts[1 - i], s0) else r1 for i, q in enumerate(pts)]
-        have = [method(data, "GetRadius")(v) / M for v in ends]
-        straight = g(data, "TransitionType") == swStraightTransition
-        if straight and all(abs(a - b) < 1e-9 for a, b in zip(have, want)):
-            data.ReleaseSelectionAccess()
-            return
-        data.TransitionType = swStraightTransition
-        for v, r in zip(ends, want):
-            data.SetRadius(v, r * M)
-        if not f.ModifyDefinition(data, m.doc, NULLDISP):
-            raise Refused("Fillet: the radii at the ends were not accepted")
-    except Exception:
-        data.ReleaseSelectionAccess()
-        raise
+    m.feature(call, "Fillet")
 
 
 def op_full_round(m, st):
@@ -1256,8 +1265,10 @@ def op_draft(m, st):
 
 def op_pattern_linear(m, st):
     """Linear Pattern of the feature: Direction 1, and Direction 2 when the step has a second direction (count x
-    count2 on a grid). Each direction is the normal of a principal plane, Reverse Direction where it points the
-    other way."""
+    count2 on a grid). Each direction is the normal of a principal plane, or for an oblique direction of a reference
+    plane square to a 3D-sketch line along it (as an oblique cylinder is sketched), Reverse Direction where that
+    normal (the plane's Transform) points the other way. Measured on solids of the adapter's own: a hole patterned
+    along 13 oblique directions and on a grid goes the way given."""
     seed = m.feats.get(st["feature"])
     if seed is None:
         raise Unsupported("a pattern of a step that is not one feature")
@@ -1265,9 +1276,7 @@ def op_pattern_linear(m, st):
     def direction(v):
         d = unit(P(v))
         k = aligned(d)
-        if k is None:
-            raise Unsupported("a linear pattern along an oblique direction")
-        ref = m.planes[k]                   # the direction: the normal of the principal plane
+        ref = m.planes[k] if k is not None else m.plane_through([0.0, 0.0, 0.0], d)
         return ref, dot(m.plane_normal(ref), d) < 0
     ref, flip = direction(st["dir"])
     count, pitch = int(st["count"]), F(st["pitch"])
@@ -1570,10 +1579,13 @@ def op_hole(m, st):
         vals[0], vals[1], vals[4] = F(st["cs_d"]) * M, math.pi / 2, drill
     else:
         raise Unsupported("a %s hole" % kind)
-    wizard_hole(m, st, args, blind, dia, depth, vals)
+    wizard_hole(m, st, lambda: m.fm.HoleWizard5(args[0], args[1], args[2], args[3],
+                                                swEndCondBlind if blind else swEndCondThroughAll, dia * M, depth * M,
+                                                0.0, *vals, "", False, False, False, False, False, False))
 
 
-def wizard_hole(m, st, args, blind, dia, depth, vals):
+def wizard_hole(m, st, make):
+    """The hole that make() cuts with the face at the step's point selected, then placed at the point."""
     p, d = P(st["at"]["point"]), unit(P(st["dir"]))
     bodies = m.bodies_for(st["body"])
     size = max(1e-6, max(math.dist(b0, b1) for b0, b1 in [body_box(b) for b in bodies]))
@@ -1585,8 +1597,7 @@ def wizard_hole(m, st, args, blind, dia, depth, vals):
         if not m.ext.SelectByRay(s0[0] * M, s0[1] * M, s0[2] * M, d[0], d[1], d[2], eps * M / 10, swSelFACES,
                                  False, 0, 0):
             raise Refused("Hole Wizard: no face at %s along %s" % (fmt(p), fmt(d)))
-        return m.fm.HoleWizard5(args[0], args[1], args[2], args[3], swEndCondBlind if blind else swEndCondThroughAll,
-                                dia * M, depth * M, 0.0, *vals, "", False, False, False, False, False, False)
+        return make()
     f = m.feature(call, "Hole Wizard")
     # the position: where the face was picked; checked, and set if SOLIDWORKS put it elsewhere
     data = g(f, "GetDefinition")
@@ -1604,23 +1615,37 @@ def wizard_hole(m, st, args, blind, dia, depth, vals):
             raise Refused("Hole Wizard: %s" % m.ses.enum_name("swFeatureError_e", code))
 
 
-STD_HOLES = {"ISO 273": swStandardISOScrewClearances, "ISO 2306": swStandardISOTapDrills}
 FITS = {"fine": swScrewClearanceClose, "medium": swScrewClearanceNormal, "coarse": swScrewClearanceLoose}
 
 
 def op_std_hole(m, st):
-    """Hole Wizard, Hole, standard ISO: Screw Clearances (ISO 273; the fit fine, medium, coarse is SOLIDWORKS's
-    Close, Normal, Loose) or Tap Drills (ISO 2306), at the size named, with no diameter given, so that SOLIDWORKS
-    takes it from its table. Placed as for a hole."""
-    if st["standard"] not in STD_HOLES:
-        raise Unsupported("a %s hole" % st["standard"])
-    vals = [0.0] * 12                    # as for a hole: SOLIDWORKS makes no feature with the unused ones -1
-    if st["standard"] == "ISO 273":
-        vals[0] = FITS[st["fit"]]
+    """Hole Wizard, standard ISO, at the size named, with no diameter given, so that SOLIDWORKS takes it from its
+    table. ISO 273: a Hole of the Screw Clearances type, the fit fine, medium, coarse SOLIDWORKS's Close, Normal,
+    Loose. ISO 2306: a Straight Tap of the Tapped hole type, set up as its dialog starts for that type and size
+    (IWizardHoleFeatureData2.InitializeHole): its bore the tap drill of SOLIDWORKS's thread table, its thread
+    cosmetic, not modelled; through only. Placed as for a hole."""
     blind = st["depth"] is not None
-    vals[1] = math.pi / 2 if st.get("tip") == "cone" else math.pi
-    wizard_hole(m, st, (swWzdHole, swStandardISO, STD_HOLES[st["standard"]], st["size"]), blind, 0.0,
-                F(st["depth"]) if blind else 0.0, vals)
+    tip = math.pi / 2 if st.get("tip") == "cone" else math.pi
+    if st["standard"] == "ISO 2306":
+        if blind:   # a blind Straight Tap made so cuts away most of a block, its tap drill's depth set or not
+            raise Unsupported("a blind ISO 2306 hole")
+
+        def make():
+            data = m.fm.CreateDefinition(swFmHoleWzd)
+            data.InitializeHole(swWzdTap, swStandardISO, swStandardISOTappedHole, st["size"], swEndCondThroughAll)
+            return m.fm.CreateFeature(data)
+    elif st["standard"] == "ISO 273":
+        vals = [0.0] * 12                # as for a hole: SOLIDWORKS makes no feature with the unused ones -1
+        vals[0], vals[1] = FITS[st["fit"]], tip
+
+        def make():
+            return m.fm.HoleWizard5(swWzdHole, swStandardISO, swStandardISOScrewClearances, st["size"],
+                                    swEndCondBlind if blind else swEndCondThroughAll, 0.0,
+                                    F(st["depth"]) * M if blind else 0.0, 0.0, *vals, "", False, False, False, False,
+                                    False, False)
+    else:
+        raise Unsupported("a %s hole" % st["standard"])
+    wizard_hole(m, st, make)
 
 
 def body_box(b):
@@ -2566,12 +2591,15 @@ def section_area(m, pl):
 
 
 def mesh_out(m, chord):
-    """Save As STL (binary, millimetres, not moved to positive space) at the chord deviation asked, SOLIDWORKS's own
-    export; the system options it needs are put back after. The file is measured by cadexact.mesh."""
+    """Save As STL at the chord deviation asked (quality Custom), SOLIDWORKS's own export with its other settings as
+    its dialog starts: binary, millimetres, the output moved to positive space (Do not translate STL output data to
+    positive space off; the mesh's volume and closure do not depend on where it lies, but the file does: written in
+    place, a cylinder's seam point can come out twice, with different low bits). The system options it needs are put
+    back after. The file is measured by cadexact.mesh."""
     sw = m.sw
     ints = {swSTLQuality: swSTLQuality_Custom, swExportStlUnits: swLengthUnitMM}
     dbls = {swSTLDeviation: chord * M}
-    togs = {swSTLBinaryFormat: True, swSTLDontTranslateToPositive: True, swSTLShowInfoOnSave: False,
+    togs = {swSTLBinaryFormat: True, swSTLDontTranslateToPositive: False, swSTLShowInfoOnSave: False,
             swSTLPreview: False, swSTLComponentsIntoOneFile: True}
     old = ({k: sw.GetUserPreferenceIntegerValue(k) for k in ints},
            {k: sw.GetUserPreferenceDoubleValue(k) for k in dbls},

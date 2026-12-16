@@ -11,9 +11,9 @@ results.
 The site has the programs side by side, every release's history, and a viewer that draws
 the expected shape of every item. A program's headline is its must-build exact rate on the
 core set, with every subsystem weighing the same and, inside a subsystem, every family; it
-needs a run on corpus 0.7.0, which four programs have. The other columns compare all five
-on the same 9,664 scored items, items of corpus 0.5.0 that 0.7.0 keeps, judged with corpus
-0.7.0:
+needs a run on corpus 0.7.0, which all five programs have. The other columns compare all
+five on the same 9,664 scored items, items of corpus 0.5.0 that 0.7.0 keeps, judged with
+corpus 0.7.0:
 
 | | run on corpus | headline | built exactly | refused or not built | defects |
 |---|---|---|---|---|---|
@@ -21,18 +21,18 @@ on the same 9,664 scored items, items of corpus 0.5.0 that 0.7.0 keeps, judged w
 | MitCad 0.85.0 | 0.7.0 | 96.2% | 93.8% | 4.2% | 2.01% |
 | FreeCAD 26.3 | 0.7.0 | 87.6% | 74.4% | 11.1% | 14.16% |
 | Fusion 2707.1.23 | 0.7.0 | 97.9% | 91.8% | 0.5% | 7.39% |
-| SOLIDWORKS 2027 SP0.0 | 0.6.0 | not run on 0.7.0 | 94.7% | 1.6% | 4.33% |
+| SOLIDWORKS 2027 SP0.0 | 0.7.0 | 95.0% | 94.7% | 1.6% | 4.33% |
 
 Of the last three columns, the first two are over the 7,045 of those items that must
-build, and defects (a wrong body, an invalid one, a wrong number, no answer) over all 9,664.
-The headlines are not over the same items: each is over the core items its program was
-asked, and an item its adapter marks unsupported is not asked. Of the 3,336 must-build
+build, and defects (a wrong body, an invalid one, a wrong number, no answer) over all
+9,664. The headlines are not over the same items: each is over the core items its program
+was asked, and an item its adapter marks unsupported is not asked. Of the 3,336 must-build
 items of the core set, Fusion's headline is over 3,013 (its adapter marks 379 items of the
-corpus unsupported), SolidCraft's over 3,131, MitCad's over 3,166 and FreeCAD's over
-3,095; the site's side by side counts the four only on the 3,865 core items all of them
-were asked. The full breakdown is in [results/README.md](results/README.md). This is not
-a ranking: each program runs through its own adapter, and all five adapters were written
-by the corpus's author.
+corpus unsupported), SolidCraft's over 3,131, MitCad's over 3,166, FreeCAD's over 3,095
+and SOLIDWORKS' over 3,118; the site's side by side counts the five only on the 3,795 core
+items all of them were asked. The full breakdown is in
+[results/README.md](results/README.md). This is not a ranking: each program runs through
+its own adapter, and all five adapters were written by the corpus's author.
 
 ## Use
 

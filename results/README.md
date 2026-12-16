@@ -14,25 +14,26 @@ The files were recorded on three versions of the corpus. SolidCraft 0.65.0, MitC
 and FreeCAD 26.3 were run on the whole of corpus 0.7.0 (11,469 items, 11,287 scored), and
 Fusion 2707.1.23's file has a row for every item of it too: its 10,381 rows of the items
 corpus 0.6.0 and 0.7.0 share are its earlier runs', unchanged, and the 1,088 items 0.7.0
-added were run on their own (see its section). SolidCraft 0.64.0 and SOLIDWORKS 2027 SP0.0
-were run on the whole of corpus 0.6.0 (10,413 items, 10,252 scored); every earlier release
-on the 9,992 items of corpus 0.5.0. Every figure below for SolidCraft 0.65.0, MitCad
-0.85.0, FreeCAD 26.3 and Fusion 2707.1.23, every figure under "The five programs on the
-same items" and "Each program on everything its adapter can express", and the disputes
-and the area and centre-of-mass counts under "What the runs say about the corpus", are
-judged with corpus 0.7.0, but where the text names a file one of these replaced: the
-judge's output, or `cadexact.metrics`' counts over the items the text names. Every other
-row, section and figure is as those commands gave it on corpus 0.6.0, when it was
-written. Corpus 0.7.0 removed 32 items of corpus 0.5.0 (docs/DERIVATIONS.md, Removed in
-0.7.0), and the judge passes over them in the files that hold them. The comparisons below
-are all on items of corpus 0.5.0: the 9,960 of them that corpus 0.7.0 keeps. The items
-that 0.6.0 and 0.7.0 added have a section for each of the four programs run on them:
+added were run on their own (see its section), and SOLIDWORKS 2027 SP0.0's holds the whole
+of it as well (its runs are in the notes on the adapters). SolidCraft 0.64.0 was run on
+the whole of corpus 0.6.0 (10,413 items, 10,252 scored); every earlier release on the
+9,992 items of corpus 0.5.0. Every figure below for SolidCraft 0.65.0, MitCad 0.85.0,
+FreeCAD 26.3 and Fusion 2707.1.23, every figure in the section on SOLIDWORKS 2027 SP0.0 on
+corpus 0.7.0, every figure under "The five programs on the same items" and "Each program
+on everything its adapter can express", and the disputes and the area and centre-of-mass
+counts under "What the runs say about the corpus", are judged with corpus 0.7.0, but where
+the text names a file one of these replaced: the judge's output, or `cadexact.metrics`'
+counts over the items the text names. Every other row, section and figure is as those
+commands gave it on corpus 0.6.0, when it was written. Corpus 0.7.0 removed 32 items of
+corpus 0.5.0 (docs/DERIVATIONS.md, Removed in 0.7.0), and the judge passes over them in
+the files that hold them. The comparisons below are all on items of corpus 0.5.0: the
+9,960 of them that corpus 0.7.0 keeps. The items that 0.6.0 and 0.7.0 added have a section
+for each of the five programs run on them:
 [SolidCraft 0.65.0](#solidcraft-0650-on-corpus-070),
 [MitCad 0.85.0](#mitcad-0850-on-corpus-070),
-[FreeCAD 26.3](#freecad-263-on-corpus-070) and
-[Fusion 2707.1.23](#fusion-2707123-on-corpus-070). SOLIDWORKS 2027 SP0.0 was run on the
-421 items of 0.6.0 after these were written, and its numbers on them are in the commit
-that added them.
+[FreeCAD 26.3](#freecad-263-on-corpus-070),
+[SOLIDWORKS 2027 SP0.0](#solidworks-2027-sp00-on-corpus-070) and
+[Fusion 2707.1.23](#fusion-2707123-on-corpus-070).
 
 ### What is reported, and why there is no pass rate
 
@@ -57,9 +58,10 @@ Its rate is over every scored item the program was asked.
 
 Only these figures compare like with like: the five programs, on the 9,664 scored items
 that all five adapters can express, every one of them an item of corpus 0.5.0 that 0.7.0
-keeps, judged with corpus 0.7.0. The judge, given the five files, counts 9,941 items that
-all five were asked: these and 277 of the items 0.6.0 added, which the comparisons leave
-out. The figures here are `cadexact.metrics`' counts over the 9,664.
+keeps, judged with corpus 0.7.0. The judge, given the five files, counts 10,562 items that
+all five were asked: these, 277 of the items 0.6.0 added and 621 of those 0.7.0 added,
+which the comparisons leave out. The figures here are `cadexact.metrics`' counts over the
+9,664.
 
 | | SolidCraft 0.65.0 | FreeCAD 26.3 | MitCad 0.85.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
@@ -163,11 +165,11 @@ of a finished body, topology counts, helical sweeps, parts placed by mates, hist
 direct edits, configurations, sheet metal, file exchange and more. Corpus 0.7.0 added
 1,088 items to 73 of the 150 families, 48 of them families 0.6.0 began, so that each
 family has at least 20 items in the core set. Neither set is in the comparisons above.
-SolidCraft 0.65.0, MitCad 0.85.0, FreeCAD 26.3 and Fusion 2707.1.23 each have a section
-here on corpus 0.7.0. The judge's headline, on the core set with every subsystem weighing
-the same, is 94.7% for SolidCraft 0.65.0 (3,131 must-build items asked). SolidCraft
-0.65.0 over the whole of corpus 0.7.0, over the 421 items that 0.6.0 added and over the
-1,088 that 0.7.0 added:
+SolidCraft 0.65.0, MitCad 0.85.0, FreeCAD 26.3, SOLIDWORKS 2027 SP0.0 and Fusion 2707.1.23
+each have a section here on corpus 0.7.0. The judge's headline, on the core set with every
+subsystem weighing the same, is 94.7% for SolidCraft 0.65.0 (3,131 must-build items
+asked). SolidCraft 0.65.0 over the whole of corpus 0.7.0, over the 421 items that 0.6.0
+added and over the 1,088 that 0.7.0 added:
 
 | | the whole corpus | the 421 items of 0.6.0 | the 1,088 items of 0.7.0 |
 |---|---|---|---|
@@ -494,14 +496,121 @@ that value counts, where a rolling ball takes less.
   and torus halves (24), a disc and a ring swept along a path, and two walls thickened
   toward their axis, are larger than the body.
 
+### SOLIDWORKS 2027 SP0.0 on corpus 0.7.0
+
+The judge's headline, on the core set with every subsystem weighing the same, is 95.0% for
+SOLIDWORKS 2027 SP0.0 (3,118 must-build items asked). SOLIDWORKS 2027 SP0.0 over the whole
+of corpus 0.7.0, over the 421 items that 0.6.0 added and over the 1,088 that 0.7.0 added
+(its runs are in the notes on the adapters):
+
+| | the whole corpus | the 421 items of 0.6.0 | the 1,088 items of 0.7.0 |
+|---|---|---|---|
+| must-build items asked | 8,295 | 296 | 857 |
+| **built exactly** | 7,851 (94.6%) | 274 (92.6%) | 806 (94.0%) |
+| the same, every family weighing the same | 93.8% | 93.0% | 93.8% |
+| **gaps**: valid request refused, or nothing usable built | 138 (1.7%) | 17 (5.7%) | 11 (1.3%) |
+| defects among them | 306 (3.7%) | 5 (1.7%) | 40 (4.7%) |
+| must-refuse items refused | 45 of 51 | 4 of 4 | 15 of 15 |
+| **defects**, over all scored items asked | 466 of 11,057 (4.21%) | 6 of 339 (1.77%) | 40 of 897 (4.46%) |
+| a wrong body | 317 | 4 | 24 |
+| the right body with a wrong number reported for it | 8 | 1 | 6 |
+| a body the program's own check rejects, or that it cannot measure | 131 | 0 | 1 |
+| no answer in 120 s | 10 | 1 | 9 |
+| skipped: no command for the step or the question | 230 | 60 | 170 |
+| designs right in every pose and scale | 1,609 of 1,734 (92.8%) | 150 of 160 (93.8%) | 494 of 526 (93.9%) |
+| area agrees, on exact results | 6,150 of 6,199 | 256 of 259 | 741 of 742 |
+| centre of mass agrees | 1,918 of 1,926 | 107 of 108 | 277 of 277 |
+| bounding box agrees | 3,315 of 3,325 | 55 of 55 | 186 of 186 |
+
+Where more than one answer is right, the 421 items add 34 `subtol` items (20 built
+exactly, 13 refused, 1 defect, below) and 5 `empty` ones, and the 1,088 add 21 `subtol`
+(12 built exactly, 9 refused) and 4 `empty`; every empty result is refused. Of the 43
+unscored `convention` items, the 14 cylinder walls thickened or offset to their axis or
+past it are refused, all 18 variable rounds have the value the convention records, the 9
+lofts that close at a point are built, one at the value recorded, and of 0.7.0's two
+requests a cylinder of height −20 is refused and a block's edge rounded wider than the
+face beside it is built. Every defect and gap below was built again by hand through
+SOLIDWORKS' own commands, by scripts that share no code with the adapter (those of the 421
+for corpus 0.6.0), and SOLIDWORKS gave the same answers.
+
+- **Defects on the 421 (6).** Three surfaces extended and knitted into solids
+  (`surface.extend`): Extend Surface makes the new edge a spline on the surface, and a
+  quarter cylinder's wall of radius 10000 extended along its circle ends 0.0155 off (7.5
+  parts in 10^7 over); a cone's wall at size 0.01 comes out 1.1 parts in 10^3 over and one
+  at size 1000 7 in 10^9 under. Two blind holes 0.00002 apart make one through hole, genus
+  1 (`topo.membrane`): the cut takes any wall of 0.001 or less. The plate with 1,000 holes
+  cut one step at a time gets no answer in 120 s (`many.features`), and a knitted solid at
+  size 1000 (`subtol`) is 3.3 parts in 10^8 under.
+- **Gaps on the 421 (17)**: Thicken refuses a cylinder's wall thickened to its axis
+  (`surface.thicken_axis`, 3, `degenerate`) and a bent tube's wall thickened to the bend's
+  axis (`surface.sweep_bend`, 6, `degenerate`); the sketch flags a circle of radius
+  0.00002 as invalid, so three lofts up to one are refused (`surface.loft_tip`, 3), and a
+  fourth, between circles of radius 15.01 and 0.01, is refused in the adapter's words (see
+  the notes on the adapters); a helical sweep whose turns overlap by 0.01 fails
+  (`helix.pitch`); and three extended walls end 0.00073 past the caps they are knitted to
+  (`surface.extend`, 3: "Knit Surface: swFeatureErrorUnknown").
+- **Defects on the 1,088 (40).** The 16 of the 48 solids of three cylinders joined that
+  are at size 1000 (`bool.steinmetz3`) are 9 parts in 10^9 to 3 in 10^8 off, the error at
+  size 1000 described below for corpus 0.5.0: built by hand they give the same volumes.
+  Nine plates with 600 to 2,400 features made one step at a time get no answer in 120 s,
+  nor again without the volume after each step (`many.features`; of the family's 20, 10
+  are exact and 10 get no answer): built by hand with no limit, one sketch and one cut a
+  slot, the plate with 600 slots had 250 after 944 s, 1.6 s a slot over the first 25 and
+  7.1 s over the last 25, where rebuilding the 250 takes 4 s. Four more extended surfaces,
+  at size 1000 (2, 8 parts in 10^9 and 3 in 10^8 under), size 1 (2 in 10^6 over, its
+  extended face the exact cylinder) and size 0.01 (5 in 10^4 over). Three squares lofted
+  to a square 0.05 or 0.01 wide (`sketch.loft_top`) are 2 parts in 10^7 to 2 in 10^4
+  short, their sides twisted a quarter turn by the way SOLIDWORKS resolves the adapter's
+  picks (see the notes on the adapters). The IGES round trip of a block with a hole
+  (`io.iges`, 1 of 18) is 2.9 parts in 10^7 short: SOLIDWORKS reads the block's flat faces
+  back as B-spline surfaces and the hole's wall as a surface of revolution of radius 50.
+  Plane sections by an oblique plane (`query.section`, 2) are 3.6 and 2.8 parts in 10^5
+  off by the adapter's route (Intersection Curve, Section Properties), and 5.1 and 4.0 by
+  cutting with the plane; the faces a projected outline splits (`sketch.project`, 3), up
+  to 5.9 parts in 10^5 (`IFace2.GetArea`, and Measure gives the same). Two blind holes
+  again make one through hole (`topo.membrane`), and a ball of radius 0.068 with a hole
+  through its centre, far from the origin, fails Check3 however the ball is drawn
+  (`bool.napkin`, 1 of 24).
+- **Gaps on the 1,088 (11)**: rectangles carried round a helix whose turns overlap
+  (`helix.pitch`, 5: "self-intersecting geometry", "Sweep operation failed to complete";
+  with turns apart, the same sweeps build); a bent tube's wall thickened outward to the
+  bend's axis (`surface.sweep_bend`, 3, `degenerate`: "Unable to thicken the surface";
+  thickened by 499 of the 500, it builds); a square lofted to one 0.01 wide at size 0.01
+  (`sketch.loft_top`: "Cannot make two planar end faces to cap the side sheet"); a cone's
+  wall at size 0.01 extended past its bottom circle, which ends 0.0006 past the disc it is
+  knitted to (`surface.extend`: "Knit Surface: swFeatureErrorUnknown"); and a cone lofted
+  between circles of radius 30000.5 and 0.5, refused in the adapter's words
+  (`surface.loft_tip`, see the notes on the adapters).
+- **No command on the 1,088 (170 scored items)**: in the application, the short edges a
+  model has (18), a linked copy of a body (18), a routed pipe (17, SOLIDWORKS Premium),
+  the volumes two bodies do not share (17, SOLIDWORKS Utilities), a frame of members (17),
+  parts placed by mates (15), a mold's core and cavity (13), a redo of whole steps (6) and
+  a face's draft angle (4); in the kernel, a strut lattice and a subdivision cage (18
+  each) and the least wall thickness (9, SOLIDWORKS Utilities). On the 421, the same,
+  where a point lies (30) and a count of undercut faces (1).
+- **The hand check found two faults of the adapter's**, both put right and their items run
+  again. The STL files were written in place ("Do not translate STL output data to
+  positive space"), where the export's dialog starts with them moved; in place, a
+  cylinder's seam point can come out twice with different low bits, and 5 files were not
+  closed (1 of corpus 0.6.0, which the first check put down to SOLIDWORKS). All 20 now
+  are. And a sphere of radius −5 was drawn as the half disc its numbers give, a ball of
+  radius 5; given −5 as the arc's radius, SOLIDWORKS rejects it
+  (`swSetValue_InvalidValue`), and the item is now refused so.
+- The other 806 must-build items of the 1,088 are built and measured exactly: every one in
+  the blend (98), boolean (39), configuration (17), edit (18), feature (19), history (12),
+  offset (48), pattern (24), primitive (54) and sheet-metal (12) subsystems, among them
+  all 16 standard holes and the 18 chamfers by angle and distance; and 36 torus halves, 35
+  springs and threads, 18 STEP files in inches, 18 STL meshes, 17 meshes made solid and 78
+  of the 79 topology counts.
+
 ### Fusion 2707.1.23 on corpus 0.7.0
 
 The judge's headline, on the core set with every subsystem weighing the same, is 97.9%
 for Fusion 2707.1.23 (3,013 must-build items asked). An item the adapter has no command
 for is not asked: of the 3,336 must-build items of the core set, Fusion's adapter has none
-for 323, SolidCraft's for 205, MitCad's for 170 and FreeCAD's for 241, so the four
-headlines are not over the same items. The site's side by side counts the four only on
-the 3,865 core items all of them were asked.
+for 323, SolidCraft's for 205, MitCad's for 170, FreeCAD's for 241 and SOLIDWORKS' for
+218, so the five headlines are not over the same items. The site's side by side counts the
+five only on the 3,795 core items all of them were asked.
 
 Its file has a row for every item of corpus 0.7.0, from three runs of the one release. The
 10,381 rows of the items corpus 0.6.0 and 0.7.0 share are the earlier runs', on corpus
@@ -1232,7 +1341,7 @@ took no more than 0.4 s on any of the 1,439 items of its last run but the 22 wit
 
 ## What the runs say about the corpus
 
-- **Disputes.** Judged with corpus 0.7.0, the five files give 46. There is no scored item
+- **Disputes.** Judged with corpus 0.7.0, the five files give 47. There is no scored item
   on which SolidCraft 0.65.0 and another program give the same volume and the corpus calls
   it wrong. FreeCAD 26.3 and MitCad 0.85.0, both built on Open CASCADE, agree with each
   other against the corpus on 12 items, 12 of the 13 on which FreeCAD 1.1.4 did. On all
@@ -1246,16 +1355,16 @@ took no more than 0.4 s on any of the 1,439 items of its last run but the 22 wit
   radii, and the wider cylinder covers the half it cuts. Fusion 2707.1.23 and SOLIDWORKS
   2027 SP0.0 give the expected answer on all 13.
   FreeCAD 26.3 and SOLIDWORKS, on different kernels, agree with each other against the
-  corpus on 25 items, none of them disputed before. Two cubes of side 20 that overlap by
+  corpus on 26 items, none of them disputed before. Two cubes of side 20 that overlap by
   0.00002 along an edge (`contact.edge`, 16), and a cone whose apex is 0.00002 inside a
-  block (`contact.apex`, 8), joined, both keep as two bodies with the right volume; a
-  block with two holes of radius 8, one from the top and one from the bottom, each
-  12.49999 deep (`topo.membrane.d4137679b7`), both give the volume of the block with one
-  hole through it. The expected values stand: the cubes share a prism 0.00002 by 0.00002
-  by 20 and the cone's tip lies inside the block, so each pair joins into one solid, and
-  25 − 2 × 12.49999 leaves 0.00002 between the holes. MitCad and Fusion give the expected
+  block (`contact.apex`, 8), joined, both keep as two bodies with the right volume; two
+  blocks, each with two holes on one axis, one from the top and one from the bottom
+  (`topo.membrane`, 2), both give the volume of the block with one hole through it. The
+  expected values stand: the cubes share a prism 0.00002 by 0.00002 by 20 and the cone's
+  tip lies inside the block, so each pair joins into one solid, and 25 − 2 × 12.49999 and
+  16 − 2 × 7.99999 leave 0.00002 between the holes. MitCad and Fusion give the expected
   answer on all 24 joins and SolidCraft on the 16 cubes (it refuses the 8 cones);
-  SolidCraft and Fusion give it on the holes, which MitCad skips.
+  SolidCraft and Fusion give it on both blocks, and MitCad skips them.
   Fusion and SOLIDWORKS, on different kernels, agree with each other against the corpus
   on 7 items: two spheres joined where the small one comes 0.00001 out through the large
   one's skin, which both keep as two bodies (`subtol`), and six parts 20 to 80 metres
@@ -1296,7 +1405,11 @@ took no more than 0.4 s on any of the 1,439 items of its last run but the 22 wit
   five each of MitCad's and Fusion's, tapped holes again, and every centre of mass but two
   of FreeCAD's, of three cylinders joined at size 0.01, up to 3e-7 from the origin, where
   the centre is, and twelve of Fusion's, of bodies smaller than 0.001 mm³ whose centre it
-  gives as the origin. That is evidence, not proof.
+  gives as the origin. SOLIDWORKS reproduces every area on the 421 but three of surfaces
+  it extends, 5 parts in 10^6 to 9 in 10^4 high, and every centre of mass but that of the
+  stitched cylinder below, which it closes across the gap, its centre 0.00001 above the
+  0.3 cylinder's and 0.000004 off the axis; on the 1,088, every area but one more extended
+  surface's, and every centre of mass. That is evidence, not proof.
 - **Earlier runs corrected the corpus five times**, each for a reason that holds whatever
   any program does: the `far` placement no longer scales with the part; "small feature"
   cases are not built where they shrink to one tolerance while classed `regular`; a round
@@ -2061,7 +2174,8 @@ and 0.7.0 added
   command is done. One feature is made per step, with the command a person would use: a
   sketch on a principal plane or on a plane offset from one, then Extruded or Revolved
   Boss/Base or Cut (a cone, a sphere and a torus are revolved profiles, closed, with a
-  centerline for the axis), with Merge result and Feature Scope set to the target for
+  centerline for the axis; a sphere's radius below 0, which the drawing cannot carry, is
+  set on its arc as a driving dimension too), with Merge result and Feature Scope set to the target for
   `join` and `cut`; Fillet (from a feature definition: constant radius, tangent
   propagation off), Chamfer (distance-distance), Shell, Draft (neutral plane), Move Face
   (Offset; Translate), Delete Face (Delete and Patch), Hole Wizard, Linear and Circular
@@ -2080,9 +2194,13 @@ and 0.7.0 added
     3D-sketch line along the axis; `pattern_circular` (411): about a reference axis on a
     3D-sketch line; `scale` about a point other than the origin (20): about a coordinate
     system whose origin is put at that point;
-  - `chamfer` with two distances (264 items): SOLIDWORKS picks the face the first
-    distance goes on, and the chamfer is flipped when the setback measured on the
-    `d1_face` is the other distance;
+  - `chamfer` with two distances (264 items): SOLIDWORKS puts the first distance on the
+    second of the two faces `IEdge.GetTwoAdjacentFaces2` gives for the edge, the one whose
+    coedge runs against the edge, so the two are given in the order that puts `d1` on the
+    `d1_face` (the Flip direction option of `InsertFeatureChamfer` does not move a
+    distance-distance chamfer's distances). That convention was measured on solids of the
+    adapter's own: every edge of boxes (one far from the origin), cylinders, a cone, a cup,
+    and a block with a hole, a pocket or a boss;
   - `hole`: Hole Wizard (Hole, Counterbore or Countersink: an ANSI Metric row with the
     corpus's diameters typed in; a flat bottom is a 180° drill angle, `tip: cone` 90°),
     placed by picking the face with a ray along the hole's direction; the hole's point is
@@ -2110,10 +2228,15 @@ and 0.7.0 added
   then Swept Boss/Base or Swept Cut along it (twist Follow Path); Offset Entities, and
   relations with driving dimensions, for the offset and constrained profiles; Save As
   IGES, and STEP in inches with the part's length unit set to inches first; Hole Wizard,
-  ISO Screw Clearances (fit Close, Normal and Loose for `fine`, `medium` and `coarse`) or
-  Tap Drills, with no diameter given, so that the diameter is SOLIDWORKS' table's; Chamfer
-  (angle-distance, flipped as the two-distance chamfer is); Fillet (variable size,
-  straight transition; full round); Split Line (projection, one direction); Linear Pattern
+  ISO, with no diameter given, so that the diameter is SOLIDWORKS' table's: a Hole of the
+  Screw Clearances type (fit Close, Normal and Loose for `fine`, `medium` and `coarse`),
+  and for ISO 2306 a Straight Tap of the Tapped hole type as its dialog starts for the
+  size (`IWizardHoleFeatureData2.InitializeHole`), its bore the tap drill of SOLIDWORKS'
+  thread table and its thread cosmetic; Chamfer (angle-distance: the distance and the
+  angle from the face that takes it, with Flip direction, which moves both to the other
+  face, when SOLIDWORKS' convention would put them on the face not picked); Fillet
+  (variable size, straight transition, the radii given in the order of the edge's start
+  and end vertices, the order SOLIDWORKS takes them in; full round); Split Line (projection, one direction); Linear Pattern
   in two directions for a grid; Base Flange/Tab with a K-factor bend allowance and Edge
   Flange (Bend from Virtual Sharp); and for a mesh, an ASCII STL file of its triangles
   opened with SOLIDWORKS' STL import set to a solid body. A face that `delete_face` or
@@ -2148,9 +2271,22 @@ and 0.7.0 added
     Properties gives no answer); distance (6): Measure from a sketch point, with
     Arc/Circle Measurements at Minimum Distance (at its default, Center to Center, it
     measures to a hole's axis); edge length (3): Measure; curvature (2):
-    `ISurface.EvaluateAtPoint`; mesh (2): Save As STL at the chord asked, the selection
+    `ISurface.EvaluateAtPoint`; mesh (2): Save As STL at the chord asked, its other
+    settings as its dialog starts (binary, millimetres, moved to positive space), the selection
     cleared first (with bodies selected SOLIDWORKS writes an empty file); flat area (5):
     the largest planar face of the body that the Flat-Pattern feature flattens.
+
+  Corpus 0.7.0 adds one step that the worker builds a new way: a linear pattern along an
+  oblique direction (1 item), whose direction is the normal of a reference plane square to
+  a 3D-sketch line along it, with Reverse Direction where that normal points the other
+  way, as for a principal plane (measured on solids of the adapter's own: a hole
+  patterned along 13 oblique directions, and on a grid, goes the way given). For its
+  rules (adapters/README.md), the order of a chamfer's two distances, an angle-distance
+  chamfer's Flip direction and a variable round's order of radii are set from SOLIDWORKS'
+  convention before the feature is built, where the adapter used to check the built
+  feature and flip or reset it; the ISO 2306 hole is the Straight Tap, where it was a hole
+  of the Tap Drills type; and a `resize_hole` to the radius the hole already has goes to
+  Move Face as an offset of 0, where the step was passed over.
 
   Skipped for want of a command: where a point lies (`contains`, `volume_at`: the API has
   no point classification), `compare` and the least wall thickness (SOLIDWORKS Utilities,
@@ -2159,11 +2295,16 @@ and 0.7.0 added
   pipes (SOLIDWORKS Premium); and not driven by the worker: weldment frames and their cut
   lengths, the mold tools, assemblies and mates, and derived parts.
 
-  One of the 421 items is refused in the adapter's words: a loft's profiles are picked at
-  their first points, and of two coaxial circles of radius 15.01 and 0.01
-  (`surface.loft_tip.cc513dace5`) SOLIDWORKS takes the pick on the small one a quarter
-  turn round, so the loft twists and the point the thicken is given lies 0.004 from the
-  sheet; picked at their centres, the circles loft to the exact cone.
+  Two items are refused in the adapter's words: a loft's profiles are picked at their
+  first points, and of two coaxial circles of radius 15.01 and 0.01
+  (`surface.loft_tip.cc513dace5`), or 30000.5 and 0.5 turned
+  (`surface.loft_tip.5022c94c8d`, of 0.7.0), SOLIDWORKS takes the pick on the small one a
+  quarter turn round, so the loft twists and the point the thicken is given lies 0.004
+  (0.2) from the sheet. The squares lofted to a square 0.05 or 0.01 wide
+  (`sketch.loft_top`) twist so too. SOLIDWORKS resolves such a pick by the view: zoomed
+  onto the small profile, the circles loft to the exact cone, and of two of the squares one
+  lofts straight and one is refused; selected with no point, the circles loft to the exact
+  cone too.
 
   Volume, area and centre of mass are Mass Properties at the higher of its three accuracy
   levels, the box is `IBody2.GetExtremePoint` along each axis, `valid` is `IBody2.Check3`
@@ -2225,4 +2366,15 @@ and 0.7.0 added
   the adapter started it again and went on, and both items, run again, are built exactly.
   No item of that run got no answer; of the 421 added items one did,
   `many.features.1f901c7287`, a plate cut by 1,000 holes one step at a time, at about 4 s
-  a cut by the 200th.
+  a cut by the 200th. SOLIDWORKS' file adds a third run, on corpus 0.7.0 with the adapter
+  as 0.7.0 leaves it, one item at a time: the 1,088 added items; the 939 earlier ones
+  whose steps go through code the adapter changed for it, every item with a chamfer, a
+  Hole Wizard hole, a standard hole, a variable round or a `resize_hole`, which gave every
+  verdict as recorded and volumes that moved by no more than 3 parts in 10^11; and 758
+  others, of 142 of the 150 families, as a check, which gave every verdict as recorded and
+  566 of them every number (their rows are the earlier runs'). Ten plates with many
+  features got no answer in 120 s, the plate with 1,000 holes again among them; run again
+  without the volume after each step, they got none either. The plate with 1,800 holes on
+  a slanted lattice, whose pattern the adapter could not yet express, was run last, alone.
+  After the hand check, the 20 items written to STL and the sphere of radius −5 were run
+  again with the adapter put right (see the section on SOLIDWORKS on corpus 0.7.0).
