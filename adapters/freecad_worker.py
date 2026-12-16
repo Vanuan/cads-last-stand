@@ -99,6 +99,8 @@ Steps done with another built-in workbench's own feature:
                                      the projected edges, each edge a tool of its own
   split                              Part's Slice apart of the body by Part's Plane laid in
                                      the recipe's plane, a square reaching past the body
+  mirror                             Part's Mirroring of the body, its Base the plane's point
+                                     and its Normal the plane's normal
   shell                              with faces removed, Part's Thickness of the body, those
                                      faces its Faces, inward by the thickness; with none,
                                      Part's 3D Offset of the body inward by the thickness and
@@ -549,6 +551,24 @@ def split(shape, plane):
         if not f.isValid() or f.Shape.isNull():
             raise Refused("the slice did not build: %s" % f.getStatusString())
         return f.Shape.copy()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def mirror(shape, plane):
+    """Part's Mirroring (Part::Mirroring, Part > Mirroring...) of the body, its Base the
+    recipe's point and its Normal the plane's normal (no MirrorPlane), recomputed once; one
+    that does not recompute is refused in FreeCAD's words."""
+    doc = App.newDocument("mirror")
+    try:
+        base = doc.addObject("Part::Feature", "Body")
+        base.Shape = shape
+        m = doc.addObject("Part::Mirroring", "Mirror")
+        m.Source, m.Base, m.Normal = base, P(plane["point"]), P(plane["normal"])
+        doc.recompute()
+        if not m.isValid() or m.Shape.isNull():
+            raise Refused("the mirror did not build: %s" % m.getStatusString())
+        return m.Shape.copy()
     finally:
         App.closeDocument(doc.Name)
 
@@ -1469,8 +1489,7 @@ def run(build):
             made = pattern(bodies, feats, st)
             bodies[feats[st["feature"]][0]["target"]] = made
         elif op == "mirror":
-            b = bodies[st["body"]]
-            m = b.mirror(P(st["plane"]["point"]), P(st["plane"]["normal"]))
+            m = mirror(bodies[st["body"]], st["plane"])
             if st["join"]:
                 # Part's Union of the body and its image (combine), which merges the halves of
                 # each face that crosses the plane (Refine, on by default)
