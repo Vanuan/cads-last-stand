@@ -126,6 +126,10 @@ Steps done with another built-in workbench's own feature:
                                      off, of the curve's wire
   offset profile                     Part's 2D Offset of the polygon's wire, Join Intersection
                                      (sharp corners); what it gives is extruded as it is
+  sweep, sheet_sweep                 Part's Sweep of the section along the path (Frenet),
+                                     Create solid on for a solid and off for a sheet; a tube
+                                     is Part's Cut of the outer circle's sweep by the inner's
+                                     (the Sweep makes a solid of one closed wire only)
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -142,7 +146,6 @@ cut_length, compare and short_edges.
 
 Where the Part workbench has no command for a step (Shape.common, cut and generalFuse in
 these compositions are the adapter's, not a recipe's boolean):
-  sweep of a tube                    the outer sweep less the inner one
   measure                            MatrixOfInertia of the solid; the volume of common() of the two
                                      solids; distToShape between them
   contains                           Shape.isInside, with and without the faces counted (on: only with)
@@ -164,7 +167,6 @@ these compositions are the adapter's, not a recipe's boolean):
                                      Part.read; with several bodies, the solids read back are given
                                      the bodies' names in the order they were written
   offset_face, vertex_chamfer, move_face   unsupported
-  sheet_sweep                        makePipeShell of the section along the path, not solid
   stitch                             sewShape of the sheets, then Part.Solid of the closed shell
   sheet_trim                         generalFuse of the sheet with each tool's surface, the
                                      surface made larger than the sheet (Part has no trim of a
@@ -730,7 +732,7 @@ def sheet_of(st):
             w = Part.Wire([Part.makeLine(start - fr[3] * h, start + fr[3] * h)])
         else:
             raise Unsupported("a %s section" % sec["kind"])
-        return wire.makePipeShell([w], False, True)
+        return part_sweep(wire, [w], False)
     raise Unsupported(op)
 
 
@@ -976,21 +978,50 @@ def sweep(st):
     t = fr[1] * (first[0] / ln) + fr[2] * (first[1] / ln)
     across = fr[3].cross(t)                      # in the path's plane, left of the path
     start = on(fr, path["start"])
-
-    def swept(w):
-        return solid_of(wire.makePipeShell([w], True, True), "the sweep")
-
     if sec["kind"] == "disc":
-        return swept(Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()]))
-    if sec["kind"] == "ring":                    # Part sweeps one wire: the tube is the outer sweep less the inner
-        outer = swept(Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()]))
-        inner = swept(Part.Wire([Part.Circle(start, t, F(sec["r"]) - F(sec["t"])).toShape()]))
-        return solid_of(outer.cut(inner), "the tube")
+        return part_sweep(wire, [Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()])], True)
+    if sec["kind"] == "ring":
+        return part_sweep(wire, [Part.Wire([Part.Circle(start, t, F(sec["r"])).toShape()]),
+                                 Part.Wire([Part.Circle(start, t, F(sec["r"]) - F(sec["t"])).toShape()])], True)
     if sec["kind"] == "rect":
         w, h = F(sec["w"]) / 2, F(sec["h"]) / 2
         pts = [start + across * a + fr[3] * b for a, b in ((-w, -h), (w, -h), (w, h), (-w, h))]
-        return swept(Part.makePolygon(pts + [pts[0]]))
+        return part_sweep(wire, [Part.makePolygon(pts + [pts[0]])], True)
     raise Unsupported("a %s section" % sec["kind"])
+
+
+def part_sweep(path, sections, solid):
+    """Part's Sweep (Part::Sweep) of the section along the path (its Spine the path's
+    edges), Create solid on for a solid and off for a sheet, Frenet on as the task panel
+    starts, the feature's starting Transition (Right corner). Each recomputed once; one that
+    does not recompute is refused in FreeCAD's words. Part's Sweep makes a solid of one
+    closed wire only (measured in freecadcmd: of an annulus face it sweeps the outer circle
+    alone, of the two circles as one compound it fails), so a tube is Part's Cut of the
+    sweep of the outer circle by the sweep of the inner one: sections holds the outer wire
+    and, for a tube, the inner."""
+    doc = App.newDocument("sweep")
+    try:
+        spine = doc.addObject("Part::Feature", "Path")
+        spine.Shape = path
+        made = []
+        for i, s in enumerate(sections):
+            sec = doc.addObject("Part::Feature", "Section%d" % i)
+            sec.Shape = s
+            sw = doc.addObject("Part::Sweep", "Sweep%d" % i)
+            sw.Sections = [sec]
+            sw.Spine = (spine, ["Edge%d" % (k + 1) for k in range(len(path.Edges))])
+            sw.Solid, sw.Frenet = solid, True
+            made.append(sw)
+        if len(made) == 1:
+            return built(doc, made[0], "the sweep")
+        cut = part_boolean(doc, "cut", made[0], made[1])
+        doc.recompute()
+        for o in made:
+            if not o.isValid() or o.Shape.isNull():
+                raise Refused("the sweep did not build: %s" % o.getStatusString())
+        return built(doc, cut, "the tube")
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def loft(st):
