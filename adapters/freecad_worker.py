@@ -104,6 +104,9 @@ Steps done with another built-in workbench's own feature:
   scale                              Part's Scale of the body (Uniform where the factors are
                                      equal), which scales about the origin: the body moved by
                                      minus the recipe's centre first, and back after
+  delete_face                        Part's Defeaturing of the faces, as the command runs it:
+                                     Shape.defeaturing, refused in its words ("Defeaturing
+                                     failed") where it hands back the body itself
   shell                              with faces removed, Part's Thickness of the body, those
                                      faces its Faces, inward by the thickness; with none,
                                      Part's 3D Offset of the body inward by the thickness and
@@ -131,7 +134,6 @@ cut_length, compare and short_edges.
 Where the Part workbench has no command for a step (Shape.common, cut and generalFuse in
 these compositions are the adapter's, not a recipe's boolean):
   sweep of a tube                    the outer sweep less the inner one
-  delete_face                        the kernel's defeaturing
   measure                            MatrixOfInertia of the solid; the volume of common() of the two
                                      solids; distToShape between them
   contains                           Shape.isInside, with and without the faces counted (on: only with)
@@ -1112,10 +1114,14 @@ def scale(shape, st):
 
 
 def delete_faces(shape, st):
+    """Part's Defeaturing (Part > Defeaturing) of the picked faces, as the command runs it
+    (logged in FreeCAD's Python console when run in the GUI): Shape.defeaturing of the
+    faces, and a plain Part::Feature of the result unless the result is the body itself
+    (Shape.isPartner), where the command prints "Defeaturing failed" and makes nothing."""
     faces = [face_at(shape, pk) for pk in st["faces"]]
-    out = checked(shape.defeaturing(faces), "the face removal")
-    if len(out.Faces) == len(shape.Faces) and abs(out.Volume - shape.Volume) <= 1e-12 * abs(shape.Volume):
-        raise Refused("the faces were not removed")       # the kernel hands back the body unchanged
+    out = shape.defeaturing(faces)
+    if shape.isPartner(out):
+        raise Refused("Defeaturing failed")
     return out
 
 
