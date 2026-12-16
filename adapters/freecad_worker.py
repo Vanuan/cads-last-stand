@@ -7,10 +7,12 @@ other built-in workbenches' features where Part has no command) the way a user o
 Part workbench would.
 
 A shape FreeCAD makes without raising an error is kept as it is made, also when it fails
-FreeCAD's own check (Shape.isValid): the step is built and the observation's valid is
-false (adapters/README.md). So a cone whose two radii are 0 (Part's Cone answers with an
-invalid solid of volume 0), and a sketched feature, a thickening or a helix that is not one
-valid solid, are not refused. Bodies built whose Volume, Area or
+FreeCAD's own check (Shape.isValid) or holds no solid: the step is built and the
+observation's valid is false, or its bodies 0 (adapters/README.md). So a cone whose two
+radii are 0 (Part's Cone answers with an invalid solid of volume 0), a sketched feature, a
+thickening or a helix that is not one valid solid, and a thickening Part's 3D Offset
+answers with a closed shell, are not refused; nor is any size or setting refused for
+FreeCAD (a shell's wall of 0 goes to Part's Thickness). Bodies built whose Volume, Area or
 CenterOfMass FreeCAD then cannot compute, or whose volume is not finite, make the
 observation unmeasured (adapters/README.md), in FreeCAD's words, with the bodies counted;
 a stage whose volume FreeCAD cannot give is null among the stage volumes.
@@ -54,7 +56,8 @@ two sizes), recomputed at the settings a new object has; one that does not recom
 refused in FreeCAD's words, and a size of 0 or less is the objects' to answer. A
 distance-and-angle chamfer is PartDesign's (Part's Chamfer has no angle).
 
-Steps done with another built-in workbench's own feature:
+Steps done with a command's own feature, Part's or, where Part has none, another built-in
+workbench's, at the settings its dialog starts with:
   pattern_linear, pattern_circular   PartDesign's LinearPattern (a second direction is its
                                      Direction2) or PolarPattern of the feature, the feature
                                      made again as PartDesign's subtractive (or additive)
