@@ -99,9 +99,11 @@ Steps done with another built-in workbench's own feature:
                                      the projected edges, each edge a tool of its own
   split                              Part's Slice apart of the body by Part's Plane laid in
                                      the recipe's plane, a square reaching past the body
-  shell with no face removed         Part's 3D Offset of the body inward by the thickness, at
-                                     the command's starting settings, and Part's Cut of the
-                                     body by it
+  shell                              with faces removed, Part's Thickness of the body, those
+                                     faces its Faces, inward by the thickness; with none,
+                                     Part's 3D Offset of the body inward by the thickness and
+                                     Part's Cut of the body by it; each at the command's
+                                     starting settings, the thickness as the recipe gives it
   link, combine, edit                a recipe with a link is built as one document of Part's
                                      Box and Cylinder objects, Part's Union, Cut and
                                      Intersection of them and an App::Link to the source: an
@@ -435,23 +437,37 @@ def chamfer(shape, st):
                                          for e in edges], "the chamfer")
 
 
+def face_name(shape, face):
+    """The face's name among the body's faces, as FreeCAD names it (Face1, ...)."""
+    return "Face%d" % (next(i for i, g in enumerate(shape.Faces) if g.isSame(face)) + 1)
+
+
 def shell(shape, st):
-    """Hollow the body inward to the wall thickness. With faces removed: makeThickness of the
-    body less those faces. With none (a sealed void): Part's 3D Offset (Part::Offset) of the
-    body inward by the thickness, at the settings the command starts with (Mode Skin, Join
-    Arc, no Intersection, no Self-intersection, no Fill), and Part's Cut of the body by it,
-    each recomputed once; one that does not recompute is refused in FreeCAD's words. Part's
-    Thickness, which removes faces, refuses none ("Null input shape"), and PartDesign's
-    Thickness with none leaves the body as it was (measured in freecadcmd)."""
+    """Hollow the body inward to the wall thickness, the thickness given to FreeCAD as the
+    recipe has it: one of 0 or less is FreeCAD's to answer. With faces removed: Part's
+    Thickness (Part::Thickness) of the body, those faces its Faces and the thickness its
+    Value, negative for inward (measured in freecadcmd: -2 hollows a block to walls 2 thick,
+    the solid makeThickness gave, face for face), at the settings the command starts with
+    (Mode Skin, Join Arc, no Intersection, no Self-intersection). With none (a sealed
+    void): Part's 3D Offset (Part::Offset) of the body inward by the thickness, at the
+    settings the command starts with (Mode Skin, Join Arc, no Intersection, no
+    Self-intersection, no Fill), and Part's Cut of the body by it. Each is recomputed once;
+    one that does not recompute is refused in FreeCAD's words. Part's Thickness, which
+    removes faces, refuses none ("Null input shape"), and PartDesign's Thickness with none
+    leaves the body as it was (measured in freecadcmd)."""
     t = F(st["t"])
-    if t <= 0:
-        raise Refused("a wall thickness of %r" % t)
-    if st["open"]:
-        return checked(shape.makeThickness([face_at(shape, pk) for pk in st["open"]], -t, 1e-6), "the shell")
     doc = App.newDocument("shell")
     try:
         base = doc.addObject("Part::Feature", "Body")
         base.Shape = shape
+        if st["open"]:
+            th = doc.addObject("Part::Thickness", "Thickness")
+            th.Faces = (base, [face_name(shape, face_at(shape, pk)) for pk in st["open"]])
+            th.Value = -t
+            doc.recompute()
+            if not th.isValid() or th.Shape.isNull():
+                raise Refused("the thickness did not build: %s" % th.getStatusString())
+            return th.Shape.copy()
         off = doc.addObject("Part::Offset", "Offset")
         off.Source, off.Value = base, -t
         doc.recompute()
