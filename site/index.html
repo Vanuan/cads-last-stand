@@ -9,14 +9,14 @@
     --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7;
     --exact:#2a78d6; --gap:#eda100; --defect:#e34948; --snapped:#1baf7a; --split:#6250d6; --none:#a9a8a0;
     --shade:42,120,214; --link:#1c5cab;
-    --p1:#6250d6; --p2:#1baf7a; --p3:#eb6834; --p4:#e87ba4; --p5:#008300; --p6:#8a5a2b;
+    --p-solidcraft:#1f6fd0; --p-fusion:#e07a10; --p-freecad:#b81f3a; --p-mitcad:#2bb5a0; --p-solidworks:#d05fb5; --p-ferrocad:#7d7a00; --p-other:#898781;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
       --exact:#3987e5; --gap:#c98500; --defect:#d03b3b; --snapped:#199e70; --split:#9085e9; --none:#6f6e69;
       --shade:57,135,229; --link:#86b6ef;
-      --p1:#9085e9; --p2:#199e70; --p3:#d95926; --p4:#d55181; --p5:#0ca30c; --p6:#c99a5b;
+      --p-solidcraft:#2f7be0; --p-fusion:#d6740e; --p-freecad:#cc2c46; --p-mitcad:#1fa48f; --p-solidworks:#d05fb5; --p-ferrocad:#7d7a00; --p-other:#898781;
     }
   }
   * { box-sizing:border-box; }
@@ -367,7 +367,9 @@ fetch(SUMMARY).then(r => { if (!r.ok) throw new Error(r.status); return r.json()
   const rep = document.getElementById("report-body");
   if (data.compare) {
     const cmp = data.compare, rows = cmp.rows;
-    const colorOf = {}; data.programs.forEach((p, i) => { colorOf[p.name] = "var(--p" + (i % 6 + 1) + ")"; });
+    // each program keeps its own colour whichever programs are on the page
+    const OWN = ["solidcraft", "fusion", "freecad", "mitcad", "solidworks", "ferrocad"];
+    const colorOf = {}; data.programs.forEach(p => { colorOf[p.name] = "var(--p-" + (OWN.includes(p.key) ? p.key : "other") + ")"; });
     const colors = rows.map(r => colorOf[r.name]);
     const every = cmp.all_items === undefined ? "" : " (" + num(cmp.all_items) + " scored items in all)";
     cmpBody.append(el("p", { class: "sub" }, rows.length > 1 ? rows.map(r => r.name + " " + r.version).join(", ") + ", counted only on the " + num(cmp.items) + " core items every one of them was asked" + every + "."
