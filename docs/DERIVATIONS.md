@@ -2083,11 +2083,12 @@ things limit the damage:
 
 Two unrelated kernels, among others, have been run on the whole corpus
 (results/README.md). One reproduces the area on all but 4 of 5,548 exact results and the
-other on all but 19 of 4,929, discs and plates whose patterned holes overlap, which it
-gives the area they would have if the holes did not; the centre of mass is reproduced on
-all but 5 of 1,689 by one and all but 35 of 1,452 by the other; and on every corpus
-dispute the judge lists the expected value stands. That is evidence for the formulas,
-not proof.
+other on all but 65 of 5,536: 19 discs and plates whose patterned holes overlap, which it
+gives the area they would have if the holes did not, and 46 bodies in which two faces
+come within 0.0001 of each other, most of which it gives the area they would have if
+those faces met; the centre of mass is reproduced on all but 5 of 1,689 by one and all
+but 40 of 1,699 by the other; and on every corpus dispute the judge lists the expected
+value stands. That is evidence for the formulas, not proof.
 
 Each program builds an item with its own commands, at the settings they start with
 (adapters/README.md). Where a program has no command for a step or a measure, its adapter
@@ -2095,9 +2096,8 @@ composes it from the program's lower-level calls, and those rows cross-check tho
 not a command a user would pick; adapters/README.md lists each such step under Known
 limits. In FreeCAD they include the trim of a sheet by a surface, the stitching of
 sheets, and every measure, read with Part's shape calls. The second kernel's counts
-above are FreeCAD 26.3's, recorded with its adapter as it was before 0.7.0, which built
-most steps with Part's shape methods rather than its commands (results/README.md, Notes
-on the adapters).
+above are FreeCAD 26.3's, recorded on corpus 0.7.0 with the adapter that builds with its
+commands (results/README.md, Notes on the adapters).
 
 ## Removed in 0.7.0
 

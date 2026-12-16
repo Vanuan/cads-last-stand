@@ -1554,13 +1554,15 @@ Families are named as in `corpus/manifest.json`.
   - a plane section's area: the wires `Shape.slice` gives at the plane made a face
     (`FaceMakerBullseye`), and its area.
 
-  results/freecad-26.3.jsonl was recorded with the adapter as it was before 0.7.0, which
-  made most of these steps with Part's shape methods (`makeBox` and its kin,
-  `Shape.fuse`, `cut` and `common`, `makeFillet`, `makeChamfer`, `makeThickness`,
-  `makeOffsetShape`, `makeOffset2D`, `Shape.mirror`, `transformGeometry`, `extrude`,
-  `revolve`, `makeLoft`, `makePipeShell`) and a split with two intersections with
-  half-spaces; the adapter's history in git gives each change. The next full run records
-  the adapter described here.
+  results/freecad-26.3.jsonl is recorded with the adapter described here, on every item
+  of corpus 0.7.0 (11,469) in one run, with no meshes. The file it replaced was recorded
+  with the adapter as it was before 0.7.0, which made most of these steps with Part's
+  shape methods (`makeBox` and its kin, `Shape.fuse`, `cut` and `common`, `makeFillet`,
+  `makeChamfer`, `makeThickness`, `makeOffsetShape`, `makeOffset2D`, `Shape.mirror`,
+  `transformGeometry`, `extrude`, `revolve`, `makeLoft`, `makePipeShell`) and a split
+  with two intersections with half-spaces; the adapter's history in git gives each
+  change. The figures and notes this page gives for FreeCAD 26.3 on corpus 0.5.0 and
+  0.6.0, its meshes among them, are that file's, which git keeps.
 
   It has no command to move one face or to cut a corner by a plane, so `offset_face`,
   `move_face` and `vertex_chamfer` are skipped (157 items of corpus 0.5.0, and 2 of
