@@ -480,12 +480,94 @@ def probe_sides(cli, tmp, steps, timeout):
     return signs, ""
 
 
+# form.prototype.create's one-segment box: its six faces as outward cycles of its own vertex
+# numbers, and its twelve edges. A recipe cage is driven only when it is this box moved.
+BOX_FACES = ((0, 1, 2, 3), (3, 2, 4, 5), (6, 4, 2, 1), (7, 5, 4, 6), (7, 6, 1, 0), (7, 0, 3, 5))
+BOX_EDGES = ((0, 1), (1, 2), (2, 3), (3, 0), (7, 6), (6, 4), (4, 5), (5, 7), (0, 7), (1, 6), (2, 4), (3, 5))
+
+
+def _cycle(face):
+    """A face as a cycle: the same whichever vertex it is written from."""
+    i = face.index(min(face))
+    return tuple(face[i:] + face[:i])
+
+
+def _box_cage(faces):
+    """The recipe vertex at each of the box's eight vertices, or None when the cage is not
+    a box of six quads with the box's own handedness."""
+    faces = [list(f) for f in faces]
+    if len(faces) != 6 or any(len(f) != 4 for f in faces):
+        return None
+    want = {_cycle(f) for f in faces}
+    for first in faces:
+        for turn in range(4):
+            at = dict(zip(BOX_FACES[0], first[turn:] + first[:turn]))
+            grown = True
+            while grown and len(at) < 8:
+                grown = False
+                for box in BOX_FACES[1:]:
+                    known = [v for v in box if v in at]
+                    if len(known) != 2 or len(known) == 4:
+                        continue
+                    for f in faces:
+                        for r in range(4):
+                            g = f[r:] + f[:r]
+                            if all(at.get(b, g[j]) == g[j] for j, b in enumerate(box)) and \
+                                    sum(1 for j, b in enumerate(box) if b in at) == 2 and \
+                                    not any(g[j] in at.values() for j, b in enumerate(box) if b not in at):
+                                at.update(zip(box, g))
+                                grown = True
+                                break
+                        if grown:
+                            break
+                    if grown:
+                        break
+            if len(at) == 8 and len(set(at.values())) == 8 and \
+                    {_cycle([at[v] for v in box]) for box in BOX_FACES} == want:
+                return [at[v] for v in range(8)]
+    return None
+
+
+def _subdiv(st):
+    """A fully creased box cage: SolidCraft's own one-segment box form, its eight vertices
+    put where the recipe has them, every edge and corner creased sharp, converted with
+    form.prototype.commit. Any other cage has no primitive here that makes it."""
+    why = "a subdivision cage given by its vertices (form.prototype builds a cage from its own primitives; " \
+          "this adapter drives only a fully creased eight-vertex box cage built as a new body)"
+    if st.get("crease") != "all" or st.get("mode", "new") != "new" or len(st["vertices"]) != 8:
+        raise Unsupported(why)
+    at = _box_cage(st["faces"])
+    if at is None:
+        raise Unsupported(why)
+    pts = [V(st["vertices"][i]) for i in at]
+    # six times the signed volume, by the faces' fans from the first point: an inside-out
+    # cage matches the box's faces as cycles only after a mirror, which this refuses
+    six = 0.0
+    for box in BOX_FACES:
+        a = pts[box[0]]
+        for b, c in ((pts[box[1]], pts[box[2]]), (pts[box[2]], pts[box[3]])):
+            n = _cross(b, c)
+            six += a[0] * n[0] + a[1] * n[1] + a[2] * n[2]
+    if not six > 0:
+        raise Unsupported(why)
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    return [("form.prototype.create", {"primitive": "box", "dimensions": [hi[i] - lo[i] for i in range(3)],
+                                       "segments": [1, 1, 1], "levels": 0}),
+            ("form.prototype.set_vertices", {"vertices": list(range(8)), "positions": pts}),
+            ("form.prototype.topology", {"tool": "crease", "edges": [list(e) for e in BOX_EDGES],
+                                         "vertices": list(range(8)), "distance": 10}),
+            ("form.prototype.commit", {"name": st["name"]})]
+
+
 def commands(st, bodies, k, signs=None):
     """One build step as SolidCraft commands: a sketched feature takes several."""
     op = st["op"]
     sheet = sheet_commands(st, k, signs or {})
     if sheet is not None:
         return sheet
+    if op == "subdiv":
+        return _subdiv(st)
     if op == "extrude":
         return _extrude(st, k)
     if op == "revolve":
@@ -682,8 +764,7 @@ def command(st, bodies):
         raise Unsupported("a linked copy of a body (SolidCraft links whole designs, component.insert_design and "
                           "component.update_links, across documents; this adapter does not drive them)")
     if op == "subdiv":
-        raise Unsupported("a subdivision cage given by its vertices (form.prototype builds a cage from its own "
-                          "primitives; this adapter does not drive it)")
+        raise Unsupported("a subdivision cage as one command (a box cage takes several: commands)")
     if op == "lattice":
         raise Unsupported("no strut lattice command (solid.cell_grid cuts a 2D grid of cells through a face)")
     if op == "mold_split":
