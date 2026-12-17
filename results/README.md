@@ -71,8 +71,8 @@ which the comparisons leave out. The figures here are `cadexact.metrics`' counts
 | the same, every family weighing the same | 94.2% | 84.4% | 96.1% | 95.5% | 94.2% |
 | **gaps**: valid request refused, or nothing usable built | 386 (5.5%) | 784 (11.1%) | 242 (3.4%) | 37 (0.5%) | 110 (1.6%) |
 | defects among them | 17 (0.2%) | 1,022 (14.5%) | 135 (1.9%) | 544 (7.7%) | 261 (3.7%) |
-| must-refuse items refused | 31 of 31 | 23 of 31 | 29 of 31 | 30 of 31 | 25 of 31 |
-| **defects**, over all scored items asked | 29 of 9,664 (0.30%) | 1,368 of 9,664 (14.16%) | 190 of 9,664 (1.97%) | 714 of 9,664 (7.39%) | 418 of 9,664 (4.33%) |
+| must-refuse items refused | 31 of 31 | 23 of 31 | 29 of 31 | 30 of 31 | 28 of 31 |
+| **defects**, over all scored items asked | 29 of 9,664 (0.30%) | 1,368 of 9,664 (14.16%) | 190 of 9,664 (1.97%) | 714 of 9,664 (7.39%) | 415 of 9,664 (4.29%) |
 
 "Every family weighing the same" is the mean of each family's exact rate. The corpus
 holds many variants of some families and few of others, so the item-weighted figure
@@ -112,12 +112,12 @@ that 0.7.0 keeps and its adapter can express, judged with corpus 0.7.0.
 | the same, every family weighing the same | 94.4% | 84.4% | 96.2% | 95.5% | 94.4% |
 | **gaps**: valid request refused, or nothing usable built | 386 (5.4%) | 784 (11.1%) | 242 (3.4%) | 37 (0.5%) | 110 (1.5%) |
 | defects among them | 17 (0.2%) | 1,022 (14.5%) | 135 (1.9%) | 544 (7.7%) | 261 (3.7%) |
-| must-refuse items refused | 32 of 32 | 23 of 31 | 30 of 32 | 31 of 32 | 26 of 32 |
-| **defects**, over all scored items asked | 29 of 9,821 (0.30%) | 1,368 of 9,664 (14.16%) | 190 of 9,804 (1.94%) | 714 of 9,732 (7.34%) | 420 of 9,821 (4.28%) |
+| must-refuse items refused | 32 of 32 | 23 of 31 | 30 of 32 | 31 of 32 | 29 of 32 |
+| **defects**, over all scored items asked | 29 of 9,821 (0.30%) | 1,368 of 9,664 (14.16%) | 190 of 9,804 (1.94%) | 714 of 9,732 (7.34%) | 417 of 9,821 (4.25%) |
 
 | | SolidCraft 0.66.0 | FreeCAD 26.3 | MitCad 0.91.0 | Fusion 2707.1.23 | SOLIDWORKS 2027 SP0.0 |
 |---|---|---|---|---|---|
-| a wrong body | 1 | 948 | 172 | 668 | 289 |
+| a wrong body | 1 | 948 | 172 | 668 | 286 |
 | a body the program's own check rejects, or that it cannot measure | 1 | 404 | 6 | 1 | 130 |
 | the right body with a wrong number reported for it | 24 | 16 | 12 | 41 | 1 |
 | no answer in 120 s | 3 | 0 | 0 | 4 | 0 |
@@ -154,7 +154,7 @@ Of MitCad 0.91.0's 546, 235 are gaps, 30 are the right answer to a request with 
 point, 40 empty results), and 111 are on unscored convention items. Of Fusion
 2707.1.23's 224, 37 are gaps, 31 are the right answer to a request with no solid, 125 are
 accepted choices (122 thinner than the tolerance, 3 empty results), and 31 are on
-unscored convention items. Of SOLIDWORKS 2027 SP0.0's 880, 110 are gaps, 26 are the right
+unscored convention items. Of SOLIDWORKS 2027 SP0.0's 883, 110 are gaps, 29 are the right
 answer to a request with no solid, 701 are accepted choices (524 thinner than the
 tolerance, 111 contacts along a line or at a point, 66 empty results), and 43 are on
 unscored convention items.
@@ -516,14 +516,14 @@ of corpus 0.7.0, over the 421 items that 0.6.0 added and over the 1,088 that 0.7
 | the same, every family weighing the same | 93.8% | 93.0% | 93.8% |
 | **gaps**: valid request refused, or nothing usable built | 138 (1.7%) | 17 (5.7%) | 11 (1.3%) |
 | defects among them | 306 (3.7%) | 5 (1.7%) | 40 (4.7%) |
-| must-refuse items refused | 45 of 51 | 4 of 4 | 15 of 15 |
-| **defects**, over all scored items asked | 466 of 11,057 (4.21%) | 6 of 339 (1.77%) | 40 of 897 (4.46%) |
-| a wrong body | 317 | 4 | 24 |
+| must-refuse items refused | 48 of 51 | 4 of 4 | 15 of 15 |
+| **defects**, over all scored items asked | 463 of 11,057 (4.19%) | 6 of 339 (1.77%) | 40 of 897 (4.46%) |
+| a wrong body | 314 | 4 | 24 |
 | the right body with a wrong number reported for it | 8 | 1 | 6 |
 | a body the program's own check rejects, or that it cannot measure | 131 | 0 | 1 |
 | no answer in 120 s | 10 | 1 | 9 |
 | skipped: no command for the step or the question | 230 | 60 | 170 |
-| designs right in every pose and scale | 1,609 of 1,734 (92.8%) | 150 of 160 (93.8%) | 494 of 526 (93.9%) |
+| designs right in every pose and scale | 1,612 of 1,734 (93.0%) | 150 of 160 (93.8%) | 494 of 526 (93.9%) |
 | area agrees, on exact results | 6,150 of 6,199 | 256 of 259 | 741 of 742 |
 | centre of mass agrees | 1,918 of 1,926 | 107 of 108 | 277 of 277 |
 | bounding box agrees | 3,315 of 3,325 | 55 of 55 | 186 of 186 |
@@ -602,6 +602,17 @@ for corpus 0.6.0), and SOLIDWORKS gave the same answers.
   are. And a sphere of radius −5 was drawn as the half disc its numbers give, a ball of
   radius 5; given −5 as the arc's radius, SOLIDWORKS rejects it
   (`swSetValue_InvalidValue`), and the item is now refused so.
+- **Three requests with no solid, of corpus 0.5.0, are now refused**, where every earlier
+  run built them. A round of radius 0 or −2 was built at radius 10: the round's definition
+  (`IFeatureManager.CreateDefinition`) keeps SOLIDWORKS' default radius of 10, without a
+  message, when it is given 0 or less, and the adapter now reads the radius back ("the
+  radius could not be set"). A cylinder of radius −5 was built at radius 5, the circle
+  `CreateCircleByRadius` makes for −5; the radius is now set on the circle as a driving
+  dimension too, as the sphere's is, and SOLIDWORKS rejects the diameter of −10
+  (`swSetValue_InvalidValue`). Built by hand, with scripts that share no code with the
+  adapter, SOLIDWORKS gives the same answers. The 3 must-refuse items still built are the
+  blocks hollowed to walls that close the cavity, which SOLIDWORKS makes with a cavity of
+  zero height and its own check rejects.
 - The other 806 must-build items of the 1,088 are built and measured exactly: every one in
   the blend (98), boolean (39), configuration (17), edit (18), feature (19), history (12),
   offset (48), pattern (24), primitive (54) and sheet-metal (12) subsystems, among them
@@ -1858,7 +1869,8 @@ and 0.7.0 added
   definition (`IFeatureManager.CreateDefinition`, the adapter's command) starts at
   SOLIDWORKS' default radius of 10 and keeps it, without a message, when it is given 0 or
   -2; built by hand with the older `FeatureFillet3`, a radius of 0 makes SOLIDWORKS throw
-  an exception, and no round is made.
+  an exception, and no round is made. Corpus 0.7.0's run refuses all three (see
+  [SOLIDWORKS 2027 SP0.0 on corpus 0.7.0](#solidworks-2027-sp00-on-corpus-070)).
 - **Bodies its own check rejects (131)**: in `regular` items, a ball and a cylinder just
   narrower than it, cut, joined or intersected (3), a sphere with a hole through its
   centre (2), a tapered extrusion whose top is 0.00002 wide (2), one notched sphere and
@@ -2253,18 +2265,20 @@ and 0.7.0 added
   command is done. One feature is made per step, with the command a person would use: a
   sketch on a principal plane or on a plane offset from one, then Extruded or Revolved
   Boss/Base or Cut (a cone, a sphere and a torus are revolved profiles, closed, with a
-  centerline for the axis; a sphere's radius below 0, which the drawing cannot carry, is
-  set on its arc as a driving dimension too), with Merge result and Feature Scope set to the target for
-  `join` and `cut`; Fillet (from a feature definition: constant radius, tangent
-  propagation off), Chamfer (distance-distance), Shell, Draft (neutral plane), Move Face
-  (Offset; Translate), Delete Face (Delete and Patch), Hole Wizard, Linear and Circular
-  Pattern of the step's feature, Mirror and Split of bodies, Scale, Chamfer (vertex),
-  Swept and Lofted Boss/Base. A Revolved Cut is made with Merge result on: without it the
-  API refuses the cut ("The intended cut does not intersect the model"). An edge, a face
-  or a vertex is picked as the nearest within a quarter of the pick's margin (for an edge,
-  with any other no more than 0.0001 farther: the pieces of an edge split at the point),
-  and a point that finds none is refused in the adapter's words ("no edge at the picked
-  point"). Some steps are composed, and those rows test the commands named here:
+  centerline for the axis; a radius below 0, which the drawing cannot carry, is set on a
+  sphere's arc or a cylinder's circle as a driving dimension too), with Merge result and
+  Feature Scope set to the target for `join` and `cut`; Fillet (from a feature definition:
+  constant radius, tangent propagation off, the radius read back, as the definition keeps
+  its own when given 0 or less), Chamfer (distance-distance), Shell, Draft (neutral
+  plane), Move Face (Offset; Translate), Delete Face (Delete and Patch), Hole Wizard,
+  Linear and Circular Pattern of the step's feature, Mirror and Split of bodies, Scale,
+  Chamfer (vertex), Swept and Lofted Boss/Base. A Revolved Cut is made with Merge result
+  on: without it the API refuses the cut ("The intended cut does not intersect the
+  model"). An edge, a face or a vertex is picked as the nearest within a quarter of the
+  pick's margin (for an edge, with any other no more than 0.0001 farther: the pieces of an
+  edge split at the point), and a point that finds none is refused in the adapter's words
+  ("no edge at the picked point"). Some steps are composed, and those rows test the
+  commands named here:
   - `intersect` (846 items): the shape made as a body of its own, then Combine (Common)
     with the target;
   - `move` (4,995 items): Move/Copy Body, turning about the origin; one feature holds a
@@ -2457,4 +2471,9 @@ and 0.7.0 added
   without the volume after each step, they got none either. The plate with 1,800 holes on
   a slanted lattice, whose pattern the adapter could not yet express, was run last, alone.
   After the hand check, the 20 items written to STL and the sphere of radius −5 were run
-  again with the adapter put right (see the section on SOLIDWORKS on corpus 0.7.0).
+  again with the adapter put right (see the section on SOLIDWORKS on corpus 0.7.0). Then
+  the rounds of radius 0 and −2 and the cylinder of radius −5 were run again, with the
+  round's radius read back and the cylinder's set as a dimension, and 153 other items as a
+  check: the 83 other items with a round that the earlier runs had not built exactly, 44
+  that they had, 10 cylinders and the rest of the 20 `refuse.input` items, which gave
+  every verdict and message as recorded (their rows are the earlier runs').

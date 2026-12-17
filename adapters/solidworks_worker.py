@@ -136,6 +136,7 @@ swFeatureFilletVarRadiusType, swFeatureFilletType_VariableRadius = 4, 1
 swScrewClearanceClose, swScrewClearanceNormal, swScrewClearanceLoose = 0, 1, 2
 swSetValue_InAllConfigurations, swOpenDocOptions_Silent = 2, 1
 swInputDimValOnCreate, swSetValue_InThisConfiguration = 10, 1
+swDiameterDimension = 6         # swDimensionType_e
 swOverConstrained, swNoSolution, swInvalidSolution = 4, 5, 6       # swConstrainedStatus_e
 swUnitsLinear, swINCHES = 47, 3      # swUserPreferenceIntegerValue_e, swLengthUnit_e
 swWindowMinimized = 2           # swWindowState_e: Normal 0, Maximized 1, Minimized 2
@@ -803,9 +804,16 @@ def axis_of(st):
 
 
 def op_cylinder(m, st):
+    """A circle of radius r on the plane through the base normal to the axis, extruded h along it. A radius less than
+    0 the circle cannot carry (CreateCircleByRadius, and ISketchArc.SetRadius, make the circle of the radius's size),
+    so the radius is then also set on the circle as a driving dimension, as for a sphere (op_sphere), and
+    SOLIDWORKS's answer to that is the result."""
     a, b, r, h = axis_of(st), P(st["base"]), F(st["r"]), F(st["h"])
     sk = Sketch(m, m.plane_through(b, a))
-    sk.circle(b, r)
+    circle = sk.circle(b, r)
+    if r < 0:
+        u = unit(cross(a, [1.0, 0.0, 0.0] if abs(a[0]) < 0.9 else [0.0, 1.0, 0.0]))
+        set_radius(m, circle, add(b, u, -2 * r), r)
     m.extrude(sk.close(), sk.normal, a, h, 0.0, None, st)
 
 
@@ -851,8 +859,9 @@ def op_sphere(m, st):
 
 
 def set_radius(m, arc, at, r):
-    """Smart Dimension on the arc, its value set to r (no Modify box: Input dimension value off while it is made, then
-    put back). A value SOLIDWORKS does not take is its refusal, in its words (swSetValueReturnStatus_e)."""
+    """Smart Dimension on the arc, its value set to r, or on a circle, whose Smart Dimension is its diameter, to 2r (no
+    Modify box: Input dimension value off while it is made, then put back). A value SOLIDWORKS does not take is its
+    refusal, in its words (swSetValueReturnStatus_e)."""
     m.skm.AddToDB = False
     asked = m.sw.GetUserPreferenceToggle(swInputDimValOnCreate)
     try:
@@ -861,10 +870,11 @@ def set_radius(m, arc, at, r):
         dd = m.doc.AddDimension2(at[0] * M, at[1] * M, at[2] * M)
         if dd is None:
             raise Refused("Smart Dimension: SOLIDWORKS made no dimension on the arc")
-        res = g(dd, "GetDimension2", 0).SetSystemValue3(r * M, swSetValue_InThisConfiguration, NULLDISP)
+        what, v = ("diameter", 2 * r) if g(dd, "Type2") == swDiameterDimension else ("radius", r)
+        res = g(dd, "GetDimension2", 0).SetSystemValue3(v * M, swSetValue_InThisConfiguration, NULLDISP)
         if res:
-            raise Refused("Smart Dimension: the radius could not be set to %.10g (%s)" % (
-                r, m.ses.enum_name("swSetValueReturnStatus_e", res)))
+            raise Refused("Smart Dimension: the %s could not be set to %.10g (%s)" % (
+                what, v, m.ses.enum_name("swSetValueReturnStatus_e", res)))
     finally:
         m.doc.ClearSelection2(True)
         m.sw.SetUserPreferenceToggle(swInputDimValOnCreate, asked)
@@ -881,6 +891,9 @@ def op_torus(m, st):
 
 
 def op_fillet(m, st):
+    """Fillet, Constant Size, by its definition (IFeatureManager.CreateDefinition). A radius the definition does not
+    take is SOLIDWORKS's refusal: given 0 or less it keeps the radius it holds, SOLIDWORKS's default of 10, without a
+    message, so the radius is read back before the fillet is made."""
     bodies = m.bodies_for(st["body"])
     edges = m.edges_at_many(bodies, st["edges"])
     r = F(st["r"])
@@ -889,6 +902,9 @@ def op_fillet(m, st):
         data = m.fm.CreateDefinition(swFmFillet)
         data.Initialize(swConstRadiusFillet)
         data.DefaultRadius = r * M
+        if not math.isclose(data.DefaultRadius, r * M, rel_tol=1e-9, abs_tol=0.0):
+            raise Refused("Fillet: the radius could not be set to %.10g (the definition keeps %.10g)" % (
+                r, data.DefaultRadius / M))
         data.PropagateToTangentFaces = False
         data.Edges = oarr(edges)
         m.doc.ClearSelection2(True)

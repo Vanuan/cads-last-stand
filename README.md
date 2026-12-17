@@ -21,7 +21,7 @@ corpus 0.7.0:
 | MitCad 0.91.0 | 0.7.0 | 96.1% | 94.6% | 3.4% | 1.97% |
 | FreeCAD 26.3 | 0.7.0 | 87.6% | 74.4% | 11.1% | 14.16% |
 | Fusion 2707.1.23 | 0.7.0 | 97.9% | 91.8% | 0.5% | 7.39% |
-| SOLIDWORKS 2027 SP0.0 | 0.7.0 | 95.0% | 94.7% | 1.6% | 4.33% |
+| SOLIDWORKS 2027 SP0.0 | 0.7.0 | 95.0% | 94.7% | 1.6% | 4.29% |
 
 Of the last three columns, the first two are over the 7,045 of those items that must
 build, and defects (a wrong body, an invalid one, a wrong number, no answer) over all
