@@ -995,7 +995,9 @@ def op_chamfer_angle(m, st):
 def op_fillet_variable(m, st):
     """Fillet, Variable Size (FeatureFillet3), straight transition (linear in between): its radii in the order of the
     edge's vertices (IEdge.GetStartVertex, GetEndVertex), r0 at the one at start. SOLIDWORKS's order, measured on
-    the straight edges of solids of the adapter's own, and set before the fillet is built."""
+    the straight edges of solids of the adapter's own, and set before the fillet is built. The radii are read back
+    from the fillet's definition once it is made: given a radius below 0 at one end, SOLIDWORKS makes the fillet
+    with another radius there (the other end's, where tried), without a message, and that is its refusal."""
     bodies = m.bodies_for(st["body"])
     edges = m.edges_at(bodies, st["edge"])
     if len(edges) != 1:
@@ -1014,7 +1016,20 @@ def op_fillet_variable(m, st):
         return m.fm.FeatureFillet3(swFeatureFilletVarRadiusType, r0 * M, 0.0, 0.0, swFeatureFilletType_VariableRadius,
                                    0, 0, darr([r * M for r in radii]), darr([0.0, 0.0]), darr([0.0, 0.0]),
                                    NULLDISP, NULLDISP, NULLDISP, NULLDISP)
-    m.feature(call, "Fillet")
+    f = m.feature(call, "Fillet")
+    data = g(f, "GetDefinition")
+    data.AccessSelections(m.doc, NULLDISP)
+    try:
+        fe = method(data, "GetFilletEdgeAtIndex")(0)
+        held = [([c / M for c in list(g(v, "GetPoint"))], method(data, "GetRadius")(v) / M)
+                for v in (g(fe, "GetStartVertex"), g(fe, "GetEndVertex"))]
+    finally:
+        data.ReleaseSelectionAccess()
+    held.sort(key=lambda h: math.dist(h[0], s0))
+    for (p, got), want in zip(held, (r0, r1)):
+        if not math.isclose(got, want, rel_tol=1e-9, abs_tol=0.0):
+            raise Refused("Fillet: the radius at %s could not be set to %.10g (the fillet has %.10g there)" % (
+                fmt(p), want, got))
 
 
 def op_full_round(m, st):

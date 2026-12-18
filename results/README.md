@@ -2372,14 +2372,17 @@ and 0.7.0 added
   Corpus 0.7.0 adds one step that the worker builds a new way: a linear pattern along an
   oblique direction (1 item), whose direction is the normal of a reference plane square to
   a 3D-sketch line along it, with Reverse Direction where that normal points the other
-  way, as for a principal plane (measured on solids of the adapter's own: a hole
-  patterned along 13 oblique directions, and on a grid, goes the way given). For its
-  rules (adapters/README.md), the order of a chamfer's two distances, an angle-distance
+  way, as for a principal plane (measured on solids of the adapter's own: a hole patterned
+  along 13 oblique directions, and on a grid, goes the way given). For its rules
+  (adapters/README.md), the order of a chamfer's two distances, an angle-distance
   chamfer's Flip direction and a variable round's order of radii are set from SOLIDWORKS'
   convention before the feature is built, where the adapter used to check the built
   feature and flip or reset it; the ISO 2306 hole is the Straight Tap, where it was a hole
   of the Tap Drills type; and a `resize_hole` to the radius the hole already has goes to
-  Move Face as an offset of 0, where the step was passed over.
+  Move Face as an offset of 0, where the step was passed over. A variable round's radius
+  at each end is read back from the round once it is made: given one below 0, SOLIDWORKS
+  makes the round with another there (the other end's, where tried), without a message,
+  and the step is refused; no item of the corpus asks for one.
 
   Skipped for want of a command: where a point lies (`contains`, `volume_at`: the API has
   no point classification), `compare` and the least wall thickness (SOLIDWORKS Utilities,
@@ -2476,4 +2479,6 @@ and 0.7.0 added
   round's radius read back and the cylinder's set as a dimension, and 153 other items as a
   check: the 83 other items with a round that the earlier runs had not built exactly, 44
   that they had, 10 cylinders and the rest of the 20 `refuse.input` items, which gave
-  every verdict and message as recorded (their rows are the earlier runs').
+  every verdict and message as recorded (their rows are the earlier runs'). The 20
+  variable rounds were then run again with their radii read back, which gave every verdict
+  and message as recorded and volumes within 2 parts in 10^16; their rows are kept too.
