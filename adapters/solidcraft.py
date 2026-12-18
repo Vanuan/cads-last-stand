@@ -631,10 +631,14 @@ def commands(st, bodies, k, signs=None):
                 ("sketch.finish", {}), ("frame.member", params)]
     if op == "split_face":
         # the profile sketched in its plane, then solid.split_face with that sketch swept
-        # along the recipe's direction onto the picked face
+        # along the recipe's direction onto the picked face. A cylinder's round side is two
+        # faces in SolidCraft (its halves meet at 0.6131 rad from the frame's x axis), and one
+        # point splits only the face it is on: `faces` gives a pick on each piece, every one
+        # passed, so the whole face is split.
         sk = "sk%d" % k
+        picks = st.get("faces") or [st["face"]]
         return _sketched(sk, st["plane"], st["profile"]) + [
-            ("solid.split_face", {"faces": [V(st["face"]["point"])], "body": st["body"], "sketch": sk,
+            ("solid.split_face", {"faces": [V(f["point"]) for f in picks], "body": st["body"], "sketch": sk,
                                   "loops": True, "direction": V(st["dir"])})]
     if op == "mate":
         at = (signs or {}).get("mate") or [None] * len(st["rules"])

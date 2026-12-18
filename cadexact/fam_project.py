@@ -103,11 +103,13 @@ ADDED = {
                      split=((12, 16, 25), 14), at=(((-12, 16, 25), 4), ((12, 16, 25), 14)),
                      piece=(_a(Q(4, 5)) - _a(Q(7, 25))) * 800, per=106),
     "cyl_grazing": dict(body=("half", 20, 45), face="round", plane=(0, 50, 0), axes=YIN,
-                        profile=_rect(16, 20, Q(96, 5), 40), split=((-12, 16, 30), 14),
+                        profile=_rect(16, 20, Q(96, 5), 40),
+                        split=[((-12, 16, 30), 14), ((Q(468, 25), Q(176, 25), 10), 7)],
                         at=(((Q(468, 25), Q(176, 25), 30), 1), ((-12, 16, 30), 14)),
                         piece=(_a(Q(24, 25)) - _a(Q(4, 5))) * 400, per=55),
     "cyl_r13": dict(body=("half", 13, 40), face="round", plane=(0, 30, 0), axes=YIN, profile=_rect(5, 10, 12, 30),
-                    split=((-5, 12, 20), 9), at=(((Q(52, 5), Q(39, 5), 20), 2), ((-5, 12, 20), 9)),
+                    split=[((-5, 12, 20), 9), ((Q(63, 5), Q(16, 5), 20), 3)],
+                    at=(((Q(52, 5), Q(39, 5), 20), 2), ((-5, 12, 20), 9)),
                     piece=(_a(Q(12, 13)) - _a(Q(5, 13))) * 260, per=61),
     "cyl_triangle": dict(body=("half", 25, 50), face="round", plane=(0, 40, 0), axes=YIN,
                          profile=_poly((-15, 10), (20, 10), (-15, 40)), split=((15, 20, 40), 9),
@@ -200,8 +202,14 @@ def _project_added(case):
                      "box from (%s, 0, 0) to (%s, %s, %s) (the half with y >= 0)." % (D(R), D(h), D(-R), D(R), D(R), D(h)))
         where = FACE_SAID[face] % D(h) if face == "cap" else FACE_SAID[face]
     (at0, m0), (at1, m1) = g["at"]
-    build = steps + [{"op": "split_face", "body": "A", "face": pick(*g["split"]), "plane": plane, "profile": prof,
-                      "dir": P(*d)}, _ask([(at0, m0), (at1, m1)])]
+    # one pick, or several on the one face (a pick on each side of where a program may keep
+    # the face in two pieces: the face is split whole, README `split_face`); `face` stays the
+    # first pick, for a program whose face is one piece
+    split = g["split"]
+    picked = ({"face": pick(*split[0]), "faces": [pick(*s) for s in split]} if isinstance(split, list)
+              else {"face": pick(*split)})
+    build = steps + [dict({"op": "split_face", "body": "A"}, **picked, plane=plane, profile=prof, dir=P(*d)),
+                     _ask([(at0, m0), (at1, m1)])]
     whole, rim = _face_size(body, face)
     piece = q(g["piece"])
     meas = _measures((piece, whole - piece), (g["per"], g["per"] + rim))
